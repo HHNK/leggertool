@@ -125,6 +125,8 @@ class HydroObject(Base):
                                    ForeignKey(BegroeiingsVariant.__tablename__ + ".id"),
                                    index=True)
     opmerkingen = Column(String())
+    # melding van de databasecontrole, bijvoorbeeld dat het streefpeil is aangenomen
+    waarschuwing = Column(String())
 
     duiker_count = Column(Integer)  # aantal duikers op basis van match duikersifonhevel
 

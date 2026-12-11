@@ -14,6 +14,8 @@ from legger.utils.profile_match_a import doe_profinprof, maaktabellen
 from legger.utils.redirect_flows_to_main_branches import redirect_flows
 from legger.utils.snap_points import snap_points
 from legger.utils.theoretical_profiles import create_variants
+from legger.utils.validate_database import ERROR, WARNING, run_validation
+from legger.views.validation_dialog import ValidationDialog
 
 # tmp for testing
 
@@ -186,6 +188,31 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         else:
             self.feedbacktext.setText("standaard profielen toegevoegd")
 
+    def execute_validate_data(self):
+        """Controleer of de data goed klaarstaat en vul ontbrekende peilen aan.
+
+        Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende
+        hydrovakken en gemarkeerd in de kolom ``waarschuwing``. De bevindingen
+        worden in een apart venster getoond.
+        """
+        try:
+            findings = run_validation(self.polder_datasource)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij controleren van de data: {0}".format(e))
+            return
+
+        levels = [finding["level"] for finding in findings]
+        if ERROR in levels:
+            self.feedbacktext.setText("Controle klaar: er zijn fouten gevonden, zie het rapport.")
+        elif WARNING in levels:
+            self.feedbacktext.setText("Controle klaar: er zijn waarschuwingen, zie het rapport.")
+        else:
+            self.feedbacktext.setText("Controle klaar: de data staat goed klaar.")
+
+        self.validation_dialog = ValidationDialog(findings, self)
+        self.validation_dialog.show()
+
     def execute_fill_standard_profiles(self):
         try:
             automatic_fill_legger(self.polder_datasource, fill_where_possible=True)
@@ -345,6 +372,33 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.box_step4.addWidget(self.step4_explanation_button)
         self.groupBox_step4.setLayout(self.box_step4)
 
+        # Assembling validation step
+        self.validate_data_button = QtWidgets.QPushButton(self)
+        self.validate_data_button.setObjectName("controleer data")
+        self.validate_data_button.setText("Controleer data en vul ontbrekende peilen aan")
+        self.validate_data_button.clicked.connect(self.execute_validate_data)
+        self.validate_data_explanation_button = QtWidgets.QPushButton(self)
+        self.validate_data_explanation_button.setObjectName("uitleg_controleer_data")
+        self.validate_data_explanation_button.setText("Uitleg")
+        self.validate_data_explanation_button.clicked.connect(
+            lambda: self.show_step_help(
+                "Controle: staat alle data goed klaar?",
+                "Controleert of de gegevens compleet zijn voor het invullen van de legger. "
+                "Ontbrekende streef- en zomerpeilen worden overgenomen van aanliggende hydrovakken als die "
+                "allemaal hetzelfde peil hebben; in de kolom 'waarschuwing' van de hydroobjecten staat dan dat "
+                "het peil is aangenomen. Ligt een hydrovak zonder peil op een peilgrens, dan blijft het leeg en "
+                "wordt het als fout gemeld.\n"
+                "Verder worden hydrovakken zonder debiet, kenmerken, waterbreedte of profielvarianten gemeld. "
+                "De controle kan zo vaak als nodig opnieuw worden uitgevoerd."
+            ))
+
+        self.groupBox_validate_data = QtWidgets.QGroupBox(self)
+        self.groupBox_validate_data.setTitle("Controle: staat alle data goed klaar?")
+        self.box_validate_data = QtWidgets.QVBoxLayout()
+        self.box_validate_data.addWidget(self.validate_data_button)
+        self.box_validate_data.addWidget(self.validate_data_explanation_button)
+        self.groupBox_validate_data.setLayout(self.box_validate_data)
+
         # Assembling optional fill step
         self.step_optional_fill_button = QtWidgets.QPushButton(self)
         self.step_optional_fill_button.setObjectName("optioneel invullen")
@@ -445,6 +499,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.verticalLayout.addWidget(self.groupBox_step_redirect_flows)
         self.verticalLayout.addWidget(self.groupBox_step3)
         self.verticalLayout.addWidget(self.groupBox_step4)
+        self.verticalLayout.addWidget(self.groupBox_validate_data)
         self.verticalLayout.addWidget(self.groupBox_step_optional_fill)
         self.verticalLayout.addWidget(self.groupBox_step5)
         self.verticalLayout.addLayout(self.bottom_row)

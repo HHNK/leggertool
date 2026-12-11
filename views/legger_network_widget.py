@@ -1257,9 +1257,17 @@ class LeggerWidget(QDockWidget):
             return None
 
         self.selected_hydrovak = item
-
-        self.selected_hydrovak = item
         self.selected_hydrovak_db = hydro_object
+
+        if hydro_object.streefpeil is None:
+            # for information only: the user of this tool cannot solve it here
+            messagebar_message(
+                "Let op, hydrovak {0}".format(hydro_object.code),
+                "geen streefpeil bekend. De profielen worden getekend ten opzichte "
+                "van de waterlijn.",
+                0,
+                15,
+            )
 
         self.selected_variant_remark.setDisabled(False)
         self.kijk_variant_knop.setDisabled(False)
@@ -1359,6 +1367,10 @@ class LeggerWidget(QDockWidget):
             (3.0, settings.OK_COLOR),
             (4.0, settings.HIGH_COLOR),
         )
+        # without target level the profiles are drawn relative to the waterline
+        streefpeil = (
+            hydro_object.streefpeil if hydro_object.streefpeil is not None else 0.0
+        )
         profs = []
         for profile in var.all():
             active = selected_variant_id == profile.id
@@ -1433,16 +1445,10 @@ class LeggerWidget(QDockWidget):
                     ),
                     "score": profile.figuren[0].t_fit if profile.figuren else None,
                     "points": [
-                        (-0.5 * profile.waterbreedte, hydro_object.streefpeil),
-                        (
-                            -0.5 * profile.bodembreedte,
-                            hydro_object.streefpeil - profile.diepte,
-                        ),
-                        (
-                            0.5 * profile.bodembreedte,
-                            hydro_object.streefpeil - profile.diepte,
-                        ),
-                        (0.5 * profile.waterbreedte, hydro_object.streefpeil),
+                        (-0.5 * profile.waterbreedte, streefpeil),
+                        (-0.5 * profile.bodembreedte, streefpeil - profile.diepte),
+                        (0.5 * profile.bodembreedte, streefpeil - profile.diepte),
+                        (0.5 * profile.waterbreedte, streefpeil),
                     ],
                 }
             )

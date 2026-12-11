@@ -173,7 +173,7 @@ class LeggerPlotWidget(pg.PlotWidget):
                 if len(ids):
                     hydro_objects = self.session.query(HydroObject).filter(HydroObject.id.in_(ids)).all()
 
-                    self.reference_level = up[0].hydrovak.get('target_level', 0.0)
+                    self.reference_level = up[0].hydrovak.get('target_level') or 0.0
                     self.clear_measured_plots()
                     # add measured profiles over full track
                     for obj in hydro_objects:
@@ -202,7 +202,7 @@ class LeggerPlotWidget(pg.PlotWidget):
                     return
 
                 # add measured profiles
-                self.reference_level = item.hydrovak.get('target_level', 0.0)
+                self.reference_level = item.hydrovak.get('target_level') or 0.0
                 for profile in self.session.query(ProfielFiguren).filter(
                         HydroObject.id == ProfielFiguren.hydro_id,
                         HydroObject.id == item.hydrovak.get('hydro_id'),
@@ -280,7 +280,7 @@ class LeggerPlotWidget(pg.PlotWidget):
 
             if item.hydrovak.get('selected'):
                 # add measured profiles
-                self.reference_level = item.hydrovak.get('target_level', 0.0)
+                self.reference_level = item.hydrovak.get('target_level') or 0.0
                 for profile in self.session.query(ProfielFiguren).filter(
                         HydroObject.id == ProfielFiguren.hydro_id,
                         HydroObject.id == item.hydrovak.get('hydro_id'),
@@ -460,7 +460,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             if self.relative_depth:
                 ref_level = 0
             else:
-                ref_level = item['target_level']
+                ref_level = item['target_level'] if item['target_level'] is not None else np.nan
 
             if item.get('soort_vak') == 3:
                 ref_level = ref_level - 0.2
@@ -502,7 +502,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             if self.relative_depth:
                 ref_level = 0
             else:
-                ref_level = item['target_level']
+                ref_level = item['target_level'] if item['target_level'] is not None else np.nan
 
             d = ref_level - item['selected_depth'] if item['selected_depth'] is not None else np.nan
             tmp_d = ref_level - item['selected_depth_tmp'] if item['selected_depth_tmp'] is not None else np.nan
