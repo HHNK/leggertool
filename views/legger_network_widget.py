@@ -1515,6 +1515,7 @@ class LeggerWidget(QDockWidget):
             verhang_inlaat=calc_out.get("gradient_inlet"),
             afvoer_leidend=calc_out.get("gradient_inlet") > calc_out.get("gradient")
             if calc_out.get("gradient_inlet") is not None
+            and calc_out.get("gradient") is not None
             else False,
             opmerkingen=remark or "handmatig aangemaakt",
             begroeiingsvariant_id=calc_out.get("begroeiingsvariant_id"),

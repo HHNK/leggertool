@@ -416,12 +416,17 @@ class NewWindow(QtWidgets.QWidget):
         self.output_gradient.setText(f"{try_round(gradient_pitlo_griffioen, 2, '-')} cm/ km")
         self.output_inlet_gradient.setText(f"{try_round(gradient_pitlo_griffioen_inlet, 2, '-')} cm/ km")
 
-        norm = self.hydro.gradient_norm
         valid = True
-        if gradient_pitlo_griffioen is None:
+        warnings = []
+        if size.get('hydraulic_bottom_width') < 0 or size.get('hydraulic_depth') < 0.05:
+            # geen bruikbaar hydraulisch profiel
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
             valid = False
+        elif gradient_pitlo_griffioen is None:
+            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
+            warnings.append("geen afvoerdebiet bekend, verhang niet berekend")
         elif gradient_pitlo_griffioen > self.hydro.gradient_norm:
+            warnings.append("verhang afvoer boven de norm")
             # color red
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
         else:
@@ -431,6 +436,7 @@ class NewWindow(QtWidgets.QWidget):
         if gradient_pitlo_griffioen_inlet is None:
             pass
         elif gradient_pitlo_griffioen_inlet > self.hydro.gradient_norm_inlaat:
+            warnings.append("verhang inlaat boven de norm")
             # color red
             self.output_inlet_gradient.setStyleSheet("color: red; font-weight: normal;")
         else:
@@ -441,14 +447,17 @@ class NewWindow(QtWidgets.QWidget):
             self.output_waterdepth_hydraulic_inlet.setStyleSheet(
                 "color: red; font-weight: normal;"
             )
-            valid = False
+            if self.hydro.debiet_inlaat:
+                # opslaan mag, het inlaatverhang blijft leeg
+                warnings.append("inlaat: te weinig waterdiepte bij inlaatpeil")
         else:
             self.output_waterdepth_hydraulic_inlet.setStyleSheet(
                 "color: black; font-weight: normal;"
             )
 
-        if extra_maintenance_depth < 0 or extra_maintenance_depth > water_depth:
-            valid = False
+        # een regel per waarschuwing
+        self.output_warning.setText("\n".join("Let op: " + warning for warning in warnings))
+        self.output_warning.setVisible(len(warnings) > 0)
 
         # width of the ditch
         if size.get('bottom_width') < 0:
@@ -660,6 +669,11 @@ class NewWindow(QtWidgets.QWidget):
         self.gridLayout.addWidget(label, 17, 0, 1, 1)
         self.gridLayout.addWidget(self.output_gradient, 17, 1, 1, 1)
         self.gridLayout.addWidget(self.output_inlet_gradient, 17, 2, 1, 1)
+
+        # waarschuwingen waarmee opslaan wel is toegestaan
+        self.output_warning = QtWidgets.QLabel(self)
+        self.output_warning.setStyleSheet("color: red; font-weight: normal;")
+        self.gridLayout.addWidget(self.output_warning, 18, 0, 1, 3)
 
         # Horizontale bovenste rij toevoegen aan bovenkant verticale HOOFD layout.
         self.verticalLayout.addLayout(self.gridLayout)
