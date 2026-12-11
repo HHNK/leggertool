@@ -36,6 +36,16 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.name = name
         self.session = session
         self.reference_level = 0
+
+        # dotted line on the legger depth (hydraulic depth) of the selected variant
+        self.legger_depth_plot = pg.PlotDataItem(
+            x=[],
+            y=[],
+            connect='finite',
+            pen=pg.mkPen(color=(0, 0, 0), width=2, style=Qt.DotLine))
+        self.legger_depth_plot.setZValue(10)
+        self.addItem(self.legger_depth_plot)
+
         if legger_model:
             self.setLeggerModel(legger_model)
         if variant_model:
@@ -75,6 +85,30 @@ class LeggerPlotWidget(pg.PlotWidget):
         for item in self.variant_model.rows:
             if hasattr(item, '_plot'):
                 self.removeItem(item._plot)
+        self.legger_depth_plot.setData(x=[], y=[])
+
+    def draw_legger_depth_line(self):
+        """Teken een stippellijn op de leggerdiepte van de gekozen variant.
+
+        De lijn loopt over de hydraulische bodembreedte, op de hydraulische
+        diepte onder de waterlijn. Zonder gekozen variant, of als deze maten
+        ontbreken, wordt de lijn gewist.
+        """
+        x = []
+        y = []
+        for item in self.variant_model.rows:
+            if not item.active.value:
+                continue
+            depth = item.hydrau_depth.value
+            bottom_width = item.hydrau_bottom_width.value
+            if depth is not None and bottom_width is not None and item.points.value:
+                waterline = item.points.value[0][1] - self.reference_level
+                x = [-0.5 * float(bottom_width), 0.5 * float(bottom_width)]
+                y = [waterline - float(depth), waterline - float(depth)]
+                self.legger_depth_plot.setPen(
+                    pg.mkPen(color=item.color.value, width=2, style=Qt.DotLine))
+            break
+        self.legger_depth_plot.setData(x=x, y=y)
 
     def add_variant_lines(self, index, to_index=None):
 
@@ -101,6 +135,7 @@ class LeggerPlotWidget(pg.PlotWidget):
             item._plot = plot_item
             self.addItem(item._plot)
 
+        self.draw_legger_depth_line()
         self.autoRange()
 
     def data_changed_variant(self, index, to_index=None):
@@ -120,6 +155,7 @@ class LeggerPlotWidget(pg.PlotWidget):
             else:
                 item._plot.setPen(color=item.color.value,
                                   width=1)
+            self.draw_legger_depth_line()
 
     def clear_measured_plots(self):
 
