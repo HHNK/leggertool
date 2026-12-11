@@ -49,7 +49,7 @@ from legger.utils.network_utils import LeggerMapVisualisation
 from legger.utils.selected_profile import set_selected_variant
 from legger.utils.undo_stack import UndoStack
 from legger.utils.user_message import messagebar_message
-from legger.views.input_widget import NewWindow
+from legger.views.input_widget import DEFAULT_REMARK, NewWindow
 from legger.views.kijk_legger_popup import KijkProfielPopup
 from sqlalchemy import and_, or_
 
@@ -1508,8 +1508,8 @@ class LeggerWidget(QDockWidget):
             bodembreedte=calc_out.get("bottom_width"),
             talud=calc_out.get("talud"),
             hydraulische_diepte=calc_out.get("hydraulic_depth"),
-            hydraulische_waterbreedte=calc_out.get("water_depth"),
-            hydraulische_bodembreedte=calc_out.get("bottom_width"),
+            hydraulische_waterbreedte=calc_out.get("water_width"),
+            hydraulische_bodembreedte=calc_out.get("hydraulic_bottom_width"),
             hydraulische_talud=calc_out.get("talud"),
             verhang=calc_out.get("gradient"),
             verhang_inlaat=calc_out.get("gradient_inlet"),
@@ -1517,7 +1517,7 @@ class LeggerWidget(QDockWidget):
             if calc_out.get("gradient_inlet") is not None
             and calc_out.get("gradient") is not None
             else False,
-            opmerkingen=remark or "handmatig aangemaakt",
+            opmerkingen=remark or DEFAULT_REMARK,
             begroeiingsvariant_id=calc_out.get("begroeiingsvariant_id"),
             hydro_id=item.hydrovak.get("hydro_id"),
         )
