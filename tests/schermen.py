@@ -9,6 +9,7 @@ een ander systeem zijn niet punt voor punt gelijk.
 
 import datetime
 import difflib
+import json
 import os
 
 import pytest
@@ -56,6 +57,8 @@ def scherm_tekst(widget, vervang=None):
     QApplication.processEvents()
     tekst = scherm_als_tekst(widget)
     vervang = dict(vervang or {})
+    # in de tekst staan waarden als JSON; een Windows-pad heeft daar dubbele backslashes
+    vervang.update({json.dumps(str(old))[1:-1]: new for old, new in vervang.items()})
     vervang[get_version()] = "<versie>"
     vervang[datetime.date.today().strftime("%d-%m-%Y")] = "<vandaag>"
     for old, new in sorted(vervang.items(), key=lambda item: -len(str(item[0]))):

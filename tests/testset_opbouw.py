@@ -200,7 +200,8 @@ def afronden(value):
         Het afgeronde getal, of de waarde zelf als het geen kommagetal is.
     """
     if isinstance(value, float):
-        return float(f"{value:.{SIGNIFICANTE_CIJFERS}g}")
+        # + 0.0 maakt van -0.0 een gewone nul; het teken van nul verschilt per platform
+        return float(f"{value:.{SIGNIFICANTE_CIJFERS}g}") + 0.0
     return value
 
 

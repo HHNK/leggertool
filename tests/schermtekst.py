@@ -30,7 +30,8 @@ def afronden(value):
         Dezelfde waarde met kommagetallen op 8 significante cijfers.
     """
     if isinstance(value, float):
-        return float(f"{value:.{SIGNIFICANTE_CIJFERS}g}")
+        # + 0.0 maakt van -0.0 een gewone nul; het teken van nul verschilt per platform
+        return float(f"{value:.{SIGNIFICANTE_CIJFERS}g}") + 0.0
     if isinstance(value, (list, tuple)):
         return [afronden(item) for item in value]
     if hasattr(value, "tolist"):
