@@ -222,7 +222,8 @@ def normaliseer(value, vandaag):
     """
     if isinstance(value, str):
         value = value.replace(vandaag.strftime("%d-%m-%Y"), "<vandaag>")
-        if vandaag.isoformat() in value:
+        # SQLite schrijft `datetime('now')` in UTC; rond middernacht is dat een andere dag dan lokaal
+        if vandaag.isoformat() in value or datetime.datetime.now(datetime.timezone.utc).date().isoformat() in value:
             value = TIJDSTIP.sub("<nu>", value)
         return value
     if isinstance(value, bytes):
