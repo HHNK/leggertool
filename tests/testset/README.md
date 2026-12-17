@@ -38,6 +38,7 @@ datum van vandaag en tijdstippen van de run zijn vervangen door `<vandaag>` en `
 ## Wat de keten niet dekt
 
 - Het inlezen van de DAMO-export (ogr2ogr); de testset begint bij de gevulde tabellen.
-- "Punten snappen" (kiest willekeurig) en de profielvergelijking met gemeten profielen (de database van
-  Geestmerambacht heeft geen gemeten profielen).
-- Het schrijven van het GeoPackage bij de DAMO-export; wel de inhoud van de view die wordt geëxporteerd.
+- "Punten snappen" zit niet in de keten omdat de uitkomst niet herhaalbaar is; er zijn aparte tests in
+  `tests/test_snap_points.py`, waarvan de test op herhaalbaarheid nog uit staat.
+- De profielvergelijking met gemeten profielen (de database van Geestmerambacht heeft geen gemeten
+  profielen).

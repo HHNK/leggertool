@@ -4,6 +4,7 @@
 import atexit
 import logging
 import os
+import sys
 import shutil
 import tempfile
 
@@ -40,8 +41,15 @@ def get_qgis_app():
         profile_folder = tempfile.mkdtemp(prefix="legger_qgis_profiel_")
         atexit.register(shutil.rmtree, profile_folder, ignore_errors=True)
         os.environ["QGIS_CUSTOM_CONFIG_PATH"] = profile_folder
+        # zonder prefix vindt QGIS in een conda-omgeving de providers (spatialite, postgres, ...) niet
+        prefix = os.environ.get("QGIS_PREFIX_PATH")
+        if not prefix:
+            for candidate in (sys.prefix, os.path.join(sys.prefix, "Library")):
+                if os.path.isdir(os.path.join(candidate, "lib", "qgis")):
+                    prefix = candidate
+        if prefix:
+            QgsApplication.setPrefixPath(prefix, True)
         QGIS_APP = QgsApplication([], gui_flag, profile_folder)
-        # Make sure QGIS_PREFIX_PATH is set in your env if needed!
         QGIS_APP.initQgis()
         s = QGIS_APP.showSettings()
         LOGGER.debug(s)

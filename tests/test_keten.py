@@ -14,7 +14,7 @@ import os
 
 import pytest
 
-from legger.tests.testset_opbouw import REFERENTIE, bouw_testdatabase, lees_invoer, stappen, voer_keten_uit
+from legger.tests.testset_opbouw import REFERENTIE, lees_invoer, stappen
 
 BIJWERKEN = os.environ.get("LEGGER_REFERENTIE_BIJWERKEN") == "1"
 
@@ -31,10 +31,9 @@ def referentiebestanden():
 
 
 @pytest.fixture(scope="module")
-def uitkomsten(tmp_path_factory):
-    """Bouw de testdatabase op, voer de keten uit en geef de uitkomsten per bestand."""
-    path = bouw_testdatabase(tmp_path_factory.mktemp("keten") / "testset.sqlite")
-    result = voer_keten_uit(path)
+def uitkomsten(keten):
+    """Geef de uitkomsten van de keten per bestand; werk de referenties bij als daarom is gevraagd."""
+    result = keten[1]
 
     if BIJWERKEN:
         for name in referentiebestanden():

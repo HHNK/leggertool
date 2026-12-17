@@ -13,6 +13,8 @@ import json
 import re
 from pathlib import Path
 
+from qgis.core import NULL, QgsVectorLayer, QgsWkbTypes
+
 from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
 from legger.sql_models.legger_views import (
     create_legger_view_export_damo,
@@ -21,6 +23,7 @@ from legger.sql_models.legger_views import (
 )
 from legger.utils.automatic_fill_legger import automatic_fill_legger
 from legger.utils.calc_gradient import calc_gradient
+from legger.utils.export_to_demo_gpkg import write_view_to_geopackage
 from legger.utils.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.redirect_flows_to_main_branches import redirect_flows
 from legger.utils.theoretical_profiles import create_variants
@@ -150,7 +153,36 @@ def stappen():
         ("04_data_controleren", run_validation),
         ("05_standaardprofielen_invullen", lambda path: automatic_fill_legger(path, fill_where_possible=True)),
         ("06_verhang_berekenen", calc_gradient),
+        ("07_damo_export", damo_export),
     ]
+
+
+def damo_export(path):
+    """Schrijf de DAMO-export naar een GeoPackage naast de database en lees het terug.
+
+    Parameters
+    ----------
+    path : str
+        Pad van de testdatabase.
+
+    Returns
+    -------
+    list
+        Eerst de velden van de laag als ``[naam, type, lengte, precisie]``, dan per object de
+        waarden en de geometrie als WKT op millimeters, gesorteerd op code.
+    """
+    output_path = str(Path(path).with_suffix(".gpkg"))
+    write_view_to_geopackage(path, output_path)
+
+    layer = QgsVectorLayer(output_path, "export", "ogr")
+    velden = [[f.name(), f.typeName(), f.length(), f.precision()] for f in layer.fields()]
+    rows = []
+    for feature in layer.getFeatures():
+        values = [None if value == NULL else value for value in feature.attributes()]
+        rows.append(values + [feature.geometry().asWkt(3)])
+    code = layer.fields().indexFromName("CODE")
+    return [{"geometrie": QgsWkbTypes.displayString(layer.wkbType()),
+             "crs": layer.crs().authid(), "velden": velden}] + sorted(rows, key=lambda row: row[code])
 
 
 def afronden(value):

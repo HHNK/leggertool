@@ -20,17 +20,23 @@ from legger.utils.spatialite import load_spatialite
 from legger.utils.user_message import messagebar_message
 
 
+VIEW_NAME = 'hydroobj_sel_export_damo'
+
+
 def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
-    """
-    Export een gespecificeerde view uit een SQLite database naar een GeoPackage,
-    waarbij de gebruiker het output bestand kan kiezen via een dialoog.
+    """Exporteer de DAMO-view naar een GeoPackage dat de gebruiker in een dialoog kiest.
+
+    Parameters
+    ----------
+    sqlite_path : str
+        Pad van de leggerdatabase.
+    parent : QWidget, optional
+        Venster waar de bestandsdialoog bij hoort.
     """
     # 1. Controleer of de SQLite database bestaat
 
     # make sure (last version) of view exists
     session = load_spatialite(sqlite_path)
-
-    view_name = 'hydroobj_sel_export_damo'
 
     settings = QSettings('leggertool', 'filepaths')
     try:
@@ -55,6 +61,21 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
     if not output_path.lower().endswith('.gpkg'):
         output_path += '.gpkg'
 
+    write_view_to_geopackage(sqlite_path, output_path)
+
+
+def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
+    """Schrijf een view uit de leggerdatabase naar een GeoPackage.
+
+    Parameters
+    ----------
+    sqlite_path : str
+        Pad van de leggerdatabase.
+    output_path : str
+        Pad van het GeoPackage; een bestaand bestand wordt overschreven.
+    view_name : str, optional
+        Naam van de view; standaard de view voor de DAMO-export.
+    """
     if os.path.exists(output_path):
         os.remove(output_path)
 
