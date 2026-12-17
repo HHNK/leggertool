@@ -11,6 +11,7 @@ import datetime
 import difflib
 import json
 import os
+from pathlib import Path
 
 import pytest
 from qgis.PyQt.QtWidgets import QApplication
@@ -80,6 +81,12 @@ def vergelijk_scherm(widget, name, vervang=None):
     """
     actual = scherm_tekst(widget, vervang)
     target = SCHERMEN / f"{name}.txt"
+
+    # voor een vergelijking op het oog: LEGGER_SCHERMAFBEELDINGEN=<map> bewaart van elk scherm een afbeelding
+    if os.environ.get("LEGGER_SCHERMAFBEELDINGEN"):
+        folder = Path(os.environ["LEGGER_SCHERMAFBEELDINGEN"])
+        folder.mkdir(parents=True, exist_ok=True)
+        widget.grab().save(str(folder / f"{name}.png"))
 
     if BIJWERKEN:
         SCHERMEN.mkdir(parents=True, exist_ok=True)

@@ -95,6 +95,23 @@ reviewronde; door eerst alles gelijk te houden is dan zichtbaar wat er inhoudeli
 - Elke verplaatsing is een eigen commit; namen die in databases of QGIS-projecten staan
   blijven ongewijzigd.
 
+Uitgevoerd op 18 december 2026:
+
+| Laag | Inhoud |
+|---|---|
+| `core/` | profielberekening, netwerk en debietverdeling, verhang, standaardprofielen, datacontrole, punten snappen, undo-stapel, versie |
+| `db/` | modellen, views, database openen, import (`read_data_and_make_leggerdatabase`) en DAMO-export |
+| `gui/` | `views/` (schermen), `qt_models/`, `tools/` (knoppen in QGIS), kaartlagen, meldingen en logboek |
+
+- `core/network.py` bevat de rekenkern; de opbouw van de boom met Qt-objecten staat als
+  `TreeNetwork` in `gui/network_tree.py`.
+- Het hoofdvenster is verdeeld over `gui/views/legger_network_widget.py` en vijf delen
+  (`_ui`, `_undo`, `_tree`, `_variants`, `_controls`); het grootste bestand telt 788 regels.
+- `tests/test_lagen.py` bewaakt dat `core` geen Qt, QGIS of `gui` importeert (ook niet via
+  een andere module) en dat geen bestand in `gui` groter is dan 1000 regels.
+- Afwijkingen: één uitzondering in `core` (bevinding 30) en de volgorde binnen
+  `LeggerWidget.__init__` is niet aangepast (bevinding 33).
+
 ### 7. Docstrings en documentatie
 
 - NumPy-docstrings op alle functies en methoden in `core`, `db` en `gui`.
