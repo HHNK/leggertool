@@ -9,7 +9,7 @@
 
 ## utils
 
-Tool voor het aanwijzen van 
+Tool voor het aanwijzen van
 
 
 
@@ -21,6 +21,3 @@ wat zichtbaar is in de tabel.
 wat zichtbaar is in de tabel (Fields).
 - **utils/new_network**: class NewNetwork. Klasse voor het opbouwen van het gehele netwerk,
 inclusief enkele afgeleiden.
-
-
-

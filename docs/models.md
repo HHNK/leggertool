@@ -146,5 +146,3 @@ point:
 ideeen:
 
 - LeggerMapVisualisation uitbreiden. Deel code vanuit netwerk verwijderen. Kan anders weg.
-
-

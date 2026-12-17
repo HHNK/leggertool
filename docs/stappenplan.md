@@ -65,7 +65,7 @@ worden gevonden wordt een steiler talud geitereerd. De iteratie kan doorlopen to
 Debieten worden uit bijbehorende 3Di modellen gehaald. Stap 2 is in 3 delen gesplitst:
 1. Samenstellen theoretische profielen, hierbij wordt gekeken naar opstuwing volgens de formule van Bos & Bijkerk **(welke ruwheidswaarde???)**
 1. Verwerken gemeten profielen (tot platgeslagen gemeten profielen)
-1. Berekenen fit **(welke fit aanhouden???)** 
+1. Berekenen fit **(welke fit aanhouden???)**
 
 **Moeten we hier een 4e stap toevoegen? Namelijk het verrijken van de data met debieten? Dan kan stap 1 in z'n geheel met FME  uitgevoerd
 worden en valt de rest binnen Python.**
@@ -77,7 +77,7 @@ worden en valt de rest binnen Python.**
   * IWS_VOLGNR;
   * PRODIDENT;
   * PRWIDENT;
-  *??? 
+  *???
 * Debiet (t=laatst, gaat om stationaire situatie)
 
 **OUTPUT DEEL 2.1**
@@ -108,7 +108,7 @@ worden en valt de rest binnen Python.**
 * Startpunten (bijvoorbeeld gemaal);
 * Keuzemomenten (peilgrens, peilafwijkingsgrens). We moeten uitzoeken of de kruising van een peilgrens o.b.v. de in hydro-objecten
   aangegeven peilvakken kan worden afgeleidt.
-  
+
 **OUTPUT**
 * Voorkeursprofiel (d.m.v. zoekalgorithme gekozen profiel) per hydro-object.
 

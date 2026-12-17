@@ -1,0 +1,8 @@
+# Commits die alleen de opmaak wijzigen; git blame slaat ze over met
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub gebruikt dit bestand vanzelf.
+
+# opmaak met ruff format
+86cecc2933e986819ca28aa29299fe7d89ac8040
+# imports gesorteerd met ruff
+4b8c56dfd029041512edd88c4e72f819a56d4c7f
