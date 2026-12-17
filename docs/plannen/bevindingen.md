@@ -16,6 +16,9 @@ startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitH
 | 14 | `utils/snap_points.py` | "Punten snappen" kiest per groep punten een doelpunt op basis van een willekeurig UUID. Bij een beginpunt dat 30 cm los ligt wordt de ene keer dat hydrovak aangepast en de andere keer het aansluitende. | De uitkomst is niet herhaalbaar; de stap zit daarom niet in de vastgelegde keten. `tests/test_snap_points.py` test wel dat losse punten op elkaar komen; de test op herhaalbaarheid staat uit tot dit is opgelost. |
 | 15 | `sql_models/legger_views.py` | Bij het aanmaken van de views verschijnt `RecoverGeometryColumn() error: table 'hydroobjects_kenmerken' does not exist` (en hetzelfde voor `hydroobjects_selected_legger`): de functie wordt aangeroepen op een view. | Alleen een foutregel op de uitvoer; de views werken. |
 | 16 | `utils/automatic_fill_legger.py:262` | `standaard_profielen.csv` wordt geopend en niet gesloten (`ResourceWarning`). | Geen merkbaar gevolg. |
+| 19 | `views/network_graph_widgets.py` met pyqtgraph 0.13.7 | Bij het tekenen van de dwarsdoorsnede verschijnt in de pixi-omgeving herhaald `TypeError: unable to convert a QVariant back to a Python object` (uit `pyqtgraph/graphicsItems/GraphicsObject.py`, `itemChange`) en `QPen::setWidthF: Setting a pen width that is out of range`. | De grafiek wordt wel getekend. Nog nagaan of dit in QGIS zelf ook optreedt. |
+| 20 | `utils/map_layers.py:174` | De stijlbestanden (`.qml`) worden geopend en niet gesloten (`ResourceWarning`), net als bij punt 16. | Geen merkbaar gevolg. |
+| 21 | `views/input_widget.py` | Het venster "Aangepast profiel" bewaart talud en begroeiingsgraad in de instellingen; een volgend hydrovak opent daardoor met de keuzes van het vorige. | Bewust gedrag of niet: nagaan. In de tests worden de instellingen per test leeggemaakt. |
 
 ## Opgelost op 17 december 2026
 

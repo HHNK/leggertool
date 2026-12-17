@@ -41,6 +41,10 @@ def get_qgis_app():
         profile_folder = tempfile.mkdtemp(prefix="legger_qgis_profiel_")
         atexit.register(shutil.rmtree, profile_folder, ignore_errors=True)
         os.environ["QGIS_CUSTOM_CONFIG_PATH"] = profile_folder
+        # eigen instellingen: de vensters bewaren keuzes in QSettings; zonder dit lezen en schrijven de
+        # tests in de instellingen van de ontwikkelaar
+        QtCore.QSettings.setDefaultFormat(QtCore.QSettings.IniFormat)
+        QtCore.QSettings.setPath(QtCore.QSettings.IniFormat, QtCore.QSettings.UserScope, profile_folder)
         # zonder prefix vindt QGIS in een conda-omgeving de providers (spatialite, postgres, ...) niet
         prefix = os.environ.get("QGIS_PREFIX_PATH")
         if not prefix:

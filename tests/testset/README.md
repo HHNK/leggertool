@@ -22,6 +22,11 @@ de tests gemaakt door de testdatabase aan te passen.
 - `referentie/` – per stap van de rekenketen wat er in de tabellen en views is veranderd: eerst de
   kolomnamen, dan de vervallen rijen (`-`) en de nieuwe of gewijzigde rijen (`+`).
 
+- `referentie/schermen/` – per venster de inhoud als tekst (teksten, keuzelijsten, rijen van tabellen en
+  bomen, lijnen in grafieken) en een schermafbeelding. De tekst wordt automatisch vergeleken
+  (`tests/test_schermen.py`, `tests/test_scenarios.py`); de afbeelding is voor visuele controle en wordt
+  alleen vernieuwd als de tekst verandert. Een referentie die niet meer wordt gebruikt verwijder je zelf.
+
 De tests bouwen de database zelf op (`tests/testset_opbouw.py`), met de aanmaakcode van de plugin. Er
 staat geen spatialite-bestand in git.
 
