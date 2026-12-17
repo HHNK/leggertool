@@ -45,6 +45,7 @@ indent-style = "space"
 "core/calc_gradient.py" = ["W291"]
 "core/link_duikers_to_hydrovakken.py" = ["W291"]
 "core/network.py" = ["C416", "C419", "D209", "D403", "E741", "F841", "W291"]
+"gui/network_tree.py" = ["D403", "E741", "F841"]
 "core/profile_match_a.py" = ["D209", "D210", "D403", "E722", "E741", "F401", "F821", "F841", "W291"]
 "core/redirect_flows_to_main_branches.py" = ["C403", "E741", "F841"]
 "core/snap_points.py" = ["W293"]

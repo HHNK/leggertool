@@ -9,7 +9,7 @@ from qgis.analysis import QgsVectorLayerDirector
 from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsPoint, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
-from legger.core.network import Network
+from legger.gui.network_tree import TreeNetwork
 
 OUDE_NETWERKKLASSE = (
     "geschreven voor de netwerkklasse op basis van de QGIS-netwerkanalyse, die niet meer bestaat; "
@@ -80,7 +80,7 @@ class TestGradientCalculationNetwork(unittest.TestCase):
         """
         line_layer, director, distance_properter = self.get_line_layer_and_director(self.one_simple_line_network)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
 
         calc_gradient_for_network(network)
@@ -107,7 +107,7 @@ class TestGradientCalculationNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
 
         calc_gradient_for_network(network)
@@ -219,7 +219,7 @@ class TestGradientCalculationNetwork(unittest.TestCase):
             one_simple_line_network_for_redistrubution
         )
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
 
         arc_dict, start_arcs = network.build_tree()
         calc_gradient_for_network(network)

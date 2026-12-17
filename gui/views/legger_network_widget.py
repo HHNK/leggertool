@@ -35,7 +35,6 @@ from qgis.PyQt.QtWidgets import (
 )
 from sqlalchemy import and_, or_
 
-from legger.core.network import Network
 from legger.core.selected_profile import set_selected_variant
 from legger.core.undo_stack import UndoStack
 from legger.db.legger import (
@@ -46,6 +45,7 @@ from legger.db.legger import (
 from legger.db.legger_database import LeggerDatabase, load_spatialite
 from legger.gui.formats import try_round
 from legger.gui.legger_map_manager import LeggerMapManager
+from legger.gui.network_tree import TreeNetwork
 from legger.gui.network_utils import LeggerMapVisualisation
 from legger.gui.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
 from legger.gui.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
@@ -291,7 +291,7 @@ class LeggerWidget(QDockWidget):
 
         log.warning("starting: init network")
         # this is where the data is read
-        self.network = Network(
+        self.network = TreeNetwork(
             spatialite_path=path_legger_db,
             full_line_layer=self.line_layer,
             virtual_tree_layer=self.vl_tree_layer,

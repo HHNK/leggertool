@@ -10,7 +10,7 @@ from qgis.analysis import QgsVectorLayerDirector
 from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsPoint, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
-from legger.core.network import Network
+from legger.gui.network_tree import TreeNetwork
 
 OUDE_NETWERKKLASSE = (
     "geschreven voor de netwerkklasse op basis van de QGIS-netwerkanalyse, die niet meer bestaat; "
@@ -42,7 +42,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
         """
         line_layer, director, distance_properter = self.get_line_layer_and_director(self.one_simple_line_network)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
         arc_nrs = sorted([arc_dict.get(arc["arc_nr"]).feature.id() for arc in start_arcs])
 
@@ -64,7 +64,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
         arc_nrs = sorted([arc_dict.get(arc["arc_nr"]).feature.id() for arc in start_arcs])
 
@@ -84,7 +84,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
         arc_nrs = sorted([arc_dict.get(arc["arc_nr"]).feature.id() for arc in start_arcs])
 
@@ -105,7 +105,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
         arc_nrs = sorted([arc_dict.get(arc["arc_nr"]).feature.id() for arc in start_arcs])
 
@@ -122,7 +122,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
             shuffle(layer_data)
             line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-            network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+            network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
             arc_dict, start_arcs = network.build_tree()
             arc_nrs = sorted([arc_dict.get(arc["arc_nr"]).feature.id() for arc in start_arcs])
 
@@ -140,7 +140,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
         """
         line_layer, director, distance_properter = self.get_line_layer_and_director(self.one_simple_line_network)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
 
         self.assertEqual(1, len(start_arcs))
@@ -163,7 +163,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
 
         self.assertEqual(2, len(start_arcs))
@@ -191,7 +191,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
 
         line_layer, director, distance_properter = self.get_line_layer_and_director(layer_data)
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         arc_dict, start_arcs = network.build_tree()
 
         self.assertEqual(1, len(start_arcs))
@@ -228,7 +228,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
             one_simple_line_network_for_redistrubution
         )
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
         new_flows, arc_tree = network.re_distribute_flow()
 
         self.assertEqual(len(new_flows), len(one_simple_line_network_for_redistrubution))
@@ -270,7 +270,7 @@ class TestTheoreticalNetwork(unittest.TestCase):
             one_simple_line_network_for_redistrubution
         )
 
-        network = Network(line_layer, line_layer, director, distance_properter, id_field="id")
+        network = TreeNetwork(line_layer, line_layer, director, distance_properter, id_field="id")
 
         # line_layer_updates = network.fill_bidirectional_gaps(bidirectional_islands)
 
