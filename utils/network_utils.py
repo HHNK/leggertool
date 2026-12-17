@@ -1,6 +1,6 @@
-from qgis.PyQt.QtCore import Qt
 from qgis.core import Qgis, QgsCoordinateTransform, QgsDistanceArea, QgsPoint
 from qgis.gui import QgsRubberBand, QgsVertexMarker
+from qgis.PyQt.QtCore import Qt
 
 
 class LeggerMapVisualisation(object):

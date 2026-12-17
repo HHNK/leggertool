@@ -5,10 +5,11 @@ import datetime
 import logging
 from typing import TYPE_CHECKING
 
-from legger.sql_models.legger_database import load_spatialite
 from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
+
+from legger.sql_models.legger_database import load_spatialite
 
 if TYPE_CHECKING:
     from legger.views.legger_network_widget import LeggerWidget

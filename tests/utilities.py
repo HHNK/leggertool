@@ -4,10 +4,9 @@
 import atexit
 import logging
 import os
-import sys
 import shutil
+import sys
 import tempfile
-
 
 LOGGER = logging.getLogger("QGIS")
 QGIS_APP = None  # Static variable used to hold hand to running QGIS app
@@ -25,9 +24,10 @@ def get_qgis_app():
     """
 
     try:
-        from qgis.PyQt import QtCore, QtWidgets
         from qgis.core import QgsApplication
         from qgis.gui import QgsMapCanvas
+        from qgis.PyQt import QtCore, QtWidgets
+
         from .qgis_interface import QgisInterface
     except ImportError:
         return None, None, None, None

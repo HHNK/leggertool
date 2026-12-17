@@ -1,11 +1,9 @@
 import os
 
-from qgis._core import Qgis, QgsVectorLayer, QgsDataSourceUri, QgsProject, QgsFields, QgsField, QgsWkbTypes, QgsFeature
-from qgis.core import QgsVectorFileWriter, QgsMessageLog
-
 from PyQt5.QtCore import QMetaType, QSettings
-
 from PyQt5.QtWidgets import QFileDialog
+from qgis._core import Qgis, QgsDataSourceUri, QgsFeature, QgsField, QgsFields, QgsProject, QgsVectorLayer, QgsWkbTypes
+from qgis.core import QgsMessageLog, QgsVectorFileWriter
 
 if __name__ == "__main__":
     import sys
@@ -17,7 +15,6 @@ if __name__ == "__main__":
 
 from legger.utils.spatialite import load_spatialite
 from legger.utils.user_message import messagebar_message
-
 
 VIEW_NAME = "hydroobj_sel_export_damo"
 
@@ -184,6 +181,7 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
 
 if __name__ == "__main__":
     import sys
+
     from qgis.PyQt.QtWidgets import QApplication
 
     app = QApplication(sys.argv)

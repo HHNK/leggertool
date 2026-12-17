@@ -3,21 +3,20 @@ from __future__ import division
 
 import logging
 import os
+
 from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import QSettings, pyqtSignal
 from qgis.PyQt.QtWidgets import QFileDialog, QWidget
-from legger.sql_models.legger_views import create_legger_views
+
+from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
+from legger.sql_models.legger_views import (
+    create_legger_view_export_damo,
+    create_legger_views,
+    update_handmatige_varianten_oude_versie,
+)
 from legger.utils.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.user_message import messagebar_message
 from legger.utils.version import with_version
-from legger.sql_models.legger_database import load_spatialite
-
-from legger.sql_models.legger_views import (
-    update_handmatige_varianten_oude_versie,
-    create_legger_view_export_damo,
-)
-
-from legger.sql_models.legger_database import LeggerDatabase
 
 log = logging.getLogger(__name__)
 

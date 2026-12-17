@@ -1,11 +1,9 @@
 import logging
 import os.path
-from collections import OrderedDict
 import tempfile
+from collections import OrderedDict, namedtuple
 
 from qgis.core import QgsDataSourceUri, QgsProject, QgsVectorLayer
-from collections import namedtuple
-
 
 log = logging.getLogger(__name__)
 

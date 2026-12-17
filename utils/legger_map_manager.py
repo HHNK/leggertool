@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 import os
+
+from qgis.core import QgsDataSourceUri, QgsField, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
-from qgis.core import QgsField, QgsVectorLayer, QgsDataSourceUri, QgsProject
+
 from legger.utils.map_layers import LayerManager
 
 

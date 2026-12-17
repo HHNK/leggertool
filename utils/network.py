@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 import logging
-from qgis._core import QgsFeature, QgsGeometry, QgsPointXY
 from typing import List
 
-from legger.qt_models.legger_tree import hydrovak_class, LeggerTreeItem
+from qgis._core import QgsFeature, QgsGeometry, QgsPointXY
+
+from legger.qt_models.legger_tree import LeggerTreeItem, hydrovak_class
 from legger.utils.formats import make_type
 from legger.utils.spatialite import load_spatialite
 

@@ -5,13 +5,13 @@
 import logging
 import os
 
-from qgis.PyQt.QtCore import QObject
 from qgis.gui import QgsMessageBar
+from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QAction, QMenu
 
-from legger.utils.user_message import messagebar_message
 from legger.sql_models.legger import BegroeiingsVariant
 from legger.sql_models.legger_database import LeggerDatabase
+from legger.utils.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 

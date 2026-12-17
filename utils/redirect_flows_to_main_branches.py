@@ -1,17 +1,18 @@
 import logging
+
 from qgis.core import Qgis
 
 try:
-    from legger.utils.user_message import messagebar_message
     from legger.utils.network import Network, load_spatialite
+    from legger.utils.user_message import messagebar_message
 except ImportError:
-    import sys
     import os
+    import sys
 
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
-    from legger.utils.user_message import messagebar_message
     from legger.utils.network import Network, load_spatialite
+    from legger.utils.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 
@@ -83,8 +84,8 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
 
 
 if __name__ == "__main__":
-    import sys
     import os
+    import sys
 
     os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
     os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"

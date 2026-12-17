@@ -3,8 +3,7 @@ import logging
 
 from geoalchemy2.types import Geometry
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
-from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql.expression import ClauseElement
 
 logger = logging.getLogger("legger.sql_models.legger")

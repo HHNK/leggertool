@@ -8,7 +8,7 @@ import os.path
 import sqlite3
 from decimal import Decimal
 
-from PyQt5.QtCore import QSettings, pyqtSignal, Qt
+from PyQt5.QtCore import QSettings, Qt, pyqtSignal
 
 if __name__ == "__main__":
     import sys
@@ -16,13 +16,12 @@ if __name__ == "__main__":
     sys.path.append(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 
 
+import pyqtgraph as pg
 from qgis.PyQt import QtCore, QtWidgets
 
-import pyqtgraph as pg
-from legger.utils.theoretical_profiles import calc_pitlo_griffioen
 from legger.sql_models.legger_database import load_spatialite
 from legger.utils.formats import try_round
-from legger.utils.theoretical_profiles import HydroObject
+from legger.utils.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 
 
 class LeggerPlotWidget(pg.PlotWidget):
@@ -722,6 +721,7 @@ class NewWindow(QtWidgets.QWidget):
 # Example usage (for testing purposes, typically instantiated from elsewhere in the plugin)
 if __name__ == "__main__":
     import sys
+
     from qgis.PyQt.QtWidgets import QApplication
 
     app = QApplication(sys.argv)

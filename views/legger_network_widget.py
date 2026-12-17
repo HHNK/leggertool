@@ -1,17 +1,23 @@
 import datetime
 import logging
 from collections import OrderedDict
+
+from PyQt5.QtGui import QStandardItem, QStandardItemModel
+from PyQt5.QtWidgets import QSplitter
+from qgis._core import QgsFields
+from qgis._gui import QgsMapToolIdentify, QgsMapToolIdentifyFeature
+from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject
 from qgis.PyQt.QtCore import (
     QMetaObject,
     QSize,
-    Qt,
-    pyqtSignal,
-    QVariant,
     QSortFilterProxyModel,
+    Qt,
+    QVariant,
+    pyqtSignal,
 )
 from qgis.PyQt.QtWidgets import (
-    QApplication,
     QAbstractItemView,
+    QApplication,
     QComboBox,
     QCompleter,
     QDockWidget,
@@ -27,12 +33,8 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qgis._core import QgsFields
-from qgis._gui import QgsMapToolIdentifyFeature, QgsMapToolIdentify
-from qgis.core import QgsFeature, QgsGeometry, QgsProject, QgsField, QgsPointXY
+from sqlalchemy import and_, or_
 
-from PyQt5.QtGui import QStandardItemModel, QStandardItem
-from PyQt5.QtWidgets import QSplitter
 from legger.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
 from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
 from legger.qt_models.profile import ProfileModel
@@ -51,7 +53,6 @@ from legger.utils.undo_stack import UndoStack
 from legger.utils.user_message import messagebar_message
 from legger.views.input_widget import DEFAULT_REMARK, NewWindow
 from legger.views.kijk_legger_popup import KijkProfielPopup
-from sqlalchemy import and_, or_
 
 from .network_graph_widgets import LeggerPlotWidget, LeggerSideViewPlotWidget
 from .network_table_widgets import (

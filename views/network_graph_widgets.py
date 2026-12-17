@@ -1,18 +1,17 @@
 """The graphs of the legger network tool"""
 
 import logging
-
 from collections import OrderedDict
 
+import numpy as np
 import pyqtgraph as pg
+from qgis.core import NULL
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QBrush, QColor
-import numpy as np
-from legger.sql_models.legger import HydroObject, ProfielFiguren, Varianten
 from shapely.wkt import loads
-from qgis.core import NULL
 
 from legger import settings
+from legger.sql_models.legger import HydroObject, ProfielFiguren, Varianten
 
 log = logging.getLogger("legger." + __name__)
 

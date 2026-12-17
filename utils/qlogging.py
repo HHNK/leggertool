@@ -13,13 +13,10 @@ verbosity ought to be made configurable.
 
 """
 
-from qgis.core import Qgis
-from qgis.core import QgsApplication
-from qgis.core import QgsMessageLog
-
 import logging
 import os
 
+from qgis.core import Qgis, QgsApplication, QgsMessageLog
 
 #: Name of the logfile.
 LOGFILE_NAME = "legger-qgis-log.txt"

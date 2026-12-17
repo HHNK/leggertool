@@ -1,16 +1,18 @@
 import logging
 import os.path
+
 from qgis.core import QgsSettings
-from qgis.PyQt.QtCore import QSettings, QTranslator, qVersion, QCoreApplication, pyqtSignal, QObject
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings, QTranslator, pyqtSignal, qVersion
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
+from legger import resources  # can be essential for the tool pictograms
+
 # Import the code of the tools
 from legger.tools.legger_network_tool import LeggerNetworkTool
-from legger.tools.sqlite_polder_selection import DatabaseSelection
 from legger.tools.profile_variant_calculations import ProfileCalculations
 from legger.tools.set_begroeiingsvariant import SetBegroeiingsvariant
-from legger import resources  # can be essential for the tool pictograms
+from legger.tools.sqlite_polder_selection import DatabaseSelection
 
 resources  # noqa
 # Initialize Qt resources from file resources.py

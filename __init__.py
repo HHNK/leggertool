@@ -54,8 +54,9 @@ def classFactory(iface):  # pylint: disable=invalid-name
     """Load main tool class
     :param iface: QgsInterface. A QGIS interface instance.
     """
-    from .qgistools_plugin import Legger
     from legger.utils.qlogging import setup_logging
+
+    from .qgistools_plugin import Legger
 
     setup_logging()
     return Legger(iface)

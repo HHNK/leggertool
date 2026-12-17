@@ -5,19 +5,21 @@
 #   variant a) database structuur 20180129
 
 import logging
-import matplotlib
 import os
+
+import matplotlib
 
 matplotlib.use("AGG")
 
 import sqlite3
+
 import matplotlib.pyplot as plt
 import shapely
 import shapely.geometry
-from shapely.errors import TopologicalError
 
 # from descartes import PolygonPatch
 from matplotlib.pyplot import savefig
+from shapely.errors import TopologicalError
 
 try:
     from legger.sql_models.legger_database import load_spatialite

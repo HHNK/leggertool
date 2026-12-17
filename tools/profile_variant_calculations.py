@@ -5,7 +5,7 @@
 import logging
 import os
 
-from qgis.PyQt.QtCore import Qt, QObject
+from qgis.PyQt.QtCore import QObject, Qt
 from qgis.utils import plugins
 
 from legger.views.calculating_profiles import ProfileCalculationWidget

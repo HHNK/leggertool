@@ -1,9 +1,10 @@
 from qgis.PyQt import QtCore
-
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QBrush, QColor, QIcon
+
 from legger import settings
-from .tree import BaseTreeItem, BaseTreeModel, CHECKBOX_FIELD
+
+from .tree import CHECKBOX_FIELD, BaseTreeItem, BaseTreeModel
 
 HORIZONTAL_HEADERS = (
     {"field": "target_level", "header": "streefpeil", "column_width": 300},

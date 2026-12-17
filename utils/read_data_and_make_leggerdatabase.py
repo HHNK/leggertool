@@ -8,13 +8,14 @@
 #  X geometry colom vastzetten (op 'geometry')
 #  - logging van ogr2ogr terugsluizen naar logging
 #  - melding of proces gelukt is en verwijzen naar logging indien mislukt
-from sqlalchemy.sql import text
 import datetime
 import logging
 import os
 import os.path
 import subprocess
 import sys
+
+from sqlalchemy.sql import text
 
 from legger.sql_models.legger_database import LeggerDatabase
 from legger.utils.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken

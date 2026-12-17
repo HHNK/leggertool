@@ -1,6 +1,7 @@
 # %%
-from math import sqrt
 import sqlite3
+from math import sqrt
+
 import pandas as pd
 
 path = r"C:\Users\wvanesse\Desktop\schermer_error_varianten.gpkg"

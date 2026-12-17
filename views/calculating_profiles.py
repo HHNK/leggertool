@@ -2,12 +2,12 @@ import datetime
 import logging
 import time
 import traceback
+
 from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
-from legger.sql_models.legger_database import LeggerDatabase
-from legger.sql_models.legger_database import load_spatialite
+from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
 from legger.utils.automatic_fill_legger import automatic_fill_legger
 from legger.utils.calc_gradient import calc_gradient
 from legger.utils.profile_match_a import doe_profinprof, maaktabellen

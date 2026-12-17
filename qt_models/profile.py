@@ -4,7 +4,7 @@ from random import randint
 
 import numpy as np
 
-from .base import ModifiedBaseModel, ValueField, ColorField, CheckboxField
+from .base import CheckboxField, ColorField, ModifiedBaseModel, ValueField
 
 COLOR_LIST = [
     (34, 34, 34),

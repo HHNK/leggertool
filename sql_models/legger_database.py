@@ -2,12 +2,13 @@ import copy
 import logging
 import os
 import sqlite3
+
 from osgeo import ogr
 from sqlalchemy import create_engine
 from sqlalchemy.event import listen
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.sql import text
 from sqlalchemy.pool import NullPool
+from sqlalchemy.sql import text
 
 from .legger import Base
 from .sqlalchemy_add_columns import create_and_upgrade
