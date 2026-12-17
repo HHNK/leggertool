@@ -199,13 +199,15 @@ class TestGradientCalculationGraph(unittest.TestCase):
         self.assertEqual(tot_verhang[5], 0.02)
 
     def test_rerouting_of_flow(self):
-        """
+        r"""Netwerk met lus.
 
-                  o <-1(6)- o <-----
-                  |         ^       2(8)
-                  1(7)      1(5)     \\
-                  v         |         \\
-        o <-1(9)- o <-2(1)- o <-2(2)- o <-2(3)- o <-2(4)- o
+        ::
+
+                    o <-1(6)- o <-----
+                    |         ^       2(8)
+                    1(7)      1(5)     \
+                    v         |         \
+          o <-1(9)- o <-2(1)- o <-2(2)- o <-2(3)- o <-2(4)- o
         """
         tot_verhang = tot_verhang_per_lijn(NETWERK_MET_LUS)
 

@@ -1,8 +1,7 @@
 # Hooks draaien bij een commit. Installeren: `pixi run postinstall`.
 #
-# De hooks die bestanden herschrijven (witruimte, regeleinden, ruff format) en de
-# lintcontrole komen erbij na de formatteerslag en de lint-nulmeting; zie
-# docs/plannen/2026-12-17-refactor-zonder-gedragswijziging.md, stap 3 en 4.
+# Witruimte en regeleinden worden alleen in tekstbestanden hersteld: in python-bestanden staat
+# witruimte aan het eind van een regel alleen nog binnen SQL-teksten, en die blijven ongemoeid.
 default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -16,3 +15,22 @@ repos:
       - id: detect-private-key
       - id: no-commit-to-branch
         args: [--branch, main]
+      - id: trailing-whitespace
+        types_or: [markdown, yaml, toml]
+        # twee spaties aan het eind van een regel zijn in markdown een regeleinde
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        types_or: [markdown, yaml, toml]
+  # ruff uit de pixi-omgeving, zodat de versie gelijk is aan die van `pixi run lint`
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format --force-exclude
+        language: system
+        types: [python]

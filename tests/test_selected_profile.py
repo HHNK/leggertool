@@ -75,7 +75,7 @@ class TestSetSelectedVariant(unittest.TestCase):
         self.assertIsNone(self.get_row(1))
 
     def test_restore_after_delete(self):
-        """wissen gevolgd door undo: de rij moet terugkomen in de database"""
+        """Wissen gevolgd door undo: de rij moet terugkomen in de database."""
         set_selected_variant(self.session, 1, "a", self.t1)
         self.session.commit()
         old = set_selected_variant(self.session, 1, None, None)
