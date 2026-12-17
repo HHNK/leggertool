@@ -40,6 +40,84 @@ def probeer(label, functie):
     return True
 
 
+def heeft_functie(dll, name):
+    """Ga na of een geladen DLL een functie met deze naam heeft.
+
+    Parameters
+    ----------
+    dll : ctypes.WinDLL
+        De geladen DLL.
+    name : str
+        Naam van de functie.
+
+    Returns
+    -------
+    bool
+        True als de functie bestaat.
+    """
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetProcAddress.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    kernel32.GetProcAddress.restype = ctypes.c_void_p
+    return bool(kernel32.GetProcAddress(dll._handle, name.encode("ascii")))
+
+
+def imports(path):
+    """Lees uit een 64-bits DLL welke functies die uit andere DLL's nodig heeft.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        De DLL.
+
+    Returns
+    -------
+    dict
+        Per benodigde DLL de lijst met functienamen (functies op nummer tellen niet mee).
+    """
+    import struct
+
+    data = path.read_bytes()
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    sections_count = struct.unpack_from("<H", data, pe + 6)[0]
+    optional_size = struct.unpack_from("<H", data, pe + 20)[0]
+    optional = pe + 24
+    import_rva = struct.unpack_from("<I", data, optional + 112 + 8)[0]
+    sections = []
+    for nr in range(sections_count):
+        offset = optional + optional_size + 40 * nr
+        virtual_size, virtual_address, raw_size, raw_pointer = struct.unpack_from("<IIII", data, offset + 8)
+        sections.append((virtual_address, max(virtual_size, raw_size), raw_pointer))
+
+    def position(rva):
+        for virtual_address, size, raw_pointer in sections:
+            if virtual_address <= rva < virtual_address + size:
+                return rva - virtual_address + raw_pointer
+        raise ValueError(rva)
+
+    def text(rva):
+        start = position(rva)
+        return data[start : data.index(b"\0", start)].decode("ascii", "replace")
+
+    result = {}
+    descriptor = position(import_rva)
+    while True:
+        lookup, _, _, name_rva, thunk = struct.unpack_from("<IIIII", data, descriptor)
+        if not name_rva:
+            break
+        names = []
+        entry = position(lookup or thunk)
+        while True:
+            value = struct.unpack_from("<Q", data, entry)[0]
+            if not value:
+                break
+            if not value >> 63:
+                names.append(text((value & 0x7FFFFFFF) + 2))
+            entry += 8
+        result[text(name_rva)] = names
+        descriptor += 20
+    return result
+
+
 def geladen_modules():
     """Geef de DLL's die in dit proces zijn geladen (alleen Windows).
 
@@ -118,21 +196,20 @@ def main():
             f"ook in {system32}: {sorted(path.name for path in system32.glob('*.dll') if path.name.lower() in eigen)}"
         )
 
-        # laad de bibliotheken waar QGIS op steunt apart: wat hier faalt, is de oorzaak
-        mislukt = []
-        for path in sorted(bin_dir.glob("*.dll")):
-            if path.name.lower().startswith(("api-ms-", "qgis_", "vc", "msvc", "ucrt", "concrt")):
-                continue
+        # zoek de functies die qgis_core.dll nodig heeft maar die in de gevonden DLL ontbreken
+        for dll, functies in imports(bin_dir / "qgis_core.dll").items():
+            kandidaten = [folder / dll for folder in (bin_dir, prefix) if (folder / dll).exists()]
             try:
-                ctypes.WinDLL(str(path))
+                geladen = ctypes.WinDLL(str(kandidaten[0]) if kandidaten else dll)
             except OSError as error:
-                mislukt.append(f"{path.name} ({error.winerror})")
-                print(f"laadt niet: {path.name} (fout {error.winerror})")
-        print(f"aantal DLL's in Library/bin dat niet laadt: {len(mislukt)}")
-
-        for path in geladen_modules():
-            if path.name.lower() in eigen and prefix not in path.parents:
-                print(f"na het laden van buiten de omgeving: {path}")
+                print(f"laadt niet: {dll} (fout {error.winerror}), nodig voor qgis_core.dll")
+                continue
+            ontbreekt = [functie for functie in functies if not heeft_functie(geladen, functie)]
+            if ontbreekt:
+                print(
+                    f"in {dll} ontbreken {len(ontbreekt)} van {len(functies)} functies, bijvoorbeeld {ontbreekt[:5]}"
+                )
+        print("importtabel van qgis_core.dll gecontroleerd")
 
         for name in ("qgis_core.dll", "qgis_analysis.dll", "qgis_gui.dll"):
             probeer(f"laad {name}", lambda name=name: ctypes.WinDLL(str(bin_dir / name)))
