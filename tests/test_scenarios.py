@@ -8,7 +8,7 @@ het huidige gedrag; waar een heel venster wordt vergeleken staat de referentie i
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QApplication
 
-from legger.sql_models.legger_database import load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.tests.schermen import toon, vergelijk_scherm
 from legger.tests.testset_opbouw import open_database
 from legger.utils.validate_database import run_validation

@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 
-from legger.sql_models.legger_database import load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.tests.volledig import volledig_bestand, werkkopie
 from legger.utils.profile_match_a import doe_profinprof, maaktabellen
 

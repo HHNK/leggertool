@@ -11,7 +11,7 @@ from qgis.PyQt.QtGui import QBrush, QColor
 from shapely.wkt import loads
 
 from legger import settings
-from legger.sql_models.legger import HydroObject, ProfielFiguren, Varianten
+from legger.db.legger import HydroObject, ProfielFiguren, Varianten
 
 log = logging.getLogger("legger." + __name__)
 

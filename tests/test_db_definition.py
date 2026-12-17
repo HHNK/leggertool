@@ -1,7 +1,7 @@
 import unittest
 
-from legger.sql_models.legger import HydroObject
-from legger.sql_models.legger_database import LeggerDatabase
+from legger.db.legger import HydroObject
+from legger.db.legger_database import LeggerDatabase
 from legger.tests.volledig import DATA_LOKAAL, volledig_bestand
 
 

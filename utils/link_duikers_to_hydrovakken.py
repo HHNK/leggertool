@@ -1,12 +1,12 @@
 try:
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger_database import load_spatialite
 except ImportError:
     import os
     import sys
 
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger_database import load_spatialite
 
 
 def link_duikers_to_hydrovakken(path_legger_db):

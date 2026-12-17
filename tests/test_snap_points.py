@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from legger.sql_models.legger_database import load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.utils.snap_points import snap_points
 
 # hydrovak waarvan het beginpunt in de test 30 cm wordt verschoven

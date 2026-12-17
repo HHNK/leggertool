@@ -15,16 +15,16 @@ from pathlib import Path
 
 from qgis.core import NULL, QgsVectorLayer, QgsWkbTypes
 
-from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
-from legger.sql_models.legger_views import (
+from legger.db.export_to_demo_gpkg import write_view_to_geopackage
+from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_views import (
     create_legger_view_export_damo,
     create_legger_views,
     update_handmatige_varianten_oude_versie,
 )
+from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.automatic_fill_legger import automatic_fill_legger
 from legger.utils.calc_gradient import calc_gradient
-from legger.utils.export_to_demo_gpkg import write_view_to_geopackage
-from legger.utils.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.redirect_flows_to_main_branches import redirect_flows
 from legger.utils.theoretical_profiles import create_variants
 from legger.utils.validate_database import run_validation

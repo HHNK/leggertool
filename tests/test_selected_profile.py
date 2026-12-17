@@ -4,7 +4,7 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from legger.sql_models.legger import GeselecteerdeProfielen
+from legger.db.legger import GeselecteerdeProfielen
 from legger.utils.selected_profile import set_selected_variant
 
 

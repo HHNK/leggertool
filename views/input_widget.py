@@ -19,7 +19,7 @@ if __name__ == "__main__":
 import pyqtgraph as pg
 from qgis.PyQt import QtCore, QtWidgets
 
-from legger.sql_models.legger_database import load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.utils.formats import try_round
 from legger.utils.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 

@@ -9,8 +9,8 @@ from qgis.gui import QgsMessageBar
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QAction, QMenu
 
-from legger.sql_models.legger import BegroeiingsVariant
-from legger.sql_models.legger_database import LeggerDatabase
+from legger.db.legger import BegroeiingsVariant
+from legger.db.legger_database import LeggerDatabase
 from legger.utils.user_message import messagebar_message
 
 log = logging.getLogger(__name__)

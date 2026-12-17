@@ -7,7 +7,7 @@ from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
-from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import LeggerDatabase, load_spatialite
 from legger.utils.automatic_fill_legger import automatic_fill_legger
 from legger.utils.calc_gradient import calc_gradient
 from legger.utils.profile_match_a import doe_profinprof, maaktabellen
@@ -253,7 +253,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.feedbacktext.setText("Totaal gradient berekend")
 
     def export_to_gdb(self):
-        from legger.utils.export_to_demo_gpkg import export_sqlite_view_to_geopackage
+        from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
 
         export_sqlite_view_to_geopackage(self.polder_datasource, self)
         self.feedbacktext.setText("Export gelukt.")

@@ -2,7 +2,7 @@ import csv
 import os.path
 from copy import deepcopy
 
-from legger.utils.spatialite import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.utils.theoretical_profiles import calc_pitlo_griffioen, get_gradient_norm
 
 

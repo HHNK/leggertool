@@ -1,6 +1,6 @@
 """Doorvoeren van de profielkeuze van een hydrovak in de tabel ``geselecteerd``."""
 
-from legger.sql_models.legger import GeselecteerdeProfielen
+from legger.db.legger import GeselecteerdeProfielen
 
 
 def set_selected_variant(session, hydro_id, variant_id, selected_on=None):

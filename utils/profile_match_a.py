@@ -22,9 +22,9 @@ from matplotlib.pyplot import savefig
 from shapely.errors import TopologicalError
 
 try:
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger_database import load_spatialite
 except ImportError:
-    from sql_models.legger_database import load_spatialite
+    from db.legger_database import load_spatialite
 
 logger = logging.getLogger(__name__)
 

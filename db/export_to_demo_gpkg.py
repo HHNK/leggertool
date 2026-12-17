@@ -13,7 +13,7 @@ if __name__ == "__main__":
     os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR2.app/Contents/Resources/gdal"
 
 
-from legger.utils.spatialite import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.utils.user_message import messagebar_message
 
 VIEW_NAME = "hydroobj_sel_export_damo"

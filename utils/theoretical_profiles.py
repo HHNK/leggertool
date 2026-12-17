@@ -6,10 +6,10 @@ from decimal import Decimal, getcontext
 from math import sqrt
 
 try:
-    from legger.sql_models.legger import Varianten, get_or_create
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger import Varianten, get_or_create
+    from legger.db.legger_database import load_spatialite
 except ImportError:
-    from sql_models.legger_database import load_spatialite
+    from db.legger_database import load_spatialite
 
 log = logging.getLogger("legger." + __name__)
 

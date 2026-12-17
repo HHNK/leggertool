@@ -3,11 +3,11 @@ import os
 import sys
 
 try:
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger_database import load_spatialite
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
-from legger.sql_models.legger_database import load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.utils.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
 from legger.utils.network import Network
 

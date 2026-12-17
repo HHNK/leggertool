@@ -315,7 +315,7 @@ def run_validation(path_legger_db, fill=True):
     list of dict
         Bevindingen, zie ``validate_database``.
     """
-    from legger.sql_models.legger_database import load_spatialite
+    from legger.db.legger_database import load_spatialite
 
     con = load_spatialite(path_legger_db)
     try:

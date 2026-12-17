@@ -35,15 +35,15 @@ from qgis.PyQt.QtWidgets import (
 )
 from sqlalchemy import and_, or_
 
-from legger.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
-from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
-from legger.qt_models.profile import ProfileModel
-from legger.sql_models.legger import (
+from legger.db.legger import (
     BegroeiingsVariant,
     HydroObject,
     Varianten,
 )
-from legger.sql_models.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
+from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
+from legger.qt_models.profile import ProfileModel
 from legger.utils.formats import try_round
 from legger.utils.legger_map_manager import LeggerMapManager
 from legger.utils.network import Network

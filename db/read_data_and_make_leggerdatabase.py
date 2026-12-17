@@ -17,7 +17,7 @@ import sys
 
 from sqlalchemy.sql import text
 
-from legger.sql_models.legger_database import LeggerDatabase
+from legger.db.legger_database import LeggerDatabase
 from legger.utils.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
 
 log = logging.getLogger(__name__)
