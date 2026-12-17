@@ -13,12 +13,9 @@ def messagebar_message(title, msg, level=None, duration=0, prevent_duplicates=Tr
             possible to use QgsMessage.INFO, etc
         duration: (int) how long this the message displays in seconds
     """
-    try:
-        from qgis.gui import QgsMessageBar
-        if not level:
-            level = QgsMessageBar.INFO
-    except ImportError:
-        print("%s: %s" % (title, msg))
+    if not level:
+        # QgsMessageBar.INFO bestaat niet meer in QGIS 3; 0 is het niveau 'info'
+        level = 0
 
     if iface is not None:
         if (prevent_duplicates and

@@ -124,18 +124,38 @@ def calc_manning(normative_flow, ditch_bottom_width, water_depth, slope, frictio
 
 
 def get_depth_list(from_depth, to_depth):
+    """Geef de dieptes waarvoor profielvarianten worden berekend.
+
+    De stap is 0,05 m tot 1 m diepte, 0,10 m tot 2 m en daarboven 0,20 m.
+    Er wordt met exacte decimalen gerekend, zodat de reeks niet afhangt van
+    afrondingsfouten van floats.
+
+    Parameters
+    ----------
+    from_depth : float or Decimal
+        Kleinste diepte [m].
+    to_depth : float or Decimal
+        Grootste diepte [m]; de reeks loopt tot en met deze waarde.
+
+    Returns
+    -------
+    list of Decimal
+        Oplopende dieptes [m].
+    """
     out: typing.List[Decimal] = []
-    depth =Decimal(from_depth)
+    # via str, zodat bijvoorbeeld 0.3 exact 0.3 wordt en niet 0.29999...
+    depth = Decimal(str(float(from_depth)))
+    to_depth = Decimal(str(float(to_depth)))
 
-    while depth <= Decimal(to_depth):
-        out.append(Decimal(depth))
+    while depth <= to_depth:
+        out.append(depth)
 
-        if depth <= Decimal(1.0):
-            depth += Decimal(0.05)
-        elif depth <= Decimal(2.0):
-            depth += Decimal(0.10)
+        if depth < Decimal("1"):
+            depth += Decimal("0.05")
+        elif depth < Decimal("2"):
+            depth += Decimal("0.10")
         else:
-            depth += Decimal(0.20)
+            depth += Decimal("0.20")
 
     return out
 

@@ -22,6 +22,34 @@ pg.setConfigOption('background', 'w')
 pg.setConfigOption('foreground', 'k')
 
 
+ACTIVE_LINE_WIDTH = 4
+HOVER_LINE_WIDTH = 3
+DEFAULT_LINE_WIDTH = 1
+ACTIVE_Z_VALUE = 5
+HOVER_Z_VALUE = 3
+DEFAULT_Z_VALUE = 0
+LEGGER_DEPTH_Z_VALUE = 10
+
+
+def darker_color(color, factor=0.6):
+    """Geef een donkerdere tint van een kleur.
+
+    Parameters
+    ----------
+    color : sequence of int
+        Kleur als RGB of RGBA, met waarden van 0 tot en met 255.
+    factor : float, optional
+        Vermenigvuldigingsfactor voor de RGB-waarden; kleiner is donkerder.
+
+    Returns
+    -------
+    tuple of int
+        Kleur in dezelfde vorm, met donkerdere RGB-waarden en dezelfde alpha.
+    """
+    color = tuple(color)
+    return tuple(int(c * factor) for c in color[:3]) + color[3:]
+
+
 class LeggerPlotWidget(pg.PlotWidget):
 
     def __init__(self, parent=None, name="", session=None, legger_model=None, variant_model=None):
@@ -36,6 +64,16 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.name = name
         self.session = session
         self.reference_level = 0
+
+        # dotted line on the legger depth (hydraulic depth) of the selected variant
+        self.legger_depth_plot = pg.PlotDataItem(
+            x=[],
+            y=[],
+            connect='finite',
+            pen=pg.mkPen(color=(0, 0, 0), width=HOVER_LINE_WIDTH, style=Qt.DotLine))
+        self.legger_depth_plot.setZValue(LEGGER_DEPTH_Z_VALUE)
+        self.addItem(self.legger_depth_plot)
+
         if legger_model:
             self.setLeggerModel(legger_model)
         if variant_model:
@@ -75,6 +113,52 @@ class LeggerPlotWidget(pg.PlotWidget):
         for item in self.variant_model.rows:
             if hasattr(item, '_plot'):
                 self.removeItem(item._plot)
+        self.legger_depth_plot.setData(x=[], y=[])
+
+    def draw_legger_depth_line(self):
+        """Teken een stippellijn op de leggerdiepte van de gekozen variant.
+
+        De lijn loopt over de hydraulische bodembreedte, op de hydraulische
+        diepte onder de waterlijn. Zonder gekozen variant, of als deze maten
+        ontbreken, wordt de lijn gewist.
+        """
+        x = []
+        y = []
+        for item in self.variant_model.rows:
+            if not item.active.value:
+                continue
+            depth = item.hydrau_depth.value
+            bottom_width = item.hydrau_bottom_width.value
+            if depth is not None and bottom_width is not None and item.points.value:
+                waterline = item.points.value[0][1] - self.reference_level
+                x = [-0.5 * float(bottom_width), 0.5 * float(bottom_width)]
+                y = [waterline - float(depth), waterline - float(depth)]
+                self.legger_depth_plot.setPen(
+                    pg.mkPen(color=darker_color(item.color.value),
+                             width=HOVER_LINE_WIDTH, style=Qt.DotLine))
+            break
+        self.legger_depth_plot.setData(x=x, y=y)
+
+    def style_variant_line(self, item):
+        """Zet kleur, dikte en volgorde van de lijn van een profielvariant.
+
+        Het gekozen profiel krijgt een donkerdere tint, een dikkere lijn en
+        ligt boven de andere varianten, zodat het opvalt.
+
+        Parameters
+        ----------
+        item : ProfileModel row
+            Rij uit het variantmodel, met de lijn in ``item._plot``.
+        """
+        if item.active.value:
+            item._plot.setPen(color=darker_color(item.color.value), width=ACTIVE_LINE_WIDTH)
+            item._plot.setZValue(ACTIVE_Z_VALUE)
+        elif item.hover.value:
+            item._plot.setPen(color=item.color.value, width=HOVER_LINE_WIDTH)
+            item._plot.setZValue(HOVER_Z_VALUE)
+        else:
+            item._plot.setPen(color=item.color.value, width=DEFAULT_LINE_WIDTH)
+            item._plot.setZValue(DEFAULT_Z_VALUE)
 
     def add_variant_lines(self, index, to_index=None):
 
@@ -86,21 +170,17 @@ class LeggerPlotWidget(pg.PlotWidget):
             width = [p[0] for p in item.points.value]
             height = [p[1] - self.reference_level for p in item.points.value]
 
-            if item.active.value:
-                line_width = 3
-            else:
-                line_width = 1
-
             plot_item = pg.PlotDataItem(
                 x=width,
                 y=height,
-                connect='finite',
-                pen=pg.mkPen(color=item.color.value, width=line_width))
+                connect='finite')
 
             # keep reference
             item._plot = plot_item
+            self.style_variant_line(item)
             self.addItem(item._plot)
 
+        self.draw_legger_depth_line()
         self.autoRange()
 
     def data_changed_variant(self, index, to_index=None):
@@ -111,15 +191,8 @@ class LeggerPlotWidget(pg.PlotWidget):
         model = self.variant_model
         if model.columns[index.column()].name in ['color', 'active']:
             item = model.rows[index.row()]
-            if item.active.value:
-                item._plot.setPen(color=item.color.value,
-                                  width=3)
-            elif item.hover.value:
-                item._plot.setPen(color=item.color.value,
-                                  width=3)
-            else:
-                item._plot.setPen(color=item.color.value,
-                                  width=1)
+            self.style_variant_line(item)
+            self.draw_legger_depth_line()
 
     def clear_measured_plots(self):
 
@@ -173,7 +246,7 @@ class LeggerPlotWidget(pg.PlotWidget):
                 if len(ids):
                     hydro_objects = self.session.query(HydroObject).filter(HydroObject.id.in_(ids)).all()
 
-                    self.reference_level = up[0].hydrovak.get('target_level', 0.0)
+                    self.reference_level = up[0].hydrovak.get('target_level') or 0.0
                     self.clear_measured_plots()
                     # add measured profiles over full track
                     for obj in hydro_objects:
@@ -202,7 +275,7 @@ class LeggerPlotWidget(pg.PlotWidget):
                     return
 
                 # add measured profiles
-                self.reference_level = item.hydrovak.get('target_level', 0.0)
+                self.reference_level = item.hydrovak.get('target_level') or 0.0
                 for profile in self.session.query(ProfielFiguren).filter(
                         HydroObject.id == ProfielFiguren.hydro_id,
                         HydroObject.id == item.hydrovak.get('hydro_id'),
@@ -280,7 +353,7 @@ class LeggerPlotWidget(pg.PlotWidget):
 
             if item.hydrovak.get('selected'):
                 # add measured profiles
-                self.reference_level = item.hydrovak.get('target_level', 0.0)
+                self.reference_level = item.hydrovak.get('target_level') or 0.0
                 for profile in self.session.query(ProfielFiguren).filter(
                         HydroObject.id == ProfielFiguren.hydro_id,
                         HydroObject.id == item.hydrovak.get('hydro_id'),
@@ -460,7 +533,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             if self.relative_depth:
                 ref_level = 0
             else:
-                ref_level = item['target_level']
+                ref_level = item['target_level'] if item['target_level'] is not None else np.nan
 
             if item.get('soort_vak') == 3:
                 ref_level = ref_level - 0.2
@@ -502,7 +575,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             if self.relative_depth:
                 ref_level = 0
             else:
-                ref_level = item['target_level']
+                ref_level = item['target_level'] if item['target_level'] is not None else np.nan
 
             d = ref_level - item['selected_depth'] if item['selected_depth'] is not None else np.nan
             tmp_d = ref_level - item['selected_depth_tmp'] if item['selected_depth_tmp'] is not None else np.nan

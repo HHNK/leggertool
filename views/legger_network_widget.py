@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
@@ -37,7 +38,6 @@ from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
 from legger.qt_models.profile import ProfileModel
 from legger.sql_models.legger import (
     BegroeiingsVariant,
-    GeselecteerdeProfielen,
     HydroObject,
     Varianten,
 )
@@ -46,9 +46,10 @@ from legger.utils.formats import try_round
 from legger.utils.legger_map_manager import LeggerMapManager
 from legger.utils.network import Network
 from legger.utils.network_utils import LeggerMapVisualisation
+from legger.utils.selected_profile import set_selected_variant
+from legger.utils.undo_stack import UndoStack
 from legger.utils.user_message import messagebar_message
-from legger.views.input_widget import NewWindow
-from legger.views.input_widget import first
+from legger.views.input_widget import DEFAULT_REMARK, NewWindow
 from legger.views.kijk_legger_popup import KijkProfielPopup
 from sqlalchemy import and_, or_
 
@@ -208,6 +209,11 @@ class LeggerWidget(QDockWidget):
 
         # initial values
         self.selected_hydrovak = None
+        # undo/redo of profile selections
+        self.change_cache = []
+        self.undo_stack = UndoStack()
+        # line_nr of start arc of the area shown in the legger tree
+        self.current_area_line_nr = None
         self.active_begroeiings_variant = SHOW_ALL
         self.active_begroeiings_variant_strategy = None
 
@@ -369,12 +375,6 @@ class LeggerWidget(QDockWidget):
         self.init_talud = 2
         self.init_reason = ""
         self.selected_hydrovak_db = None
-
-        self.change_cache = []
-        self.change_array = []
-        self.current_change_nr = 0
-
-        self.in_undo_redo = False
 
         log.warning("starting: ready init LeggerWidget")
         return
@@ -568,6 +568,136 @@ class LeggerWidget(QDockWidget):
             self.legger_model.open_till_endpoint(endpoint, close_other=True)
             self.legger_model.setDataItemKey(endpoint, "ep", True)
 
+    def _find_tree_node(self, hydro_id):
+        """Zoek het hydrovak in de huidige leggerboom.
+
+        Parameters
+        ----------
+        hydro_id : int
+            Id van het hydrovak.
+
+        Returns
+        -------
+        LeggerTreeItem or None
+            Het item in de boom, of None als het hydrovak niet in de huidige
+            boom staat.
+        """
+        if self.legger_model.rootItem.childCount() == 0:
+            return None
+
+        root_node = self.legger_model.rootItem.child(0)
+        if root_node.hydrovak.get("hydro_id") == hydro_id:
+            return root_node
+
+        index = self.legger_model.find_younger(
+            self.legger_model.createIndex(root_node.row(), 0, root_node),
+            "hydro_id",
+            hydro_id,
+        )
+        if index is None:
+            return None
+        return self.legger_model.data(index, role=Qt.UserRole)
+
+    def _update_tree_node(self, node, variant, depth=None):
+        """Vul of leeg de kolommen van de gekozen variant in de leggerboom.
+
+        Parameters
+        ----------
+        node : LeggerTreeItem
+            Item van het hydrovak in de boom.
+        variant : Varianten or None
+            Gekozen variant, of None om de kolommen te legen.
+        depth : float, optional
+            Te tonen diepte. Standaard de diepte van de variant.
+        """
+        if variant is None:
+            values = {
+                "selected_width": None,
+                "selected_variant_id": None,
+                "selected_begroeiingsvariant_id": None,
+                "verhang": None,
+                "verhang_inlaat": None,
+                "score": None,
+                "over_depth": None,
+                "over_width": None,
+            }
+            depth = None
+        else:
+            if depth is None:
+                depth = variant.diepte
+            width = variant.waterbreedte
+
+            over_depth = (
+                node.hydrovak.get("depth") - depth
+                if node.hydrovak.get("depth") is not None
+                else None
+            )
+            over_width = (
+                node.hydrovak.get("width") - width
+                if node.hydrovak.get("width") is not None
+                else None
+            )
+
+            figuren = variant.figuren
+            score = "{0:.2f}".format(figuren[0].t_fit) if len(figuren) > 0 else None
+
+            values = {
+                "selected_width": width,
+                "selected_variant_id": variant.id,
+                "selected_begroeiingsvariant_id": variant.begroeiingsvariant_id,
+                "verhang": try_round(variant.verhang, 1, "-"),
+                "verhang_inlaat": try_round(variant.verhang_inlaat, 1, "-"),
+                "score": score,
+                "over_depth": "{}".format(try_round(over_depth, 2, "-")),
+                "over_width": "{}".format(try_round(over_width, 2, "-")),
+            }
+
+        for key, value in values.items():
+            self.legger_model.setDataItemKey(node, key, value)
+        # selected depth as last, because this triggers redraw of colors of full line
+        self.legger_model.setDataItemKey(node, "selected_depth", depth)
+
+    def _refresh_tree_node(self, hydro_id, variant_id):
+        """Werk de leggerboom bij naar de gekozen variant van een hydrovak.
+
+        Parameters
+        ----------
+        hydro_id : int
+            Id van het hydrovak.
+        variant_id : str or None
+            Id van de gekozen variant, of None als de keuze is gewist.
+
+        Returns
+        -------
+        bool
+            True als het hydrovak in de huidige boom staat en is bijgewerkt.
+        """
+        node = self._find_tree_node(hydro_id)
+        if node is None:
+            return False
+
+        variant = None
+        if variant_id is not None:
+            variant = (
+                self.session.query(Varianten).filter(Varianten.id == variant_id).first()
+            )
+        self._update_tree_node(node, variant)
+        return True
+
+    def _undo_context(self):
+        """Geef de boom waarin een wijziging wordt gedaan.
+
+        Returns
+        -------
+        dict
+            Startpunt van het gebied (``area_line_nr``) en het categoriefilter
+            (``category``) van de huidige leggerboom.
+        """
+        return {
+            "area_line_nr": self.current_area_line_nr,
+            "category": self.category_filter,
+        }
+
     def loop_tree(
         self,
         node,
@@ -684,95 +814,25 @@ class LeggerWidget(QDockWidget):
                     self.legger_model.setDataItemKey(node, "selected_depth_tmp", depth)
                     did_select_depth = True
                 else:
-                    # get all info to display in legger table
-                    over_depth = (
-                        node.hydrovak.get("depth") - depth
-                        if node.hydrovak.get("depth") is not None
-                        else None
-                    )
                     profilev = profile_variants[0]
-                    width = profilev.waterbreedte
-                    over_width = (
-                        node.hydrovak.get("width") - width
-                        if node.hydrovak.get("width") is not None
-                        else None
-                    )
-
-                    figuren = profilev.figuren
-                    score = None
-                    if len(figuren) > 0:
-                        figuur = figuren[0]
-                        # over_width = "{0:.2f}".format(figuur.t_overbreedte_l + figuur.t_overbreedte_r) \
-                        #     if figuur.t_overbreedte_l is not None else over_width
-                        score = "{0:.2f}".format(figuur.t_fit)
-                        # over_depth = "{0:.2f}".format(
-                        #     figuur.t_overdiepte) if figuur.t_overdiepte is not None else over_depth
-                    over_depth = "{}".format(try_round(over_depth, 2, "-"))
-                    over_width = "{}".format(try_round(over_width, 2, "-"))
-
-                    verhang = try_round(profilev.verhang, 1, "-")
-                    verhang_inlaat = try_round(profilev.verhang_inlaat, 1, "-")
-                    self.legger_model.setDataItemKey(node, "selected_depth", depth)
-                    self.legger_model.setDataItemKey(node, "selected_width", width)
-                    self.legger_model.setDataItemKey(
-                        node, "selected_variant_id", profilev.id
-                    )
-                    self.legger_model.setDataItemKey(
-                        node,
-                        "selected_begroeiingsvariant_id",
-                        profilev.begroeiingsvariant_id,
-                    )
-                    self.legger_model.setDataItemKey(node, "verhang", verhang)
-                    self.legger_model.setDataItemKey(
-                        node, "verhang_inlaat", verhang_inlaat
-                    )
-                    self.legger_model.setDataItemKey(node, "score", score)
-                    self.legger_model.setDataItemKey(node, "over_depth", over_depth)
-                    self.legger_model.setDataItemKey(node, "over_width", over_width)
+                    self._update_tree_node(node, profilev, depth=depth)
 
                     if not initial:
-                        change = {}
-                        # get current variant (old
-                        selected = (
-                            self.session.query(GeselecteerdeProfielen)
-                            .filter(
-                                GeselecteerdeProfielen.hydro_id
-                                == node.hydrovak.get("hydro_id")
-                            )
-                            .first()
+                        hydro_id = node.hydrovak.get("hydro_id")
+                        selected_on = datetime.datetime.now()
+                        old = set_selected_variant(
+                            self.session, hydro_id, profilev.id, selected_on
                         )
-
-                        change["hydro_id"] = node.hydrovak.get("hydro_id")
-
-                        change["new"] = {
-                            "variant_id": profilev.id,
-                            "selected_on": datetime.datetime.now(),
-                        }
-
-                        if selected:
-                            change["old"] = {
-                                "variant_id": selected.variant_id,
-                                "selected_on": selected.selected_on,
+                        self.change_cache.append(
+                            {
+                                "hydro_id": hydro_id,
+                                "old": old,
+                                "new": {
+                                    "variant_id": profilev.id,
+                                    "selected_on": selected_on,
+                                },
                             }
-                            # update selected to new variant
-                            selected.variant = profilev
-                            selected.selected_on = datetime.datetime.now()
-                        else:
-                            # nieuw
-                            change["old"] = {
-                                "variant_id": None,
-                                "selected_on": None,
-                            }
-
-                            # create new selected profile
-                            selected = GeselecteerdeProfielen(
-                                hydro_id=node.hydrovak.get("hydro_id"),
-                                variant_id=profilev.id,
-                                selected_on=datetime.datetime.now(),
-                            )
-
-                        self.session.add(selected)
-                        self.change_cache.append(change)
+                        )
             elif not initial:
                 # no variant which fits criteria. stop iteration here
                 return
@@ -848,6 +908,15 @@ class LeggerWidget(QDockWidget):
         elif self.legger_model.columns[index.column()].get("field") == "selected":
             if self.legger_model.data(index, role=Qt.CheckStateRole) == Qt.Unchecked:
                 self.save_remarks()
+                # no hydrovak selected anymore: prevent that a later save_remarks
+                # (on close) overwrites the remark with the emptied text field
+                # compare on id: after a category change the selected item can be
+                # an item of the previous tree
+                if self.selected_hydrovak is not None and node.hydrovak.get(
+                    "hydro_id"
+                ) == self.selected_hydrovak.hydrovak.get("hydro_id"):
+                    self.selected_hydrovak = None
+                    self.selected_hydrovak_db = None
 
                 if self._new_window is not None:
                     self._new_window.close()
@@ -973,7 +1042,8 @@ class LeggerWidget(QDockWidget):
 
                 area_item = self.area_model.data(index, role=Qt.UserRole)
 
-                self.network.set_tree_start_arc(area_item.area.get("line_nr"))
+                self.current_area_line_nr = area_item.area.get("line_nr")
+                self.network.set_tree_start_arc(self.current_area_line_nr)
 
                 self.legger_model.clear()
 
@@ -1031,14 +1101,6 @@ class LeggerWidget(QDockWidget):
                     if row.active.value and row != item:
                         row.active.value = False
 
-                if self.in_undo_redo:
-                    # if part of undo/redo, do not save changes
-
-                    self.sideview_widget.draw_selected_lines(
-                        self.sideview_widget._get_data()
-                    )
-                    return
-
                 depth = item.depth.value
                 selected_variant_id = item.name.value
                 traject = []
@@ -1063,29 +1125,39 @@ class LeggerWidget(QDockWidget):
                         )
                         child_strategy = "selected_hydrovak"
 
-                self.loop_tree(
-                    self.legger_model.selected,
-                    depth=depth,
-                    initial=False,
-                    variant_id=selected_variant_id,
-                    begroeiingsvariant=self.get_begroeiings_variant(),
-                    child_strategy=child_strategy,
-                    begroeiings_strategy=self.get_begroeiings_strategy(),
-                    traject_nodes=traject,
-                )
-                self.session.commit()
-                # todo: logic for when session.commit raise an error?!
-                # add changes to undo array
-
-                # remove old redo options
-                if len(self.change_array) > self.current_change_nr:
-                    self.change_array = self.change_array[: self.current_change_nr]
-
-                self.current_change_nr = len(self.change_array) + 1
-                self.change_array.append(
-                    {"nr": self.current_change_nr, "changes": self.change_cache}
-                )
                 self.change_cache = []
+                try:
+                    self.loop_tree(
+                        self.legger_model.selected,
+                        depth=depth,
+                        initial=False,
+                        variant_id=selected_variant_id,
+                        begroeiingsvariant=self.get_begroeiings_variant(),
+                        child_strategy=child_strategy,
+                        begroeiings_strategy=self.get_begroeiings_strategy(),
+                        traject_nodes=traject,
+                    )
+                    self.session.commit()
+                except Exception as e:
+                    log.exception(e)
+                    self.session.rollback()
+                    # set tree back to the values in the database
+                    for change in reversed(self.change_cache):
+                        self._refresh_tree_node(
+                            change["hydro_id"], change["old"]["variant_id"]
+                        )
+                    messagebar_message(
+                        "Profielkeuze",
+                        "Opslaan van de profielkeuze is mislukt, de keuze is "
+                        "teruggedraaid. Zie het log voor details.",
+                        2,
+                        15,
+                    )
+                else:
+                    # add changes to undo stack
+                    self.undo_stack.push(self.change_cache, self._undo_context())
+                finally:
+                    self.change_cache = []
                 # todo: update here the cumulative slope calculation
 
                 # trigger repaint of sideview
@@ -1185,9 +1257,17 @@ class LeggerWidget(QDockWidget):
             return None
 
         self.selected_hydrovak = item
-
-        self.selected_hydrovak = item
         self.selected_hydrovak_db = hydro_object
+
+        if hydro_object.streefpeil is None:
+            # for information only: the user of this tool cannot solve it here
+            messagebar_message(
+                "Let op, hydrovak {0}".format(hydro_object.code),
+                "geen streefpeil bekend. De profielen worden getekend ten opzichte "
+                "van de waterlijn.",
+                0,
+                15,
+            )
 
         self.selected_variant_remark.setDisabled(False)
         self.kijk_variant_knop.setDisabled(False)
@@ -1231,12 +1311,10 @@ class LeggerWidget(QDockWidget):
         hydro_object.opmerkingen = txt
         self.session.commit()
 
-        # update tree
-        self.legger_model.setDataItemKey(
-            self.selected_hydrovak,
-            "opmerkingen",
-            txt,
-        )
+        # update tree, if the hydrovak is (still) part of the shown tree
+        node = self._find_tree_node(hydro_id)
+        if node is not None:
+            self.legger_model.setDataItemKey(node, "opmerkingen", txt)
 
     def update_available_variants(self):
         item = self.selected_hydrovak
@@ -1288,6 +1366,10 @@ class LeggerWidget(QDockWidget):
             (1.0, settings.LOW_COLOR),
             (3.0, settings.OK_COLOR),
             (4.0, settings.HIGH_COLOR),
+        )
+        # without target level the profiles are drawn relative to the waterline
+        streefpeil = (
+            hydro_object.streefpeil if hydro_object.streefpeil is not None else 0.0
         )
         profs = []
         for profile in var.all():
@@ -1363,16 +1445,10 @@ class LeggerWidget(QDockWidget):
                     ),
                     "score": profile.figuren[0].t_fit if profile.figuren else None,
                     "points": [
-                        (-0.5 * profile.waterbreedte, hydro_object.streefpeil),
-                        (
-                            -0.5 * profile.bodembreedte,
-                            hydro_object.streefpeil - profile.diepte,
-                        ),
-                        (
-                            0.5 * profile.bodembreedte,
-                            hydro_object.streefpeil - profile.diepte,
-                        ),
-                        (0.5 * profile.waterbreedte, hydro_object.streefpeil),
+                        (-0.5 * profile.waterbreedte, streefpeil),
+                        (-0.5 * profile.bodembreedte, streefpeil - profile.diepte),
+                        (0.5 * profile.bodembreedte, streefpeil - profile.diepte),
+                        (0.5 * profile.waterbreedte, streefpeil),
                     ],
                 }
             )
@@ -1432,15 +1508,16 @@ class LeggerWidget(QDockWidget):
             bodembreedte=calc_out.get("bottom_width"),
             talud=calc_out.get("talud"),
             hydraulische_diepte=calc_out.get("hydraulic_depth"),
-            hydraulische_waterbreedte=calc_out.get("water_depth"),
-            hydraulische_bodembreedte=calc_out.get("bottom_width"),
+            hydraulische_waterbreedte=calc_out.get("water_width"),
+            hydraulische_bodembreedte=calc_out.get("hydraulic_bottom_width"),
             hydraulische_talud=calc_out.get("talud"),
             verhang=calc_out.get("gradient"),
             verhang_inlaat=calc_out.get("gradient_inlet"),
             afvoer_leidend=calc_out.get("gradient_inlet") > calc_out.get("gradient")
             if calc_out.get("gradient_inlet") is not None
+            and calc_out.get("gradient") is not None
             else False,
-            opmerkingen=remark or "handmatig aangemaakt",
+            opmerkingen=remark or DEFAULT_REMARK,
             begroeiingsvariant_id=calc_out.get("begroeiingsvariant_id"),
             hydro_id=item.hydrovak.get("hydro_id"),
         )
@@ -1559,280 +1636,311 @@ class LeggerWidget(QDockWidget):
         self.contentLayout.addWidget(self.graph_widget)
 
     def update_undo_buttons(self):
-        """
-        activate or deactivate undo buttons based on status
+        """Zet de undo- en redo-knop aan of uit op basis van de undo-stapel."""
+        undo_count = self.undo_stack.undo_count
+        redo_count = self.undo_stack.redo_count
 
-        return: None
-        """
-        if self.current_change_nr > 0:
-            self.undo_button.setEnabled(True)
-            self.undo_button.setText(f"undo ({self.current_change_nr})")
-        else:
-            self.undo_button.setEnabled(False)
-            self.undo_button.setText("undo")
+        self.undo_button.setEnabled(undo_count > 0)
+        self.undo_button.setText(f"undo ({undo_count})" if undo_count else "undo")
 
-        if self.current_change_nr < len(self.change_array):
-            self.redo_button.setEnabled(True)
-            self.redo_button.setText(
-                f"redo ({len(self.change_array) - self.current_change_nr})"
+        self.redo_button.setEnabled(redo_count > 0)
+        self.redo_button.setText(f"redo ({redo_count})" if redo_count else "redo")
+
+    def _find_area_item(self, line_nr):
+        """Zoek een gebied (startpunt) in de gebiedenboom.
+
+        Parameters
+        ----------
+        line_nr : int
+            ``line_nr`` van de startlijn van het gebied.
+
+        Returns
+        -------
+        AreaTreeItem or None
+            Het item van het gebied, of None als het niet gevonden is.
+        """
+
+        def search(node):
+            for child in node.childs:
+                if child.area is not None and child.area.get("line_nr") == line_nr:
+                    return child
+                found = search(child)
+                if found is not None:
+                    return found
+            return None
+
+        return search(self.area_model.rootItem)
+
+    def _switch_to_context(self, context):
+        """Toon de leggerboom (gebied en categorie) waarin een undo-stap is gezet.
+
+        Parameters
+        ----------
+        context : dict
+            Context van de undo-stap, zie ``_undo_context``.
+
+        Returns
+        -------
+        bool
+            True als de gevraagde boom nu getoond wordt.
+        """
+        if context.get("area_line_nr") != self.current_area_line_nr:
+            item = self._find_area_item(context.get("area_line_nr"))
+            if item is not None:
+                self.area_model.setDataItemKey(item, "selected", Qt.Checked)
+                index = self.area_model.createIndex(item.row(), 0, item)
+                self.open_parents_recursive_area(index)
+                self.startpoint_tree_widget.scrollTo(
+                    index, QAbstractItemView.EnsureVisible
+                )
+
+        if context.get("category") != self.category_filter:
+            combo_index = self.category_combo.findText(str(context.get("category")))
+            if combo_index >= 0:
+                # category_change keeps the selection of the old tree, so deselect
+                # first (as is done when switching to another area)
+                self.variant_model.removeRows(0, len(self.variant_model.rows))
+                self.legger_model.set_column_value("hover", False)
+                self.legger_model.set_column_value("selected", False)
+                self.legger_model.set_column_value("ep", False)
+                self.legger_model.set_column_value("sp", False)
+                # triggers category_change, which rebuilds the legger tree
+                self.category_combo.setCurrentIndex(combo_index)
+
+        return context == self._undo_context()
+
+    def _switch_question(self, context, count, undo):
+        """Maak de vraag of naar de boom van een undo-stap geschakeld moet worden.
+
+        Parameters
+        ----------
+        context : dict
+            Context van de undo-stap, zie ``_undo_context``.
+        count : int
+            Aantal hydrovakken dat de stap wijzigt.
+        undo : bool
+            True voor ongedaan maken, False voor opnieuw uitvoeren.
+
+        Returns
+        -------
+        str
+            Tekst van de vraag.
+        """
+        other_area = context.get("area_line_nr") != self.current_area_line_nr
+        other_category = context.get("category") != self.category_filter
+        if other_area and other_category:
+            where = "in een ander gebied, met categoriefilter {0}".format(
+                context.get("category")
             )
+            target = "dat gebied"
+        elif other_area:
+            where = "in een ander gebied"
+            target = "dat gebied"
         else:
-            self.redo_button.setEnabled(False)
-            self.redo_button.setText("redo")
+            where = "met categoriefilter {0} (nu staat het filter op {1})".format(
+                context.get("category"), self.category_filter
+            )
+            target = "dat filter"
 
-    def do_undo(self):
-        """
-        perform undo
-        return: None
-        """
-        self.in_undo_redo = True
-        changes = self.change_array[self.current_change_nr - 1]
-        try:
-            for change in changes["changes"]:
-                self.set_to_variant(
-                    change["hydro_id"],
-                    change["old"]["variant_id"],
-                    change["old"]["selected_on"],
-                )
-                if change["hydro_id"] == self.selected_hydrovak.hydrovak.get("id"):
-                    variant_id = change["old"]["variant_id"]
-
-                    if variant_id is None:
-                        # reset active
-                        for row in self.variant_model.rows:
-                            row.active.value = False
-                    else:
-                        variant = first(
-                            self.variant_model.rows,
-                            lambda x: x.name.value == variant_id,
-                        )
-                        row_index = self.variant_model.rows.index(variant)
-                        col_index = None
-                        for i, col in enumerate(self.variant_model.columns):
-                            if col.name == "active":
-                                col_index = i
-                                break
-                        index = self.variant_model.index(row_index, col_index)
-                        self.variant_model.setData(index, True, Qt.CheckStateRole)
-        except Exception as e:
-            print("Error during undo:", e)
-            self.session.rollback()
-            raise e
-        finally:
-            self.in_undo_redo = False
-
-        self.session.commit()
-        self.current_change_nr -= 1
-
-        self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
-        self.update_undo_buttons()
-
-    def do_redo(self):
-        """
-        perform redo
-        return: None
-        """
-        self.in_undo_redo = True
-        changes = self.change_array[self.current_change_nr]
-        try:
-            for change in changes["changes"]:
-                self.set_to_variant(
-                    change["hydro_id"],
-                    change["new"]["variant_id"],
-                    change["new"]["selected_on"],
-                )
-                if change["hydro_id"] == self.selected_hydrovak.hydrovak.get("id"):
-                    variant_id = change["new"]["variant_id"]
-
-                    if variant_id is None:
-                        # reset active (uncheck all)
-                        for row in self.variant_model.rows:
-                            row.active.value = False
-                        # nothing more to do for this change
-                        continue
-
-                    # find the variant row; if not present, skip safely
-                    variant = first(
-                        self.variant_model.rows, lambda x: x.name.value == variant_id
-                    )
-                    if variant is None:
-                        continue
-
-                    row_index = self.variant_model.rows.index(variant)
-                    col_index = None
-                    for i, col in enumerate(self.variant_model.columns):
-                        if col.name == "active":
-                            col_index = i
-                            break
-                    index = self.variant_model.index(row_index, col_index)
-                    self.variant_model.setData(index, True, Qt.CheckStateRole)
-        except Exception as e:
-            print("Error during redo:", e)
-            self.session.rollback()
-            raise e
-        finally:
-            self.in_undo_redo = False
-
-        self.session.commit()
-        self.current_change_nr += 1
-
-        self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
-        self.update_undo_buttons()
-
-    def clear_active_variant(self):
-        """
-        Clear/remove the currently active variant profile from the GeselecteerdeProfielen table.
-        This removes any selected variant for the current hydrovak.
-        """
-        # Check if there is a selected hydrovak
-        if not self.legger_model.selected:
-            return
-        
-        # Get the hydro_id of the selected hydrovak
-        hydro_id = self.legger_model.selected.hydrovak.get("id")
-        
-        # Use set_to_variant with variant_id=None to clear the selected variant and related fields
-        self.set_to_variant(hydro_id, None, None)
-        self.session.commit()
-        
-        # Refresh the variant table display
-        self.update_available_variants()
-        
-        # Trigger repaint
-        self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
-
-
-    def set_to_variant(self, hydro_id, variant_id, selected_on):
-        # change["hydro_id"]
-        # find node
-        node = None
-
-        root_node = self.legger_model.rootItem.child(0)
-        index = self.legger_model.find_younger(
-            self.legger_model.createIndex(root_node.row(), 0, root_node),
-            "hydro_id",
-            hydro_id,
+        return (
+            "Deze stap wijzigt {count} {where}.\n\n"
+            "Naar {target} gaan en de stap {action}?".format(
+                count="1 hydrovak" if count == 1 else "{0} hydrovakken".format(count),
+                where=where,
+                target=target,
+                action="ongedaan maken" if undo else "opnieuw uitvoeren",
+            )
         )
 
-        if index is not None:
-            node = self.legger_model.data(index, role=Qt.UserRole)
+    def _confirm_switch(self, context, count, undo):
+        """Vraag of naar de boom van een undo-stap geschakeld mag worden.
 
-        if variant_id is None:
-            if node:
-                self.legger_model.setDataItemKey(node, "selected_width", None)
-                self.legger_model.setDataItemKey(node, "selected_variant_id", None)
-                self.legger_model.setDataItemKey(
-                    node, "selected_begroeiingsvariant_id", None
-                )
-                self.legger_model.setDataItemKey(node, "verhang", None)
-                self.legger_model.setDataItemKey(node, "verhang_inlaat", None)
-                self.legger_model.setDataItemKey(node, "score", None)
-                self.legger_model.setDataItemKey(node, "over_depth", None)
-                self.legger_model.setDataItemKey(node, "over_width", None)
-                # selected depth as last, because this triggers redraw of colors of full line
-                self.legger_model.setDataItemKey(node, "selected_depth", None)
+        Parameters
+        ----------
+        context : dict
+            Context van de undo-stap, zie ``_undo_context``.
+        count : int
+            Aantal hydrovakken dat de stap wijzigt.
+        undo : bool
+            True voor ongedaan maken, False voor opnieuw uitvoeren.
 
-            selected = (
-                self.session.query(GeselecteerdeProfielen)
-                .filter(GeselecteerdeProfielen.hydro_id == hydro_id)
-                .first()
+        Returns
+        -------
+        bool
+            True als de gebruiker wil schakelen.
+        """
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("Ongedaan maken" if undo else "Opnieuw uitvoeren")
+        box.setText(self._switch_question(context, count, undo))
+        go_button = box.addButton("Ga daarheen", QMessageBox.AcceptRole)
+        box.addButton("Annuleren", QMessageBox.RejectRole)
+        box.setDefaultButton(go_button)
+        box.exec_()
+        return box.clickedButton() is go_button
+
+    def _apply_history(self, undo):
+        """Voer een stap van de undo-stapel door in de database en de boom.
+
+        Eerst gaan alle wijzigingen naar de database. Pas als dat gelukt is
+        worden de leggerboom en de undo-stapel bijgewerkt, zodat die bij een
+        fout niet uiteen gaan lopen.
+
+        Parameters
+        ----------
+        undo : bool
+            True voor ongedaan maken, False voor opnieuw uitvoeren.
+        """
+        step = self.undo_stack.peek_undo() if undo else self.undo_stack.peek_redo()
+        if step is None:
+            return
+
+        action = "Ongedaan maken" if undo else "Opnieuw uitvoeren"
+        key = "old" if undo else "new"
+        changes = list(reversed(step["changes"])) if undo else list(step["changes"])
+
+        # check if all variants still exist (they can be removed by a recalculation)
+        variant_ids = set(
+            c[key]["variant_id"] for c in changes if c[key]["variant_id"] is not None
+        )
+        if variant_ids:
+            found = self.session.query(Varianten.id).filter(
+                Varianten.id.in_(variant_ids)
             )
-            old_variant_id = None
-            old_selected_on = None
-            if selected:
-                old_variant_id = selected.variant_id
-                old_selected_on = selected.selected_on
+            if found.count() != len(variant_ids):
+                self.undo_stack.clear()
+                self.update_undo_buttons()
+                messagebar_message(
+                    action,
+                    "Een profielvariant uit de undo-geschiedenis bestaat niet meer. "
+                    "De undo-geschiedenis is gewist.",
+                    1,
+                    15,
+                )
+                return
 
-            # Record this action in undo/redo stack unless we are currently undoing/redoing
-            if not getattr(self, "in_undo_redo", False):
-                change = {
+        # the step was done in another tree: ask to go there first
+        switched = False
+        if step["context"] != self._undo_context():
+            if not self._confirm_switch(step["context"], len(changes), undo):
+                return
+            # remarks are saved by the deselect that is part of switching trees
+            switched = self._switch_to_context(step["context"])
+
+        # 1: database
+        try:
+            for change in changes:
+                set_selected_variant(
+                    self.session,
+                    change["hydro_id"],
+                    change[key]["variant_id"],
+                    change[key]["selected_on"],
+                )
+            self.session.commit()
+        except Exception as e:
+            log.exception(e)
+            self.session.rollback()
+            messagebar_message(
+                action,
+                "Doorvoeren is mislukt, er is niets gewijzigd. Zie het log voor "
+                "details.",
+                2,
+                15,
+            )
+            return
+
+        # 2: undo stack and legger tree
+        if undo:
+            self.undo_stack.commit_undo()
+        else:
+            self.undo_stack.commit_redo()
+
+        not_in_tree = 0
+        for change in changes:
+            if not self._refresh_tree_node(
+                change["hydro_id"], change[key]["variant_id"]
+            ):
+                not_in_tree += 1
+
+        # 3: variant table of the selected hydrovak
+        changed_ids = [change["hydro_id"] for change in changes]
+        if switched:
+            # show the hydrovak where the change was started
+            self.select_hydrovak(step["changes"][0]["hydro_id"])
+        else:
+            # compare on id: after a category change the selected item can be
+            # an item of the previous tree
+            selected = self.selected_hydrovak
+            if (
+                selected is not None
+                and self.legger_model.selected is not None
+                and selected.hydrovak.get("hydro_id") in changed_ids
+            ):
+                self.update_available_variants()
+
+        self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
+        self.update_undo_buttons()
+
+        if not_in_tree:
+            messagebar_message(
+                action,
+                "{0} hydrovak(ken) buiten de getoonde boom zijn gewijzigd.".format(
+                    not_in_tree
+                ),
+                1,
+                15,
+            )
+
+    def do_undo(self):
+        """Maak de laatste profielkeuze ongedaan."""
+        self._apply_history(undo=True)
+
+    def do_redo(self):
+        """Voer de laatst ongedaan gemaakte profielkeuze opnieuw uit."""
+        self._apply_history(undo=False)
+
+    def clear_active_variant(self):
+        """Wis het gekozen profiel van het geselecteerde hydrovak.
+
+        De rij wordt verwijderd uit ``geselecteerd`` en de actie komt op de
+        undo-stapel, zodat het wissen ongedaan gemaakt kan worden.
+        """
+        node = self.legger_model.selected
+        if not node:
+            return
+
+        hydro_id = node.hydrovak.get("hydro_id")
+
+        try:
+            old = set_selected_variant(self.session, hydro_id, None)
+            self.session.commit()
+        except Exception as e:
+            log.exception(e)
+            self.session.rollback()
+            messagebar_message(
+                "Wissen",
+                "Wissen is mislukt, er is niets gewijzigd. Zie het log voor details.",
+                2,
+                15,
+            )
+            return
+
+        self._update_tree_node(node, None)
+        self.undo_stack.push(
+            [
+                {
                     "hydro_id": hydro_id,
-                    "old": {"variant_id": old_variant_id, "selected_on": old_selected_on},
+                    "old": old,
                     "new": {"variant_id": None, "selected_on": None},
                 }
+            ],
+            self._undo_context(),
+        )
 
-                # remove future redo entries
-                if len(self.change_array) > self.current_change_nr:
-                    self.change_array = self.change_array[: self.current_change_nr]
-
-                self.current_change_nr = len(self.change_array) + 1
-                self.change_array.append({"nr": self.current_change_nr, "changes": [change]})
-                self.update_undo_buttons()
-            if selected:
-                self.session.delete(selected)
-            else:
-                pass
-
-        else:
-            profile_variant = self.session.query(Varianten).filter(
-                Varianten.id == variant_id,
-            )
-
-            if profile_variant.count() == 0:
-                # todo: this should not happen!
-                raise Exception("Variant bestaat niet meer ?!?")
-            profile_variant = profile_variant.first()
-
-            # get all info to display in legger table
-            if node:
-                depth = profile_variant.diepte
-
-                over_depth = (
-                    node.hydrovak.get("depth") - depth
-                    if node.hydrovak.get("depth") is not None
-                    else None
-                )
-                width = profile_variant.waterbreedte
-                over_width = (
-                    node.hydrovak.get("width") - width
-                    if node.hydrovak.get("width") is not None
-                    else None
-                )
-
-                figuren = profile_variant.figuren
-                score = None
-                if len(figuren) > 0:
-                    figuur = figuren[0]
-                    # over_width = "{0:.2f}".format(figuur.t_overbreedte_l + figuur.t_overbreedte_r) \
-                    #     if figuur.t_overbreedte_l is not None else over_width
-                    score = "{0:.2f}".format(figuur.t_fit)
-                    # over_depth = "{0:.2f}".format(
-                    #     figuur.t_overdiepte) if figuur.t_overdiepte is not None else over_depth
-                over_depth = "{}".format(try_round(over_depth, 2, "-"))
-                over_width = "{}".format(try_round(over_width, 2, "-"))
-
-                verhang = try_round(profile_variant.verhang, 1, "-")
-                verhang_inlaat = try_round(profile_variant.verhang_inlaat, 1, "-")
-                self.legger_model.setDataItemKey(node, "selected_width", width)
-                self.legger_model.setDataItemKey(
-                    node, "selected_variant_id", profile_variant.id
-                )
-                self.legger_model.setDataItemKey(
-                    node,
-                    "selected_begroeiingsvariant_id",
-                    profile_variant.begroeiingsvariant_id,
-                )
-                self.legger_model.setDataItemKey(node, "verhang", verhang)
-                self.legger_model.setDataItemKey(node, "verhang_inlaat", verhang_inlaat)
-                self.legger_model.setDataItemKey(node, "score", score)
-                self.legger_model.setDataItemKey(node, "over_depth", over_depth)
-                self.legger_model.setDataItemKey(node, "over_width", over_width)
-                # selected depth as last, because this triggers redraw of colors of full line
-                self.legger_model.setDataItemKey(node, "selected_depth", depth)
-
-            selected = (
-                self.session.query(GeselecteerdeProfielen)
-                .filter(GeselecteerdeProfielen.hydro_id == hydro_id)
-                .first()
-            )
-
-            if selected:
-                selected.variant_id = variant_id
-                selected.selected_on = selected_on
-                self.session.add(selected)
-            else:
-                pass
-                # strange?!
+        # refresh the variant table and trigger repaint
+        self.update_available_variants()
+        self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
+        self.update_undo_buttons()
 
     def closeEvent(self, event):
         """

@@ -71,6 +71,10 @@ Steps for installation of this QGIS plugin:
    
    In practice that means you already have a Python installed where these packages can be installed to. Just make sure you have Python 3.7.x installed when you decide to take this route.
 
+   When `sqlalchemy` (version 2) is placed in the `external` folder, also place `typing_extensions` there. SQLAlchemy 2
+   imports it, and not every QGIS version ships it (QGIS 3.40 does not). Without it the plugin fails to load with
+   `ModuleNotFoundError: No module named 'typing_extensions'`.
+
 ## development remarks
 
 after adding an icon in the media folder and link in the file resources.qrc, generate a new resources.py with the command:

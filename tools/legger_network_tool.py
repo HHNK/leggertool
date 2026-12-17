@@ -1,8 +1,13 @@
+import logging
 import os.path
 
+from legger.utils.validate_database import TITLE_NO_TARGET_LEVEL, run_validation
 from legger.utils.user_message import messagebar_message
 from legger.views.legger_network_widget import LeggerWidget
 from qgis.PyQt.QtCore import Qt
+
+
+log = logging.getLogger(__name__)
 
 
 class LeggerNetworkTool:
@@ -65,6 +70,24 @@ class LeggerNetworkTool:
             return
 
         if self.dock_widget is None:
+            # vul ontbrekende peilen aan voordat de tool opent. Alleen als een streefpeil
+            # niet af te leiden is volgt een melding; die is ter informatie, de invuller
+            # kan er zelf niets aan doen.
+            try:
+                findings = run_validation(db_path)
+            except Exception as e:
+                log.exception(e)
+            else:
+                for finding in findings:
+                    if finding['title'] == TITLE_NO_TARGET_LEVEL:
+                        codes = finding['codes']
+                        messagebar_message(
+                            'Let op',
+                            '{0} hydrovak(ken) zonder streefpeil: {1}{2}. De profielen worden '
+                            'daar getekend ten opzichte van de waterlijn.'.format(
+                                len(codes), ', '.join(codes[:5]), ' ...' if len(codes) > 5 else ''),
+                            level=0)
+
             self.dock_widget = LeggerWidget(
                 iface=self.iface,
                 parent=None,
