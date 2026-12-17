@@ -35,6 +35,9 @@ from qgis.PyQt.QtWidgets import (
 )
 from sqlalchemy import and_, or_
 
+from legger.core.network import Network
+from legger.core.selected_profile import set_selected_variant
+from legger.core.undo_stack import UndoStack
 from legger.db.legger import (
     BegroeiingsVariant,
     HydroObject,
@@ -46,10 +49,7 @@ from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
 from legger.qt_models.profile import ProfileModel
 from legger.utils.formats import try_round
 from legger.utils.legger_map_manager import LeggerMapManager
-from legger.utils.network import Network
 from legger.utils.network_utils import LeggerMapVisualisation
-from legger.utils.selected_profile import set_selected_variant
-from legger.utils.undo_stack import UndoStack
 from legger.utils.user_message import messagebar_message
 from legger.views.input_widget import DEFAULT_REMARK, NewWindow
 from legger.views.kijk_legger_popup import KijkProfielPopup

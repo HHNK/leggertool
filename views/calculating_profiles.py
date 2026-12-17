@@ -7,14 +7,14 @@ from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
+from legger.core.automatic_fill_legger import automatic_fill_legger
+from legger.core.calc_gradient import calc_gradient
+from legger.core.profile_match_a import doe_profinprof, maaktabellen
+from legger.core.redirect_flows_to_main_branches import redirect_flows
+from legger.core.snap_points import snap_points
+from legger.core.theoretical_profiles import create_variants
+from legger.core.validate_database import ERROR, WARNING, run_validation
 from legger.db.legger_database import LeggerDatabase, load_spatialite
-from legger.utils.automatic_fill_legger import automatic_fill_legger
-from legger.utils.calc_gradient import calc_gradient
-from legger.utils.profile_match_a import doe_profinprof, maaktabellen
-from legger.utils.redirect_flows_to_main_branches import redirect_flows
-from legger.utils.snap_points import snap_points
-from legger.utils.theoretical_profiles import create_variants
-from legger.utils.validate_database import ERROR, WARNING, run_validation
 from legger.views.validation_dialog import ValidationDialog
 
 # tmp for testing

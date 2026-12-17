@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from unittest import mock
 
-from legger.utils import validate_database as vd
+from legger.core import validate_database as vd
 
 
 class TestDeriveLevels(unittest.TestCase):

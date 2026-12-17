@@ -7,9 +7,9 @@ try:
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
+from legger.core.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
+from legger.core.network import Network
 from legger.db.legger_database import load_spatialite
-from legger.utils.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
-from legger.utils.network import Network
 
 log = logging.getLogger(__name__)
 

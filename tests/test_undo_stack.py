@@ -1,6 +1,6 @@
 import unittest
 
-from legger.utils.undo_stack import UndoStack
+from legger.core.undo_stack import UndoStack
 
 
 def change(hydro_id, old, new):

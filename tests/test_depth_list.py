@@ -1,7 +1,7 @@
 import unittest
 from decimal import Decimal
 
-from legger.utils.theoretical_profiles import get_depth_list
+from legger.core.theoretical_profiles import get_depth_list
 
 
 class TestGetDepthList(unittest.TestCase):

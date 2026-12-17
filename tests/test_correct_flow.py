@@ -2,10 +2,10 @@ import unittest
 from copy import deepcopy
 from random import shuffle
 
+from legger.core.network import Graph, Network
+from legger.core.network import Line as NetworkLine
+from legger.core.network import Node as NetworkNode
 from legger.tests.volledig import volledig_bestand, werkkopie
-from legger.utils.network import Graph, Network
-from legger.utils.network import Line as NetworkLine
-from legger.utils.network import Node as NetworkNode
 
 
 def Node(oid):

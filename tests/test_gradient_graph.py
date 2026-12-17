@@ -6,8 +6,8 @@ De netwerken en de verwachte uitkomsten voor het verhang komen uit de oude test
 
 import unittest
 
+from legger.core.calc_gradient import calc_gradient_for_network
 from legger.tests.netwerk_opbouw import bouw_netwerk
-from legger.utils.calc_gradient import calc_gradient_for_network
 
 EENVOUDIG_NETWERK = [
     {

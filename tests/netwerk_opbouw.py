@@ -7,7 +7,7 @@ categorie en een geometrie van twee punten.
 
 import math
 
-from legger.utils.network import Graph, Line, Network, Node
+from legger.core.network import Graph, Line, Network, Node
 
 
 def bouw_netwerk(rows):

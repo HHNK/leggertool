@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from legger.utils.version import UNKNOWN_VERSION, get_version, with_version
+from legger.core.version import UNKNOWN_VERSION, get_version, with_version
 
 
 class TestVersion(unittest.TestCase):

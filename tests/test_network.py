@@ -10,7 +10,7 @@ from qgis.analysis import QgsVectorLayerDirector
 from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsPoint, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
-from legger.utils.network import Network
+from legger.core.network import Network
 
 OUDE_NETWERKKLASSE = (
     "geschreven voor de netwerkklasse op basis van de QGIS-netwerkanalyse, die niet meer bestaat; "

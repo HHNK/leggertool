@@ -8,6 +8,7 @@ from qgis.PyQt import QtCore, QtWidgets
 from qgis.PyQt.QtCore import QSettings, pyqtSignal
 from qgis.PyQt.QtWidgets import QFileDialog, QWidget
 
+from legger.core.version import with_version
 from legger.db.legger_database import LeggerDatabase, load_spatialite
 from legger.db.legger_views import (
     create_legger_view_export_damo,
@@ -16,7 +17,6 @@ from legger.db.legger_views import (
 )
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.user_message import messagebar_message
-from legger.utils.version import with_version
 
 log = logging.getLogger(__name__)
 

@@ -15,9 +15,9 @@ import os
 import pytest
 from qgis.PyQt.QtWidgets import QApplication
 
+from legger.core.version import get_version
 from legger.tests.schermtekst import scherm_als_tekst
 from legger.tests.testset_opbouw import REFERENTIE
-from legger.utils.version import get_version
 
 SCHERMEN = REFERENTIE / "schermen"
 BIJWERKEN = os.environ.get("LEGGER_REFERENTIE_BIJWERKEN") == "1"

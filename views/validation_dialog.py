@@ -1,6 +1,6 @@
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox, QTextBrowser, QVBoxLayout
 
-from legger.utils.validate_database import format_report
+from legger.core.validate_database import format_report
 
 
 class ValidationDialog(QDialog):

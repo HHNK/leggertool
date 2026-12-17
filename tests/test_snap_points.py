@@ -4,8 +4,8 @@ import shutil
 
 import pytest
 
+from legger.core.snap_points import snap_points
 from legger.db.legger_database import load_spatialite
-from legger.utils.snap_points import snap_points
 
 # hydrovak waarvan het beginpunt in de test 30 cm wordt verschoven
 VERSCHOVEN = 86050

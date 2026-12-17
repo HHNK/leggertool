@@ -15,6 +15,11 @@ from pathlib import Path
 
 from qgis.core import NULL, QgsVectorLayer, QgsWkbTypes
 
+from legger.core.automatic_fill_legger import automatic_fill_legger
+from legger.core.calc_gradient import calc_gradient
+from legger.core.redirect_flows_to_main_branches import redirect_flows
+from legger.core.theoretical_profiles import create_variants
+from legger.core.validate_database import run_validation
 from legger.db.export_to_demo_gpkg import write_view_to_geopackage
 from legger.db.legger_database import LeggerDatabase, load_spatialite
 from legger.db.legger_views import (
@@ -23,11 +28,6 @@ from legger.db.legger_views import (
     update_handmatige_varianten_oude_versie,
 )
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
-from legger.utils.automatic_fill_legger import automatic_fill_legger
-from legger.utils.calc_gradient import calc_gradient
-from legger.utils.redirect_flows_to_main_branches import redirect_flows
-from legger.utils.theoretical_profiles import create_variants
-from legger.utils.validate_database import run_validation
 
 TESTSET = Path(__file__).parent / "testset"
 INVOER = TESTSET / "invoer"

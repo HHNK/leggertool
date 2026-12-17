@@ -1,6 +1,6 @@
 import unittest
 
-from legger.utils.theoretical_profiles import calc_pitlo_griffioen
+from legger.core.theoretical_profiles import calc_pitlo_griffioen
 
 
 # calc_pitlo_griffioen(flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing,

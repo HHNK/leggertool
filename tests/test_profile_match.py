@@ -1,9 +1,9 @@
 import sqlite3
 import unittest
 
+from legger.core.profile_match_a import doe_profinprof, maaktabellen
 from legger.db.legger_database import load_spatialite
 from legger.tests.volledig import volledig_bestand, werkkopie
-from legger.utils.profile_match_a import doe_profinprof, maaktabellen
 
 BRONBESTAND = "test_spatialite_output_with_theoretical_profiles.sqlite"
 

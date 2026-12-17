@@ -19,9 +19,9 @@ if __name__ == "__main__":
 import pyqtgraph as pg
 from qgis.PyQt import QtCore, QtWidgets
 
+from legger.core.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 from legger.db.legger_database import load_spatialite
 from legger.utils.formats import try_round
-from legger.utils.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 
 
 class LeggerPlotWidget(pg.PlotWidget):

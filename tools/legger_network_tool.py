@@ -3,8 +3,8 @@ import os.path
 
 from qgis.PyQt.QtCore import Qt
 
+from legger.core.validate_database import TITLE_NO_TARGET_LEVEL, run_validation
 from legger.utils.user_message import messagebar_message
-from legger.utils.validate_database import TITLE_NO_TARGET_LEVEL, run_validation
 from legger.views.legger_network_widget import LeggerWidget
 
 log = logging.getLogger(__name__)

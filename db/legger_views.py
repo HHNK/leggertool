@@ -1,6 +1,6 @@
 import sqlite3
 
-from legger.utils.theoretical_profiles import calc_pitlo_griffioen
+from legger.core.theoretical_profiles import calc_pitlo_griffioen
 
 
 def create_legger_views(session: sqlite3.Connection):
