@@ -6,36 +6,37 @@ import logging
 import os
 
 from qgis.PyQt.QtCore import QObject, Qt
+from qgis.utils import plugins
 
-from legger.views.polder_selection import PolderSelectionWidget
+from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 
 log = logging.getLogger(__name__)
 
 
-class DatabaseSelection(QObject):
+class ProfileCalculations(QObject):
     """QGIS Plugin Implementation."""
 
-    tool_name = "sqlite_polder_selection"
+    tool_name = "profile_variant_calculations"
 
-    def __init__(self, iface, ref_root_tool):
+    def __init__(self, iface, root_tool):
         """Constructor.
 
         :param iface: An interface instance that will be passed to this class
             which provides the hook by which you can manipulate the QGIS
             application at run time.
-        :param ref_root_tool: A reference to the parent window where the reference to databases and files are declared.
+        :param root_tool: A reference to the parent window where the reference to databases and files are declared.
         :type iface: QgsInterface
         """
         # Save reference to the QGIS interface
         QObject.__init__(self)
         self.iface = iface
-        self.root_tool = ref_root_tool
+        self.root_tool = root_tool
 
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
 
-        self.icon_path = ":/plugins/legger/media/icon_add_datasource.png"
-        self.menu_text = "Selecteer de spatialite database met de database van de hydro-objecten van de polder"
+        self.icon_path = ":/plugins/legger/media/calculator-icon.png"
+        self.menu_text = "Bereken de mogelijke leggerprofiel varianten"
 
         self.is_active = False
         self.dialog = None
@@ -58,13 +59,23 @@ class DatabaseSelection(QObject):
     def run(self):
         """Run method that loads and starts the plugin"""
 
+        try:
+            tdi_plugin = plugins["ThreeDiToolbox"]
+            ts_datasource = tdi_plugin.ts_datasource
+        except:
+            ts_datasource = "Kies eerst 3Di output (model, simulatie (nc), sqlite1)"
+
         if not self.is_active:
             self.is_active = True
 
             if self.dialog is None:
                 # Create the dialog (after translation) and keep reference
-                self.dialog = PolderSelectionWidget(
-                    parent=None, iface=self.iface, parent_class=self, root_tool=self.root_tool
+                self.dialog = ProfileCalculationWidget(
+                    parent=None,
+                    iface=self.iface,
+                    polder_datasource=self.root_tool.polder_datasource,
+                    ts_datasource=ts_datasource,
+                    parent_class=self,
                 )
 
             # connect to provide cleanup on closing of dockwidget
@@ -73,8 +84,5 @@ class DatabaseSelection(QObject):
             # show the widget
             self.dialog.show()
         else:
-            # todo: fix this code for qgis3
-            # self.dialog.setWindowState(
-            #     self.dialog.windowState() & ~Qt.WindowMinimized |
-            #     Qt.WindowActive)
+            self.dialog.setWindowState(self.dialog.windowState() & ~Qt.WindowMinimized | Qt.WindowActive)
             self.dialog.raise_()

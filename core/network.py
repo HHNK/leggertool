@@ -5,8 +5,8 @@ from typing import List
 from qgis._core import QgsFeature, QgsGeometry, QgsPointXY
 
 from legger.db.spatialite import load_spatialite
-from legger.qt_models.legger_tree import LeggerTreeItem, hydrovak_class
-from legger.utils.formats import make_type
+from legger.gui.formats import make_type
+from legger.gui.qt_models.legger_tree import LeggerTreeItem, hydrovak_class
 
 DISTANCE_PROPERTER_NR = 0
 FEAT_ID_PROPERTER_NR = 1

@@ -12,7 +12,7 @@ from qgis.PyQt.QtWidgets import QWidget
 from legger.db.legger_database import load_spatialite
 
 if TYPE_CHECKING:
-    from legger.views.legger_network_widget import LeggerWidget
+    from legger.gui.views.legger_network_widget import LeggerWidget
 
 log = logging.getLogger(__name__)
 

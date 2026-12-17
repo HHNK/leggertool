@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from qgis.PyQt.QtWidgets import QApplication
 
 from legger.core.validate_database import run_validation
+from legger.gui.views.calculating_profiles import ProfileCalculationWidget
+from legger.gui.views.kijk_legger_popup import KijkProfielPopup
+from legger.gui.views.polder_selection import PolderSelectionWidget
+from legger.gui.views.validation_dialog import ValidationDialog
 from legger.tests.schermen import toon, vergelijk_scherm
-from legger.views.calculating_profiles import ProfileCalculationWidget
-from legger.views.kijk_legger_popup import KijkProfielPopup
-from legger.views.polder_selection import PolderSelectionWidget
-from legger.views.validation_dialog import ValidationDialog
 
 # hydrovak met berekende varianten en een gekozen profiel, in het peilvak van -1,20
 HYDROVAK = 169326

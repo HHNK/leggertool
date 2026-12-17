@@ -13,7 +13,7 @@ from PyQt5.QtCore import QSettings, Qt, pyqtSignal
 if __name__ == "__main__":
     import sys
 
-    sys.path.append(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
+    sys.path.append(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir))
 
 
 import pyqtgraph as pg
@@ -21,7 +21,7 @@ from qgis.PyQt import QtCore, QtWidgets
 
 from legger.core.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 from legger.db.legger_database import load_spatialite
-from legger.utils.formats import try_round
+from legger.gui.formats import try_round
 
 
 class LeggerPlotWidget(pg.PlotWidget):

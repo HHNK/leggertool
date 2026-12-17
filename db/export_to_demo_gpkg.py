@@ -14,7 +14,7 @@ if __name__ == "__main__":
 
 
 from legger.db.spatialite import load_spatialite
-from legger.utils.user_message import messagebar_message
+from legger.gui.user_message import messagebar_message
 
 VIEW_NAME = "hydroobj_sel_export_damo"
 

@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import QAction, QMenu
 
 from legger.db.legger import BegroeiingsVariant
 from legger.db.legger_database import LeggerDatabase
-from legger.utils.user_message import messagebar_message
+from legger.gui.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 

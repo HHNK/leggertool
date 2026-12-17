@@ -16,7 +16,7 @@ from legger.db.legger_views import (
     update_handmatige_varianten_oude_versie,
 )
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
-from legger.utils.user_message import messagebar_message
+from legger.gui.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 

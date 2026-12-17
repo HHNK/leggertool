@@ -10,9 +10,9 @@ from qgis.PyQt.QtWidgets import QApplication
 
 from legger.core.validate_database import run_validation
 from legger.db.legger_database import load_spatialite
+from legger.gui.views.validation_dialog import ValidationDialog
 from legger.tests.schermen import toon, vergelijk_scherm
 from legger.tests.testset_opbouw import open_database
-from legger.views.validation_dialog import ValidationDialog
 
 # hydrovak met berekende varianten en een gekozen profiel, in het peilvak van -1,20
 HYDROVAK = 169326

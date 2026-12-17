@@ -8,7 +8,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QBrush, QColor, QIcon
 
 from legger import settings
-from legger.utils.formats import transform_none
+from legger.gui.formats import transform_none
 
 from .tree import CHECKBOX_FIELD, INDICATION_HOVER, INDICATION_HOVER_FUNCTION, BaseTreeItem, BaseTreeModel
 

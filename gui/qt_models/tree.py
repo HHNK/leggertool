@@ -5,7 +5,7 @@ from qgis.PyQt import QtCore
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QBrush
 
-from legger.utils.formats import transform_none, try_round
+from legger.gui.formats import transform_none, try_round
 
 CHECKBOX_FIELD = 1
 INDICATION_HOVER = 2

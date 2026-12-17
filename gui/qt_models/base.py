@@ -2,10 +2,10 @@ import inspect
 
 from qgis.PyQt.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt
 
-from legger.qt_models.base_fields import CHECKBOX_FIELD, COLOR_FIELD, VALUE_FIELD
-from legger.qt_models.base_fields import CheckboxField as OrigCheckboxField
-from legger.qt_models.base_fields import ColorField as OrigColorField
-from legger.qt_models.base_fields import ValueField as OrigValueField
+from legger.gui.qt_models.base_fields import CHECKBOX_FIELD, COLOR_FIELD, VALUE_FIELD
+from legger.gui.qt_models.base_fields import CheckboxField as OrigCheckboxField
+from legger.gui.qt_models.base_fields import ColorField as OrigColorField
+from legger.gui.qt_models.base_fields import ValueField as OrigValueField
 
 
 class ValueField(OrigValueField):

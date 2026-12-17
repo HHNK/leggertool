@@ -44,15 +44,15 @@ from legger.db.legger import (
     Varianten,
 )
 from legger.db.legger_database import LeggerDatabase, load_spatialite
-from legger.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
-from legger.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
-from legger.qt_models.profile import ProfileModel
-from legger.utils.formats import try_round
-from legger.utils.legger_map_manager import LeggerMapManager
-from legger.utils.network_utils import LeggerMapVisualisation
-from legger.utils.user_message import messagebar_message
-from legger.views.input_widget import DEFAULT_REMARK, NewWindow
-from legger.views.kijk_legger_popup import KijkProfielPopup
+from legger.gui.formats import try_round
+from legger.gui.legger_map_manager import LeggerMapManager
+from legger.gui.network_utils import LeggerMapVisualisation
+from legger.gui.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
+from legger.gui.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
+from legger.gui.qt_models.profile import ProfileModel
+from legger.gui.user_message import messagebar_message
+from legger.gui.views.input_widget import DEFAULT_REMARK, NewWindow
+from legger.gui.views.kijk_legger_popup import KijkProfielPopup
 
 from .network_graph_widgets import LeggerPlotWidget, LeggerSideViewPlotWidget
 from .network_table_widgets import (
@@ -1443,7 +1443,7 @@ class LeggerWidget(QDockWidget):
 
         # select variant
         # get item with id id_value
-        from legger.views.input_widget import first
+        from legger.gui.views.input_widget import first
 
         variant = first(self.variant_model.rows, lambda x: x.name.value == id_value)
         row_index = self.variant_model.rows.index(variant)

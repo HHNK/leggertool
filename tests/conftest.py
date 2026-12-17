@@ -33,7 +33,7 @@ def hoofdvenster(ketendatabase, iface):
     """Het hoofdvenster van de leggertool op een eigen kopie van de database ná de rekenketen."""
     from qgis.PyQt.QtWidgets import QApplication
 
-    from legger.views.legger_network_widget import LeggerWidget
+    from legger.gui.views.legger_network_widget import LeggerWidget
 
     widget = LeggerWidget(parent=None, iface=iface, path_legger_db=ketendatabase)
     widget.resize(1724, 900)

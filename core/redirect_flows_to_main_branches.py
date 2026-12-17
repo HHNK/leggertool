@@ -4,7 +4,7 @@ from qgis.core import Qgis
 
 try:
     from legger.core.network import Network, load_spatialite
-    from legger.utils.user_message import messagebar_message
+    from legger.gui.user_message import messagebar_message
 except ImportError:
     import os
     import sys
@@ -12,7 +12,7 @@ except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
     from legger.core.network import Network, load_spatialite
-    from legger.utils.user_message import messagebar_message
+    from legger.gui.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 

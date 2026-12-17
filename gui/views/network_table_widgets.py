@@ -6,8 +6,8 @@ from qgis.PyQt import QtGui, QtWidgets
 from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QApplication, QTableView, QTreeView
 
-from legger.qt_models.area_tree import AreaTreeModel
-from legger.qt_models.legger_tree import LeggerTreeModel
+from legger.gui.qt_models.area_tree import AreaTreeModel
+from legger.gui.qt_models.legger_tree import LeggerTreeModel
 
 log = logging.getLogger("legger." + __name__)
 
