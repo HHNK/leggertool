@@ -125,6 +125,16 @@ Uitgevoerd op 18 december 2026:
     debieten herverdelen, varianten, automatisch invullen, peilen afleiden, export).
 - De berekeningen worden beschreven zoals de code nu werkt.
 
+Uitgevoerd op 18 december 2026:
+
+- Docstrings in `core`, `db` en `gui`; `ruff` controleert nu ook op ontbrekende docstrings
+  (regel `D1`, behalve in tests). Met een syntaxboom-vergelijking is nagegaan dat buiten de
+  docstrings niets is gewijzigd.
+- `docs/installatie.md`, `docs/ontwikkelen.md`, `docs/berekeningen/` (tien onderdelen) en een
+  bijgewerkt `docs/models.md`. De ontwerpdocumenten uit de beginperiode staan in
+  `docs/archief/`.
+- Wat bij het lezen van de code opviel staat in `docs/plannen/bevindingen-docstrings.md`.
+
 ### 8. Werkwijze: AGENTS.md, skills en beveiliging
 
 - `AGENTS.md` met overzicht, structuur, werkwijze en commando's; `CLAUDE.md` verwijst ernaar.
@@ -146,6 +156,12 @@ Uitgevoerd op 18 december 2026:
     het uitgebreide script van waterworks wordt niet overgenomen.
   - Afhandelen: `pixi update <pakket>`, `external/` opnieuw vullen, tests draaien.
   - `.claude/dependabot-valkuilen.md` met wat hier anders loopt.
+
+Uitgevoerd op 18 december 2026. Afwijkingen: de uitleg over de scan en het accepteren van
+een CVE staat in `docs/ontwikkelen.md` (geen apart `docs/dependabot.md`); het controlescript
+is `tools/dev/controleer_grype.py` met tests in `tests/test_controleer_grype.py`. Voor het
+zip-bestand van een release bestaat nog geen script; de skill `release` beschrijft de
+handmatige stappen.
 
 ### 9. Bewuste wijzigingen (na het vastleggen)
 
