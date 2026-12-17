@@ -106,7 +106,9 @@ Uitgevoerd op 18 december 2026:
 - `core/network.py` bevat de rekenkern; de opbouw van de boom met Qt-objecten staat als
   `TreeNetwork` in `gui/network_tree.py`.
 - Het hoofdvenster is verdeeld over `gui/views/legger_network_widget.py` en vijf delen
-  (`_ui`, `_undo`, `_tree`, `_variants`, `_controls`); het grootste bestand telt 788 regels.
+  (`_ui`, `_handlers`, `_undo`, `_tree`, `_variants`, `_controls`). Na het toevoegen van de
+  docstrings (stap 7) zijn de handlers en de kolommen van de leggerboom
+  (`gui/qt_models/legger_tree_fields.py`) afgesplitst om onder de 1000 regels te blijven.
 - `tests/test_lagen.py` bewaakt dat `core` geen Qt, QGIS of `gui` importeert (ook niet via
   een andere module) en dat geen bestand in `gui` groter is dan 1000 regels.
 - Afwijkingen: één uitzondering in `core` (bevinding 30) en de volgorde binnen

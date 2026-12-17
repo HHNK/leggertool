@@ -12,7 +12,8 @@ from qgis._core import QgsFeature, QgsGeometry, QgsPointXY
 
 from legger.core.network import Definitions, Line, Network
 from legger.gui.formats import make_type
-from legger.gui.qt_models.legger_tree import LeggerTreeItem, hydrovak_class
+from legger.gui.qt_models.legger_tree import LeggerTreeItem
+from legger.gui.qt_models.legger_tree_fields import hydrovak_class
 
 logger = logging.getLogger("legger.core.network")
 
