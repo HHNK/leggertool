@@ -48,6 +48,8 @@ postinstall = "pre-commit install --install-hooks"
 test = "python -m pytest"
 # tests op de volledige bestanden in tests/data_lokaal/ (buiten git)
 test-volledig = "python -m pytest -m volledig"
+# schrijft de referentie-uitkomsten van de kleine testset opnieuw; beoordeel het verschil in git
+referentie-bijwerken = { cmd = "python -m pytest tests/test_keten.py", env = { LEGGER_REFERENTIE_BIJWERKEN = "1" } }
 
 _sort_imports-check = "ruff check . --select I --force-exclude"
 _fmt-check = "ruff format . --check --force-exclude"
