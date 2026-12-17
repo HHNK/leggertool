@@ -118,18 +118,24 @@ def main():
             f"ook in {system32}: {sorted(path.name for path in system32.glob('*.dll') if path.name.lower() in eigen)}"
         )
 
-        # laad elke DLL van de omgeving apart: wat hier als eerste faalt, is de oorzaak
+        # laad de bibliotheken waar QGIS op steunt apart: wat hier faalt, is de oorzaak
         mislukt = []
         for path in sorted(bin_dir.glob("*.dll")):
+            if path.name.lower().startswith(("api-ms-", "qgis_", "vc", "msvc", "ucrt", "concrt")):
+                continue
             try:
                 ctypes.WinDLL(str(path))
             except OSError as error:
                 mislukt.append(f"{path.name} ({error.winerror})")
-        print(f"DLL's in Library/bin die niet laden ({len(mislukt)}): {mislukt}")
+                print(f"laadt niet: {path.name} (fout {error.winerror})")
+        print(f"aantal DLL's in Library/bin dat niet laadt: {len(mislukt)}")
 
         for path in geladen_modules():
             if path.name.lower() in eigen and prefix not in path.parents:
                 print(f"na het laden van buiten de omgeving: {path}")
+
+        for name in ("qgis_core.dll", "qgis_analysis.dll", "qgis_gui.dll"):
+            probeer(f"laad {name}", lambda name=name: ctypes.WinDLL(str(bin_dir / name)))
 
     probeer("import qgis._core", lambda: importlib.import_module("qgis._core"))
     probeer("import qgis.core", lambda: importlib.import_module("qgis.core"))
