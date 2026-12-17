@@ -1,0 +1,25 @@
+# Lijst met geaccepteerde CVE's voor de Grype-scan van de pixi-omgeving `plugin`
+# (.github/workflows/security-scan.yml).
+#
+# Werkwijze: docs/ontwikkelen.md, "Een CVE accepteren". In het kort:
+# - Elke regel is zo smal mogelijk (CVE of GHSA + pakket) en heeft alle velden uit het
+#   voorbeeld hieronder. Grype leest zelf alleen `vulnerability` en `package`; de rest
+#   controleert tools/dev/controleer_grype.py.
+# - De opdrachtgever accepteert; `vervalt` ligt ten hoogste 90 dagen na `datum`.
+# - Na `vervalt` faalt de scan op deze regel. Opnieuw accepteren is een nieuwe `datum` en
+#   `vervalt`; anders gaat de regel weg.
+# - Alleen deze vorm wordt gelezen (geen andere sleutels); een fout in dit bestand laat de
+#   scan falen.
+#
+# Voorbeeld:
+#   - vulnerability: CVE-2026-000000
+#     package:
+#       name: pakketnaam
+#     reden: >-
+#       Waarom dit geen risico is voor de plugin, of waarom er nog geen fix te installeren is.
+#     geaccepteerd-door: Naam van de opdrachtgever
+#     datum: 2026-12-18
+#     vervalt: 2027-03-18
+#
+# Controleren: python3 tools/dev/controleer_grype.py .grype.yaml
+ignore: []

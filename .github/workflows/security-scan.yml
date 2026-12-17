@@ -1,0 +1,127 @@
+name: security-scan
+
+# CVE-scan op de pakketten die de plugin meebrengt in external/ (pixi-omgeving `plugin`:
+# sqlalchemy, geoalchemy2, typing-extensions, pyqtgraph en waar die van afhangen).
+# Dependabot kent pixi niet; daarom scant Grype (anchore/scan-action) de geïnstalleerde
+# omgeving. QGIS zelf en de ontwikkelomgeving vallen buiten de scan: die levert de plugin
+# niet mee.
+#
+# De job faalt op vondsten met ernst High of Critical waarvoor een fix bestaat. Lichtere
+# vondsten en vondsten zonder fix staan in het rapport en blokkeren niet. Een bewust
+# geaccepteerde vondst staat in .grype.yaml, met reden, naam en een vervaldatum van ten
+# hoogste 90 dagen (docs/ontwikkelen.md, "Een CVE accepteren"); een regel zonder die velden
+# of met een verlopen datum laat de job falen.
+#
+# De geplande run zet het rapport in één issue: hij opent het zodra er een vondst met een
+# fix is, of werkt het open issue met dezelfde titel bij.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1" # maandag 05:23 UTC
+  pull_request:
+    paths:
+      - pixi.toml
+      - pixi.lock
+      - .grype.yaml
+      - tools/dev/controleer_grype.py
+      - .github/workflows/security-scan.yml
+  workflow_dispatch:
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ISSUE_TITEL: "security-scan: kwetsbaarheden in de pakketten van de plugin"
+
+jobs:
+  grype:
+    name: grype op de omgeving plugin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write # alleen gebruikt door de stap "issue openen of bijwerken"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: controleer de lijst met geaccepteerde CVE's
+        run: python3 tools/dev/controleer_grype.py .grype.yaml
+
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.87.0
+          environments: plugin
+          locked: true
+          cache: true
+
+      # fail-build: false, want de stap "rapport" bepaalt de uitkomst en moet ook bij
+      # vondsten nog het rapport kunnen schrijven. Grype leest .grype.yaml zelf.
+      - name: grype
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          path: .pixi/envs/plugin
+          fail-build: false
+          by-cve: true
+          output-format: json
+          output-file: ${{ runner.temp }}/grype.json
+
+      - name: rapport
+        id: rapport
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          rij='"| \(.artifact.name) | \(.artifact.version) | \(.vulnerability.id) | \(.vulnerability.severity) | \((.vulnerability.fix.versions // []) | join(", ")) |"'
+          met_fix='[.matches[] | select(.vulnerability.fix.state == "fixed")]'
+          zwaar="$met_fix | map(select(.vulnerability.severity == \"High\" or .vulnerability.severity == \"Critical\"))"
+          aantal_met_fix=$(jq "$met_fix | length" "$RUNNER_TEMP/grype.json")
+          aantal_zwaar=$(jq "$zwaar | length" "$RUNNER_TEMP/grype.json")
+          aantal_zonder_fix=$(jq '[.matches[] | select(.vulnerability.fix.state != "fixed")] | length' "$RUNNER_TEMP/grype.json")
+          {
+            echo "## Scan van de pakketten van de plugin"
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            echo "- Met een fix: $aantal_met_fix, waarvan High of Critical: $aantal_zwaar"
+            echo "- Zonder fix (blokkeert niet): $aantal_zonder_fix"
+            echo
+            if [ "$aantal_met_fix" != "0" ]; then
+              echo "### Vondsten met een fix"
+              echo
+              echo "| Pakket | Versie | Kwetsbaarheid | Ernst | Fix in |"
+              echo "|---|---|---|---|---|"
+              jq -r "$met_fix | sort_by(.vulnerability.severity, .artifact.name)[] | $rij" "$RUNNER_TEMP/grype.json"
+              echo
+              echo "Afhandelen: \`pixi update <pakket>\`, \`pixi run external\`, \`pixi run test\` (zie docs/ontwikkelen.md)."
+            fi
+          } > "$RUNNER_TEMP/rapport.md"
+          cat "$RUNNER_TEMP/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "met_fix=$aantal_met_fix" >> "$GITHUB_OUTPUT"
+          if [ "$aantal_zwaar" != "0" ]; then
+            echo "::error::$aantal_zwaar vondsten met ernst High of Critical waarvoor een fix bestaat"
+            exit 1
+          fi
+
+      # Alleen de geplande run: bij een PR is de check genoeg. Eén open issue, herkenbaar
+      # aan de vaste titel; bestaat het al, dan krijgt het de nieuwe tabel en een reactie.
+      - name: issue openen of bijwerken
+        if: always() && github.event_name == 'schedule' && steps.rapport.outputs.met_fix != '' && steps.rapport.outputs.met_fix != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          nummer=$(gh issue list --state open --limit 1000 --json number,title \
+            --jq '.[] | "\(.number)\t\(.title)"' \
+            | awk -F'\t' -v titel="$ISSUE_TITEL" '$2 == titel { print $1; exit }')
+          if [ -n "$nummer" ]; then
+            gh issue edit "$nummer" --body-file "$RUNNER_TEMP/rapport.md"
+            gh issue comment "$nummer" --body "Bijgewerkt door de geplande run: $RUN_URL"
+          else
+            gh issue create --title "$ISSUE_TITEL" --body-file "$RUNNER_TEMP/rapport.md"
+          fi
