@@ -1709,6 +1709,76 @@ class LeggerWidget(QDockWidget):
 
         return context == self._undo_context()
 
+    def _switch_question(self, context, count, undo):
+        """Maak de vraag of naar de boom van een undo-stap geschakeld moet worden.
+
+        Parameters
+        ----------
+        context : dict
+            Context van de undo-stap, zie ``_undo_context``.
+        count : int
+            Aantal hydrovakken dat de stap wijzigt.
+        undo : bool
+            True voor ongedaan maken, False voor opnieuw uitvoeren.
+
+        Returns
+        -------
+        str
+            Tekst van de vraag.
+        """
+        other_area = context.get("area_line_nr") != self.current_area_line_nr
+        other_category = context.get("category") != self.category_filter
+        if other_area and other_category:
+            where = "in een ander gebied, met categoriefilter {0}".format(
+                context.get("category")
+            )
+            target = "dat gebied"
+        elif other_area:
+            where = "in een ander gebied"
+            target = "dat gebied"
+        else:
+            where = "met categoriefilter {0} (nu staat het filter op {1})".format(
+                context.get("category"), self.category_filter
+            )
+            target = "dat filter"
+
+        return (
+            "Deze stap wijzigt {count} {where}.\n\n"
+            "Naar {target} gaan en de stap {action}?".format(
+                count="1 hydrovak" if count == 1 else "{0} hydrovakken".format(count),
+                where=where,
+                target=target,
+                action="ongedaan maken" if undo else "opnieuw uitvoeren",
+            )
+        )
+
+    def _confirm_switch(self, context, count, undo):
+        """Vraag of naar de boom van een undo-stap geschakeld mag worden.
+
+        Parameters
+        ----------
+        context : dict
+            Context van de undo-stap, zie ``_undo_context``.
+        count : int
+            Aantal hydrovakken dat de stap wijzigt.
+        undo : bool
+            True voor ongedaan maken, False voor opnieuw uitvoeren.
+
+        Returns
+        -------
+        bool
+            True als de gebruiker wil schakelen.
+        """
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("Ongedaan maken" if undo else "Opnieuw uitvoeren")
+        box.setText(self._switch_question(context, count, undo))
+        go_button = box.addButton("Ga daarheen", QMessageBox.AcceptRole)
+        box.addButton("Annuleren", QMessageBox.RejectRole)
+        box.setDefaultButton(go_button)
+        box.exec_()
+        return box.clickedButton() is go_button
+
     def _apply_history(self, undo):
         """Voer een stap van de undo-stapel door in de database en de boom.
 
@@ -1752,16 +1822,7 @@ class LeggerWidget(QDockWidget):
         # the step was done in another tree: ask to go there first
         switched = False
         if step["context"] != self._undo_context():
-            answer = QMessageBox.question(
-                self,
-                action,
-                "Deze wijziging ({0} hydrovak(ken)) is gedaan in een ander gebied of "
-                "met een ander categoriefilter dan nu getoond wordt.\n\n"
-                "Daarheen gaan en de wijziging doorvoeren?".format(len(changes)),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.Yes,
-            )
-            if answer != QMessageBox.Yes:
+            if not self._confirm_switch(step["context"], len(changes), undo):
                 return
             # remarks are saved by the deselect that is part of switching trees
             switched = self._switch_to_context(step["context"])
