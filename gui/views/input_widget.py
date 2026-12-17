@@ -340,185 +340,6 @@ class NewWindow(QtWidgets.QWidget):
         self.grondsoort_combo.currentIndexChanged.connect(self.calculate_and_set_values)
         self.custom_talud.stateChanged.connect(self.change_custom_talud)
 
-    def close(self):
-
-        self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_ditch_width.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_ditch_slope.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_extra_maintenance_depth.valueChanged.disconnect(self.calculate_and_set_values)
-        self.begroeiings_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
-        self.grondsoort_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
-        self.custom_talud.stateChanged.disconnect(self.change_custom_talud)
-
-        self.closeSignal.emit()
-
-        super(NewWindow, self).close()
-
-    def calculate_and_set_values(self):
-
-        water_width = to_decimal(self.input_ditch_width.value())
-        water_depth = to_decimal(self.input_waterdepth.value())
-        # marge kan niet groter zijn dan de onderhoudsdiepte (minimum 0 staat op het invoerveld)
-        self.input_extra_maintenance_depth.blockSignals(True)
-        self.input_extra_maintenance_depth.setMaximum(float(water_depth))
-        self.input_extra_maintenance_depth.blockSignals(False)
-        extra_maintenance_depth = min(to_decimal(self.input_extra_maintenance_depth.value()), water_depth)
-        if self.custom_talud.isChecked():
-            talud = to_decimal(self.input_ditch_slope.value())
-            self.settings.setValue("talud", float(talud))
-        else:
-            talud = None
-
-        begroeiings_variant = self.variants[self.begroeiings_combo.currentIndex()]
-        grondsoort = self.grondsoorten[self.grondsoort_combo.currentIndex()]
-
-        self.settings.setValue("begroeiingsgraad", begroeiings_variant)
-        self.settings.setValue("waterbreedte", float(water_width))
-        self.settings.setValue("waterdiepte", float(water_depth))
-
-        self.hydro.set_grondsoort(grondsoort)
-
-        size = self.hydro.get_profile_and_gradient_from_water_width_and_legger_depth(
-            legger_depth=water_depth,
-            water_width=water_width,
-            slope=talud,
-            extra_maintenance_depth=extra_maintenance_depth,
-        )
-
-        bv = self.variant_mapping[begroeiings_variant]
-
-        gradient_pitlo_griffioen_inlet = None
-        gradient_pitlo_griffioen = None
-
-        if size.get("hydraulic_bottom_width") >= 0:
-            if size.get("hydraulic_depth") >= 0.05 and self.hydro.normative_flow is not None:
-                gradient_pitlo_griffioen = calc_pitlo_griffioen(
-                    abs(self.hydro.normative_flow),
-                    size.get("hydraulic_bottom_width"),
-                    size.get("hydraulic_depth"),
-                    size.get("slope"),
-                    bv["friction_manning"],
-                    bv["friction_begroeiing"],
-                    bv["begroeiingsdeel"],
-                )
-
-            if size.get("hydraulic_depth_inlet") >= 0.05 and self.hydro.debiet_inlaat is not None:
-                gradient_pitlo_griffioen_inlet = calc_pitlo_griffioen(
-                    abs(self.hydro.debiet_inlaat),
-                    size.get("hydraulic_bottom_width"),
-                    size.get("hydraulic_depth_inlet"),
-                    size.get("slope"),
-                    bv["friction_manning"],
-                    bv["friction_begroeiing"],
-                    bv["begroeiingsdeel"],
-                )
-
-        self.output_waterdepth_hydraulic.setText(f"{try_round(size.get('hydraulic_depth'), 2)} m")
-        self.output_waterdepth_hydraulic_inlet.setText(f"{try_round(size.get('hydraulic_depth_inlet'), 2)} m")
-        self.output_ditch_bottomwidth.setText(f"{try_round(size.get('bottom_width'), 2)} m")
-        self.output_ditch_bottomwidth_hydraulic.setText(
-            f"{try_round(size.get('hydraulic_bottom_width'), 2)} m hydraulisch"
-        )
-        self.input_ditch_slope.setValue(size.get("slope"))
-        self.output_extra_maintenance_depth.setText(f"{try_round(extra_maintenance_depth, 2)} m")
-
-        self.output_norm_gradient.setText(f"{try_round(self.hydro.gradient_norm, 2)} cm/ km")
-        self.output_norm_gradient_inlet.setText(f"{try_round(self.hydro.gradient_norm_inlaat, 2)} cm/ km")
-        self.output_gradient.setText(f"{try_round(gradient_pitlo_griffioen, 2, '-')} cm/ km")
-        self.output_inlet_gradient.setText(f"{try_round(gradient_pitlo_griffioen_inlet, 2, '-')} cm/ km")
-
-        valid = True
-        warnings = []
-        if size.get("hydraulic_bottom_width") < 0 or size.get("hydraulic_depth") < 0.05:
-            # geen bruikbaar hydraulisch profiel
-            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
-            valid = False
-        elif gradient_pitlo_griffioen is None:
-            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
-            warnings.append("geen afvoerdebiet bekend, verhang niet berekend")
-        elif gradient_pitlo_griffioen > self.hydro.gradient_norm:
-            warnings.append("verhang afvoer boven de norm")
-            # color red
-            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
-        else:
-            # default color
-            self.output_gradient.setStyleSheet("color: black; font-weight: normal;")
-
-        if gradient_pitlo_griffioen_inlet is None:
-            pass
-        elif gradient_pitlo_griffioen_inlet > self.hydro.gradient_norm_inlaat:
-            warnings.append("verhang inlaat boven de norm")
-            # color red
-            self.output_inlet_gradient.setStyleSheet("color: red; font-weight: normal;")
-        else:
-            # default color
-            self.output_inlet_gradient.setStyleSheet("color: black; font-weight: normal;")
-
-        if size.get("hydraulic_depth_inlet") < 0.05:
-            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: red; font-weight: normal;")
-            if self.hydro.debiet_inlaat:
-                # opslaan mag, het inlaatverhang blijft leeg
-                warnings.append("inlaat: te weinig waterdiepte bij inlaatpeil")
-        else:
-            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: black; font-weight: normal;")
-
-        # een regel per waarschuwing
-        self.output_warning.setText("\n".join("Let op: " + warning for warning in warnings))
-        self.output_warning.setVisible(len(warnings) > 0)
-
-        # width of the ditch
-        if size.get("bottom_width") < 0:
-            self.output_ditch_bottomwidth.setStyleSheet("color: red; font-weight: normal;")
-            valid = False
-        else:
-            self.output_ditch_bottomwidth.setStyleSheet("color: black; font-weight: normal;")
-
-        if valid:
-            self.save_button.setEnabled(True)
-        else:
-            self.save_button.setEnabled(False)
-
-        self.plot_widget.set_data(
-            water_width=water_width,
-            water_depth=water_depth,
-            talud=size.get("slope"),
-            bottom_width=size.get("bottom_width"),
-            hydraulic_depth=size.get("hydraulic_depth"),
-            hydraulic_bottom_width=size.get("hydraulic_bottom_width"),
-            inlet_offset=size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
-        )
-
-        return {
-            "begroeiingsvariant": begroeiings_variant,
-            "begroeiingsvariant_id": bv.get("id"),
-            "water_width": water_width,
-            "water_depth": water_depth,
-            "talud": size.get("slope"),
-            "bottom_width": size.get("bottom_width"),
-            "hydraulic_depth": size.get("hydraulic_depth"),
-            "hydraulic_bottom_width": size.get("hydraulic_bottom_width"),
-            "inlet_offset": size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
-            "gradient": gradient_pitlo_griffioen,
-            "gradient_inlet": gradient_pitlo_griffioen_inlet,
-        }
-
-    def change_custom_talud(self):
-        self.input_ditch_slope.setEnabled(self.custom_talud.isChecked())
-        self.calculate_and_set_values()
-
-    def cancel_application(self):
-        self.close()
-
-    def save_and_close(self):
-
-        out = self.calculate_and_set_values()
-        out["opmerking"] = self.input_remarks.text().strip()
-
-        if self.callback_on_save is not None:
-            self.callback_on_save(out)
-
-        self.close()
-
     def setup_ui(self):
         # Hoofd layout definieren
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
@@ -716,6 +537,185 @@ class NewWindow(QtWidgets.QWidget):
 
         self.setWindowTitle("Aangepast profiel")
         QtCore.QMetaObject.connectSlotsByName(self)
+
+    def close(self):
+
+        self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
+        self.input_ditch_width.valueChanged.disconnect(self.calculate_and_set_values)
+        self.input_ditch_slope.valueChanged.disconnect(self.calculate_and_set_values)
+        self.input_extra_maintenance_depth.valueChanged.disconnect(self.calculate_and_set_values)
+        self.begroeiings_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
+        self.grondsoort_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
+        self.custom_talud.stateChanged.disconnect(self.change_custom_talud)
+
+        self.closeSignal.emit()
+
+        super(NewWindow, self).close()
+
+    def calculate_and_set_values(self):
+
+        water_width = to_decimal(self.input_ditch_width.value())
+        water_depth = to_decimal(self.input_waterdepth.value())
+        # marge kan niet groter zijn dan de onderhoudsdiepte (minimum 0 staat op het invoerveld)
+        self.input_extra_maintenance_depth.blockSignals(True)
+        self.input_extra_maintenance_depth.setMaximum(float(water_depth))
+        self.input_extra_maintenance_depth.blockSignals(False)
+        extra_maintenance_depth = min(to_decimal(self.input_extra_maintenance_depth.value()), water_depth)
+        if self.custom_talud.isChecked():
+            talud = to_decimal(self.input_ditch_slope.value())
+            self.settings.setValue("talud", float(talud))
+        else:
+            talud = None
+
+        begroeiings_variant = self.variants[self.begroeiings_combo.currentIndex()]
+        grondsoort = self.grondsoorten[self.grondsoort_combo.currentIndex()]
+
+        self.settings.setValue("begroeiingsgraad", begroeiings_variant)
+        self.settings.setValue("waterbreedte", float(water_width))
+        self.settings.setValue("waterdiepte", float(water_depth))
+
+        self.hydro.set_grondsoort(grondsoort)
+
+        size = self.hydro.get_profile_and_gradient_from_water_width_and_legger_depth(
+            legger_depth=water_depth,
+            water_width=water_width,
+            slope=talud,
+            extra_maintenance_depth=extra_maintenance_depth,
+        )
+
+        bv = self.variant_mapping[begroeiings_variant]
+
+        gradient_pitlo_griffioen_inlet = None
+        gradient_pitlo_griffioen = None
+
+        if size.get("hydraulic_bottom_width") >= 0:
+            if size.get("hydraulic_depth") >= 0.05 and self.hydro.normative_flow is not None:
+                gradient_pitlo_griffioen = calc_pitlo_griffioen(
+                    abs(self.hydro.normative_flow),
+                    size.get("hydraulic_bottom_width"),
+                    size.get("hydraulic_depth"),
+                    size.get("slope"),
+                    bv["friction_manning"],
+                    bv["friction_begroeiing"],
+                    bv["begroeiingsdeel"],
+                )
+
+            if size.get("hydraulic_depth_inlet") >= 0.05 and self.hydro.debiet_inlaat is not None:
+                gradient_pitlo_griffioen_inlet = calc_pitlo_griffioen(
+                    abs(self.hydro.debiet_inlaat),
+                    size.get("hydraulic_bottom_width"),
+                    size.get("hydraulic_depth_inlet"),
+                    size.get("slope"),
+                    bv["friction_manning"],
+                    bv["friction_begroeiing"],
+                    bv["begroeiingsdeel"],
+                )
+
+        self.output_waterdepth_hydraulic.setText(f"{try_round(size.get('hydraulic_depth'), 2)} m")
+        self.output_waterdepth_hydraulic_inlet.setText(f"{try_round(size.get('hydraulic_depth_inlet'), 2)} m")
+        self.output_ditch_bottomwidth.setText(f"{try_round(size.get('bottom_width'), 2)} m")
+        self.output_ditch_bottomwidth_hydraulic.setText(
+            f"{try_round(size.get('hydraulic_bottom_width'), 2)} m hydraulisch"
+        )
+        self.input_ditch_slope.setValue(size.get("slope"))
+        self.output_extra_maintenance_depth.setText(f"{try_round(extra_maintenance_depth, 2)} m")
+
+        self.output_norm_gradient.setText(f"{try_round(self.hydro.gradient_norm, 2)} cm/ km")
+        self.output_norm_gradient_inlet.setText(f"{try_round(self.hydro.gradient_norm_inlaat, 2)} cm/ km")
+        self.output_gradient.setText(f"{try_round(gradient_pitlo_griffioen, 2, '-')} cm/ km")
+        self.output_inlet_gradient.setText(f"{try_round(gradient_pitlo_griffioen_inlet, 2, '-')} cm/ km")
+
+        valid = True
+        warnings = []
+        if size.get("hydraulic_bottom_width") < 0 or size.get("hydraulic_depth") < 0.05:
+            # geen bruikbaar hydraulisch profiel
+            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
+            valid = False
+        elif gradient_pitlo_griffioen is None:
+            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
+            warnings.append("geen afvoerdebiet bekend, verhang niet berekend")
+        elif gradient_pitlo_griffioen > self.hydro.gradient_norm:
+            warnings.append("verhang afvoer boven de norm")
+            # color red
+            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
+        else:
+            # default color
+            self.output_gradient.setStyleSheet("color: black; font-weight: normal;")
+
+        if gradient_pitlo_griffioen_inlet is None:
+            pass
+        elif gradient_pitlo_griffioen_inlet > self.hydro.gradient_norm_inlaat:
+            warnings.append("verhang inlaat boven de norm")
+            # color red
+            self.output_inlet_gradient.setStyleSheet("color: red; font-weight: normal;")
+        else:
+            # default color
+            self.output_inlet_gradient.setStyleSheet("color: black; font-weight: normal;")
+
+        if size.get("hydraulic_depth_inlet") < 0.05:
+            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: red; font-weight: normal;")
+            if self.hydro.debiet_inlaat:
+                # opslaan mag, het inlaatverhang blijft leeg
+                warnings.append("inlaat: te weinig waterdiepte bij inlaatpeil")
+        else:
+            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: black; font-weight: normal;")
+
+        # een regel per waarschuwing
+        self.output_warning.setText("\n".join("Let op: " + warning for warning in warnings))
+        self.output_warning.setVisible(len(warnings) > 0)
+
+        # width of the ditch
+        if size.get("bottom_width") < 0:
+            self.output_ditch_bottomwidth.setStyleSheet("color: red; font-weight: normal;")
+            valid = False
+        else:
+            self.output_ditch_bottomwidth.setStyleSheet("color: black; font-weight: normal;")
+
+        if valid:
+            self.save_button.setEnabled(True)
+        else:
+            self.save_button.setEnabled(False)
+
+        self.plot_widget.set_data(
+            water_width=water_width,
+            water_depth=water_depth,
+            talud=size.get("slope"),
+            bottom_width=size.get("bottom_width"),
+            hydraulic_depth=size.get("hydraulic_depth"),
+            hydraulic_bottom_width=size.get("hydraulic_bottom_width"),
+            inlet_offset=size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
+        )
+
+        return {
+            "begroeiingsvariant": begroeiings_variant,
+            "begroeiingsvariant_id": bv.get("id"),
+            "water_width": water_width,
+            "water_depth": water_depth,
+            "talud": size.get("slope"),
+            "bottom_width": size.get("bottom_width"),
+            "hydraulic_depth": size.get("hydraulic_depth"),
+            "hydraulic_bottom_width": size.get("hydraulic_bottom_width"),
+            "inlet_offset": size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
+            "gradient": gradient_pitlo_griffioen,
+            "gradient_inlet": gradient_pitlo_griffioen_inlet,
+        }
+
+    def change_custom_talud(self):
+        self.input_ditch_slope.setEnabled(self.custom_talud.isChecked())
+        self.calculate_and_set_values()
+
+    def cancel_application(self):
+        self.close()
+
+    def save_and_close(self):
+
+        out = self.calculate_and_set_values()
+        out["opmerking"] = self.input_remarks.text().strip()
+
+        if self.callback_on_save is not None:
+            self.callback_on_save(out)
+
+        self.close()
 
 
 # Example usage (for testing purposes, typically instantiated from elsewhere in the plugin)

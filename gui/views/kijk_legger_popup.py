@@ -75,6 +75,82 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
             ],
         )
 
+    def setup_ui(self):
+        self.setMinimumWidth(300)
+
+        self.verticalLayout = QtWidgets.QVBoxLayout(self)
+        self.verticalLayout.setObjectName("verticalLayout")
+
+        # form
+        self.form_row = QtWidgets.QGridLayout(self)
+
+        self.input_width = QtWidgets.QDoubleSpinBox(self)
+        self.input_width.setSuffix(" m")
+        self.input_width.setSingleStep(0.1)
+        self.input_width.setObjectName("Invoer_waterbreedte")
+        lbl = QtWidgets.QLabel(self)
+        lbl.setText("Waterbreedte")
+        self.form_row.addWidget(lbl, 0, 0)
+        self.form_row.addWidget(self.input_width, 0, 1)
+
+        self.input_depth = QtWidgets.QDoubleSpinBox(self)
+        self.input_depth.setSuffix(" m")
+        self.input_depth.setSingleStep(0.1)
+        self.input_depth.setObjectName("Invoer_diepte")
+        lbl = QtWidgets.QLabel(self)
+        lbl.setText("Diepte")
+        self.form_row.addWidget(lbl, 1, 0)
+        self.form_row.addWidget(self.input_depth, 1, 1)
+
+        self.input_talud = QtWidgets.QDoubleSpinBox(self)
+        self.input_talud.setSuffix(" b:h")
+        self.input_talud.setSingleStep(0.1)
+        self.input_talud.setObjectName("Invoer_talud")
+        lbl = QtWidgets.QLabel(self)
+        lbl.setText("Talud")
+        self.form_row.addWidget(lbl, 2, 0)
+        self.form_row.addWidget(self.input_talud, 2, 1)
+
+        self.input_reason = QtWidgets.QComboBox(self)
+        self.input_reason.setObjectName("Invoer_reden")
+        lbl = QtWidgets.QLabel(self)
+        lbl.setText("Reden")
+        self.form_row.addWidget(lbl, 3, 0)
+        self.form_row.addWidget(self.input_reason, 3, 1)
+
+        self.verticalLayout.addLayout(self.form_row)
+        # bottom
+        self.bottom_row = QtWidgets.QHBoxLayout()
+        self.bottom_row.setObjectName("Bottom row")
+
+        self.clear_button = QtWidgets.QPushButton(self)
+        self.clear_button.setObjectName("Close")
+        self.clear_button.clicked.connect(self.clear)
+        self.bottom_row.addWidget(self.clear_button)
+
+        self.verticalLayout.addLayout(self.bottom_row)
+
+        self.cancel_button = QtWidgets.QPushButton(self)
+        self.cancel_button.setObjectName("Close")
+        self.cancel_button.clicked.connect(self.close)
+        self.bottom_row.addWidget(self.cancel_button)
+
+        self.verticalLayout.addLayout(self.bottom_row)
+
+        self.save_button = QtWidgets.QPushButton(self)
+        self.save_button.setObjectName("Save")
+        self.save_button.clicked.connect(self.save)
+        self.bottom_row.addWidget(self.save_button)
+
+        self.retranslateUi(self)
+        QtCore.QMetaObject.connectSlotsByName(self)
+
+    def retranslateUi(self, Dialog):
+        Dialog.setWindowTitle(_translate("Dialog", "Definieer brede kijkprofiel", None))
+        self.cancel_button.setText(_translate("Dialog", "Sluiten", None))
+        self.save_button.setText(_translate("Dialog", "Opslaan", None))
+        self.clear_button.setText(_translate("Dialog", "Maak leeg", None))
+
     def save_to_db(self, width, depth, talud, reason):
         # ids = [feat[0] for feat in self.netwerktool.vl_track_layer.getFeatures()]
         # one hydrovak, as requested on 7-6-2022
@@ -151,79 +227,3 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         self.closingDialog.emit()
         self.close()
         event.accept()
-
-    def setup_ui(self):
-        self.setMinimumWidth(300)
-
-        self.verticalLayout = QtWidgets.QVBoxLayout(self)
-        self.verticalLayout.setObjectName("verticalLayout")
-
-        # form
-        self.form_row = QtWidgets.QGridLayout(self)
-
-        self.input_width = QtWidgets.QDoubleSpinBox(self)
-        self.input_width.setSuffix(" m")
-        self.input_width.setSingleStep(0.1)
-        self.input_width.setObjectName("Invoer_waterbreedte")
-        lbl = QtWidgets.QLabel(self)
-        lbl.setText("Waterbreedte")
-        self.form_row.addWidget(lbl, 0, 0)
-        self.form_row.addWidget(self.input_width, 0, 1)
-
-        self.input_depth = QtWidgets.QDoubleSpinBox(self)
-        self.input_depth.setSuffix(" m")
-        self.input_depth.setSingleStep(0.1)
-        self.input_depth.setObjectName("Invoer_diepte")
-        lbl = QtWidgets.QLabel(self)
-        lbl.setText("Diepte")
-        self.form_row.addWidget(lbl, 1, 0)
-        self.form_row.addWidget(self.input_depth, 1, 1)
-
-        self.input_talud = QtWidgets.QDoubleSpinBox(self)
-        self.input_talud.setSuffix(" b:h")
-        self.input_talud.setSingleStep(0.1)
-        self.input_talud.setObjectName("Invoer_talud")
-        lbl = QtWidgets.QLabel(self)
-        lbl.setText("Talud")
-        self.form_row.addWidget(lbl, 2, 0)
-        self.form_row.addWidget(self.input_talud, 2, 1)
-
-        self.input_reason = QtWidgets.QComboBox(self)
-        self.input_reason.setObjectName("Invoer_reden")
-        lbl = QtWidgets.QLabel(self)
-        lbl.setText("Reden")
-        self.form_row.addWidget(lbl, 3, 0)
-        self.form_row.addWidget(self.input_reason, 3, 1)
-
-        self.verticalLayout.addLayout(self.form_row)
-        # bottom
-        self.bottom_row = QtWidgets.QHBoxLayout()
-        self.bottom_row.setObjectName("Bottom row")
-
-        self.clear_button = QtWidgets.QPushButton(self)
-        self.clear_button.setObjectName("Close")
-        self.clear_button.clicked.connect(self.clear)
-        self.bottom_row.addWidget(self.clear_button)
-
-        self.verticalLayout.addLayout(self.bottom_row)
-
-        self.cancel_button = QtWidgets.QPushButton(self)
-        self.cancel_button.setObjectName("Close")
-        self.cancel_button.clicked.connect(self.close)
-        self.bottom_row.addWidget(self.cancel_button)
-
-        self.verticalLayout.addLayout(self.bottom_row)
-
-        self.save_button = QtWidgets.QPushButton(self)
-        self.save_button.setObjectName("Save")
-        self.save_button.clicked.connect(self.save)
-        self.bottom_row.addWidget(self.save_button)
-
-        self.retranslateUi(self)
-        QtCore.QMetaObject.connectSlotsByName(self)
-
-    def retranslateUi(self, Dialog):
-        Dialog.setWindowTitle(_translate("Dialog", "Definieer brede kijkprofiel", None))
-        self.cancel_button.setText(_translate("Dialog", "Sluiten", None))
-        self.save_button.setText(_translate("Dialog", "Opslaan", None))
-        self.clear_button.setText(_translate("Dialog", "Maak leeg", None))

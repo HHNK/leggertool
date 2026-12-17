@@ -61,6 +61,113 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
             self.root_tool.polder_datasource
         )  # De tekst verwijst naar de tekst in de root_tool totdat deze geupdated wordt.
 
+    def setup_ui(self):
+        self.setMinimumWidth(700)
+
+        self.verticalLayout = QtWidgets.QVBoxLayout(self)
+        self.verticalLayout.setObjectName("verticalLayout")
+
+        self.explanation_row = QtWidgets.QVBoxLayout()
+        self.explanation_row.setObjectName("Uitleg row")
+        self.maak_leggerdatabase_row = QtWidgets.QVBoxLayout()
+        self.maak_leggerdatabase_row.setObjectName("Maak leggerdatabase row")
+        self.kies_leggerdatabase_row = QtWidgets.QVBoxLayout()
+        self.kies_leggerdatabase_row.setObjectName("Kies leggerdatabase row")
+        self.bottom_row = QtWidgets.QHBoxLayout()
+        self.bottom_row.setObjectName("Bottom row")
+
+        # connect signals
+        # select input files for the creation of legger database
+        self.load_DAMO_dump_button = QtWidgets.QPushButton(self)
+        self.load_DAMO_dump_button.setObjectName("Load DAMO")
+        self.load_DAMO_dump_button.clicked.connect(self.select_DAMO)
+        self.load_DAMO_dump_button.setMinimumWidth(190)
+
+        self.explanation_button = QtWidgets.QPushButton(self)
+        self.explanation_button.setObjectName("Explain")
+        self.explanation_button.clicked.connect(self.explain_leggerdatabase)
+
+        # make database routine
+        self.create_leggerdatabase_button = QtWidgets.QPushButton(self)
+        self.create_leggerdatabase_button.setObjectName("Create database")
+        self.create_leggerdatabase_button.clicked.connect(self.create_spatialite_database)
+
+        # select legger database
+        self.load_leggerdatabase_button = QtWidgets.QPushButton(self)
+        self.load_leggerdatabase_button.setObjectName("Load")
+        self.load_leggerdatabase_button.clicked.connect(self.select_spatialite)
+        self.load_leggerdatabase_button.setMinimumWidth(190)
+
+        # close screen
+        self.cancel_button = QtWidgets.QPushButton(self)
+        self.cancel_button.setObjectName("Close")
+        self.cancel_button.clicked.connect(self.close)
+        self.bottom_row.addWidget(self.cancel_button)
+
+        # Feedback what document is chosen
+        self.var_text_DAMO = QtWidgets.QLineEdit(self)
+        self.var_text_DAMO.setText("leeg")
+
+        self.var_text_leggerdatabase = QtWidgets.QLineEdit(self)
+        self.var_text_leggerdatabase.setText("leeg")
+
+        # Assembling
+        # explanation button pop-up row
+        self.box_explanation = QtWidgets.QVBoxLayout()
+        self.box_explanation.addWidget(self.explanation_button)
+
+        # Create buttons with functions to select damo and database creation and add it to rows
+        self.box_leggerdatabase_create = QtWidgets.QVBoxLayout()
+        self.hbox_DAMO = QtWidgets.QHBoxLayout()
+        self.hbox_DAMO.addWidget(self.var_text_DAMO)
+        self.hbox_DAMO.addWidget(self.load_DAMO_dump_button)
+        self.box_leggerdatabase_create.addLayout(self.hbox_DAMO)
+
+        self.box_leggerdatabase_create.addWidget(self.create_leggerdatabase_button)
+
+        self.box_leggerdatabase_input = QtWidgets.QVBoxLayout()
+        self.hbox_LDB = QtWidgets.QHBoxLayout()
+        self.hbox_LDB.addWidget(self.var_text_leggerdatabase)
+        self.hbox_LDB.addWidget(self.load_leggerdatabase_button)
+        self.box_leggerdatabase_input.addLayout(self.hbox_LDB)
+
+        # Create groupbox and add H or VBoxes to it
+        self.groupBox_explanation = QtWidgets.QGroupBox(self)
+        self.groupBox_explanation.setTitle("Uitleg")
+        self.groupBox_explanation.setLayout(self.box_explanation)
+
+        self.groupBox_leggerdatabase_create = QtWidgets.QGroupBox(self)
+        self.groupBox_leggerdatabase_create.setTitle("GDB bestanden voor aanmaken leggertool sqlite")
+        self.groupBox_leggerdatabase_create.setLayout(self.box_leggerdatabase_create)
+
+        self.groupBox_leggerdatabase_input = QtWidgets.QGroupBox(self)
+        self.groupBox_leggerdatabase_input.setTitle("Leggertool sqlite kiezen als deze al bestaat")
+        self.groupBox_leggerdatabase_input.setLayout(self.box_leggerdatabase_input)
+
+        # Add groupbox to row
+        self.explanation_row.addWidget(self.groupBox_explanation)
+        self.maak_leggerdatabase_row.addWidget(self.groupBox_leggerdatabase_create)
+        self.kies_leggerdatabase_row.addWidget(self.groupBox_leggerdatabase_input)
+
+        # Add row to ui
+        self.verticalLayout.addLayout(self.explanation_row)
+        self.verticalLayout.addLayout(self.maak_leggerdatabase_row)
+        self.verticalLayout.addLayout(self.kies_leggerdatabase_row)
+        self.verticalLayout.addLayout(self.bottom_row)
+
+        self.retranslateUi(self)
+        QtCore.QMetaObject.connectSlotsByName(self)
+
+    def retranslateUi(self, Dialog):
+        Dialog.setWindowTitle(
+            with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None))
+        )
+        self.explanation_button.setText(_translate("Dialog", "Klik hier voor meer uitleg", None))
+        self.load_DAMO_dump_button.setText(_translate("Dialog", "Selecteer FileGeoDatabase (.gdb) van polder", None))
+        self.create_leggerdatabase_button.setText(_translate("Dialog", "Aanmaken leggertool sqlite", None))
+        self.load_leggerdatabase_button.setText(_translate("Dialog", "Selecteer leggertool sqlite", None))
+        self.cancel_button.setText(_translate("Dialog", "Sluiten", None))
+
     def closeEvent(self, event):
         """
 
@@ -190,110 +297,3 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         # update_handmatige_varianten_oude_versie(con_legger)
 
         messagebar_message("Aanmaken leggerdatabase", "Aanmaken leggerdatabase is gelukt", level=3, duration=10)
-
-    def setup_ui(self):
-        self.setMinimumWidth(700)
-
-        self.verticalLayout = QtWidgets.QVBoxLayout(self)
-        self.verticalLayout.setObjectName("verticalLayout")
-
-        self.explanation_row = QtWidgets.QVBoxLayout()
-        self.explanation_row.setObjectName("Uitleg row")
-        self.maak_leggerdatabase_row = QtWidgets.QVBoxLayout()
-        self.maak_leggerdatabase_row.setObjectName("Maak leggerdatabase row")
-        self.kies_leggerdatabase_row = QtWidgets.QVBoxLayout()
-        self.kies_leggerdatabase_row.setObjectName("Kies leggerdatabase row")
-        self.bottom_row = QtWidgets.QHBoxLayout()
-        self.bottom_row.setObjectName("Bottom row")
-
-        # connect signals
-        # select input files for the creation of legger database
-        self.load_DAMO_dump_button = QtWidgets.QPushButton(self)
-        self.load_DAMO_dump_button.setObjectName("Load DAMO")
-        self.load_DAMO_dump_button.clicked.connect(self.select_DAMO)
-        self.load_DAMO_dump_button.setMinimumWidth(190)
-
-        self.explanation_button = QtWidgets.QPushButton(self)
-        self.explanation_button.setObjectName("Explain")
-        self.explanation_button.clicked.connect(self.explain_leggerdatabase)
-
-        # make database routine
-        self.create_leggerdatabase_button = QtWidgets.QPushButton(self)
-        self.create_leggerdatabase_button.setObjectName("Create database")
-        self.create_leggerdatabase_button.clicked.connect(self.create_spatialite_database)
-
-        # select legger database
-        self.load_leggerdatabase_button = QtWidgets.QPushButton(self)
-        self.load_leggerdatabase_button.setObjectName("Load")
-        self.load_leggerdatabase_button.clicked.connect(self.select_spatialite)
-        self.load_leggerdatabase_button.setMinimumWidth(190)
-
-        # close screen
-        self.cancel_button = QtWidgets.QPushButton(self)
-        self.cancel_button.setObjectName("Close")
-        self.cancel_button.clicked.connect(self.close)
-        self.bottom_row.addWidget(self.cancel_button)
-
-        # Feedback what document is chosen
-        self.var_text_DAMO = QtWidgets.QLineEdit(self)
-        self.var_text_DAMO.setText("leeg")
-
-        self.var_text_leggerdatabase = QtWidgets.QLineEdit(self)
-        self.var_text_leggerdatabase.setText("leeg")
-
-        # Assembling
-        # explanation button pop-up row
-        self.box_explanation = QtWidgets.QVBoxLayout()
-        self.box_explanation.addWidget(self.explanation_button)
-
-        # Create buttons with functions to select damo and database creation and add it to rows
-        self.box_leggerdatabase_create = QtWidgets.QVBoxLayout()
-        self.hbox_DAMO = QtWidgets.QHBoxLayout()
-        self.hbox_DAMO.addWidget(self.var_text_DAMO)
-        self.hbox_DAMO.addWidget(self.load_DAMO_dump_button)
-        self.box_leggerdatabase_create.addLayout(self.hbox_DAMO)
-
-        self.box_leggerdatabase_create.addWidget(self.create_leggerdatabase_button)
-
-        self.box_leggerdatabase_input = QtWidgets.QVBoxLayout()
-        self.hbox_LDB = QtWidgets.QHBoxLayout()
-        self.hbox_LDB.addWidget(self.var_text_leggerdatabase)
-        self.hbox_LDB.addWidget(self.load_leggerdatabase_button)
-        self.box_leggerdatabase_input.addLayout(self.hbox_LDB)
-
-        # Create groupbox and add H or VBoxes to it
-        self.groupBox_explanation = QtWidgets.QGroupBox(self)
-        self.groupBox_explanation.setTitle("Uitleg")
-        self.groupBox_explanation.setLayout(self.box_explanation)
-
-        self.groupBox_leggerdatabase_create = QtWidgets.QGroupBox(self)
-        self.groupBox_leggerdatabase_create.setTitle("GDB bestanden voor aanmaken leggertool sqlite")
-        self.groupBox_leggerdatabase_create.setLayout(self.box_leggerdatabase_create)
-
-        self.groupBox_leggerdatabase_input = QtWidgets.QGroupBox(self)
-        self.groupBox_leggerdatabase_input.setTitle("Leggertool sqlite kiezen als deze al bestaat")
-        self.groupBox_leggerdatabase_input.setLayout(self.box_leggerdatabase_input)
-
-        # Add groupbox to row
-        self.explanation_row.addWidget(self.groupBox_explanation)
-        self.maak_leggerdatabase_row.addWidget(self.groupBox_leggerdatabase_create)
-        self.kies_leggerdatabase_row.addWidget(self.groupBox_leggerdatabase_input)
-
-        # Add row to ui
-        self.verticalLayout.addLayout(self.explanation_row)
-        self.verticalLayout.addLayout(self.maak_leggerdatabase_row)
-        self.verticalLayout.addLayout(self.kies_leggerdatabase_row)
-        self.verticalLayout.addLayout(self.bottom_row)
-
-        self.retranslateUi(self)
-        QtCore.QMetaObject.connectSlotsByName(self)
-
-    def retranslateUi(self, Dialog):
-        Dialog.setWindowTitle(
-            with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None))
-        )
-        self.explanation_button.setText(_translate("Dialog", "Klik hier voor meer uitleg", None))
-        self.load_DAMO_dump_button.setText(_translate("Dialog", "Selecteer FileGeoDatabase (.gdb) van polder", None))
-        self.create_leggerdatabase_button.setText(_translate("Dialog", "Aanmaken leggertool sqlite", None))
-        self.load_leggerdatabase_button.setText(_translate("Dialog", "Selecteer leggertool sqlite", None))
-        self.cancel_button.setText(_translate("Dialog", "Sluiten", None))

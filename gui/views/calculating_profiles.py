@@ -80,184 +80,6 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         # surge combobox
         self.last_surge_text = "kies opstuwingsnorm"
 
-    def closeEvent(self, event):
-        """
-        event (QtEvent): event triggering close
-        returns: None
-        """
-
-        self.closingDialog.emit()
-        self.close()
-        event.accept()
-
-    def save_spatialite(self):
-        """Change active modelsource. Called by combobox when selected
-        spatialite changed
-        returns: None
-        """
-
-        self.close()
-
-    def explain_step_old_3di(self):
-        """
-        Uitleg van stap 3si
-        """
-        # detailed information on UPPER ROW groupbox
-        self.msg_upper_row = QtWidgets.QMessageBox(self)
-        self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
-        self.msg_upper_row.setText("<b>Het selecteren van een tijdstap voor de leggerdatabase<b>")
-        self.msg_upper_row.setInformativeText(
-            "In het netCDF bestand waar de 3di resultaten zijn opgeslagen is per "
-            "'flowline' voor elke tijdstap informatie beschikbaar. Dit betekent dat "
-            "eerst een tijdstap gekozen moet worden om de resultaten van deze tijdstap "
-            "op te kunnen halen.\n"
-            "In het geval van de hydraulische toets, wat gebruikt wordt voor de legger, "
-            "zijn we geinteresseerd in de debieten over de 'flowlines' waarbij "
-            "de neerslag som een stationair evenwicht heeft berijkt.\n\n"
-            "Tip: In de BWN studie rekenen we een som door van 1 dag droog, 5 "
-            "dagen regen en weer 2 dagen droog. Voor het meest stationaire moment "
-            "selecteer de tijdstap aan het einde van de bui. Standaard is dit de"
-            "tijdstap net onder de waarde 518400, maar kan afwijken. De slider van"
-            "de tijdstappen moet tussen ongeveer 2/3 en 3/4 van de grootste tijdstap"
-        )
-
-        self.box_step3diold.addWidget(self.msg_upper_row)
-
-    def execute_redirect_flows(self):
-        change_flow_direction = self.change_flow_direction_checkbox.isChecked()
-        redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
-        self.feedbacktext.setText("Debieten zijn aangepast.")
-
-    def show_step_help(self, title, explanation):
-        """Display a short explanation for a step."""
-        msg = QtWidgets.QMessageBox(self)
-        msg.setIcon(QtWidgets.QMessageBox.Information)
-        msg.setWindowTitle(title)
-        msg.setText(f"<b>{title}</b>")
-        msg.setInformativeText(explanation)
-        msg.exec_()
-
-    def explain_step3(self):
-        """
-        Uitleg van stap 3
-        """
-        # detailed information on UPPER ROW groupbox
-        self.msg_middle_row = QtWidgets.QMessageBox(self)
-        self.msg_middle_row.setIcon(QtWidgets.QMessageBox.Information)
-        self.msg_middle_row.setText("<b>Het berekenen van de varianten voor de leggerdatabase<b>")
-        self.msg_middle_row.setInformativeText(
-            "Alle randvoorwaarden zijn nu bekend:\n"
-            "breedte, diepte, Q, talud.\n"
-            "Met de gekozen norm voor verhang wordt met iteraties berekend "
-            "welke mogelijke leggerprofielen er mogelijk zijn. Dit betekent dat "
-            "per hydro-object idealiter een hele lijst van 'mogelijke profielen' "
-            "wordt berekend. Dat betekent dat er vanuit hydraulisch oogpunt dus "
-            "ruimte is voor keuze.\n"
-            "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
-            "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
-            "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is."
-        )
-
-        self.box_step3.addWidget(self.msg_middle_row)
-
-    def execute_step3_calculate_variants(self):
-
-        db = LeggerDatabase(self.polder_datasource)
-        # do one query, don't know what the reason was for this...
-
-        self.feedbackmessage = ""
-
-        try:
-            self.feedbackmessage = (
-                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Start profielen berekening."
-            )
-            create_variants(self.polder_datasource)
-            self.feedbackmessage = (
-                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
-            )
-        except Exception as e:
-            # raise e
-            log.exception(e)
-            self.feedbackmessage = self.feedbackmessage + (
-                f"\n{datetime.datetime.now().isoformat()[:19]} - "
-                f"Fout, profielen konden niet worden berekend. melding: \n"
-                f"{e}\n"
-                f"{traceback.format_exc()}"
-            )
-        finally:
-            self.feedbacktext.setText(self.feedbackmessage)
-
-    def execute_add_standard_profiles(self):
-        try:
-            automatic_fill_legger(self.polder_datasource, add_only=True)
-        except Exception as e:
-            log.exception(e)
-            self.feedbacktext.setText("fout bij toevoegen standaard profielen")
-        else:
-            self.feedbacktext.setText("standaard profielen toegevoegd")
-
-    def execute_validate_data(self):
-        """Controleer of de data goed klaarstaat en vul ontbrekende peilen aan.
-
-        Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende
-        hydrovakken en gemarkeerd in de kolom ``waarschuwing``. De bevindingen
-        worden in een apart venster getoond.
-        """
-        try:
-            findings = run_validation(self.polder_datasource)
-        except Exception as e:
-            log.exception(e)
-            self.feedbacktext.setText("fout bij controleren van de data: {0}".format(e))
-            return
-
-        levels = [finding["level"] for finding in findings]
-        if ERROR in levels:
-            self.feedbacktext.setText("Controle klaar: er zijn fouten gevonden, zie het rapport.")
-        elif WARNING in levels:
-            self.feedbacktext.setText("Controle klaar: er zijn waarschuwingen, zie het rapport.")
-        else:
-            self.feedbacktext.setText("Controle klaar: de data staat goed klaar.")
-
-        self.validation_dialog = ValidationDialog(findings, self)
-        self.validation_dialog.show()
-
-    def execute_fill_standard_profiles(self):
-        try:
-            automatic_fill_legger(self.polder_datasource, fill_where_possible=True)
-        except Exception as e:
-            log.exception(e)
-            self.feedbacktext.setText("fout bij invullen standaard profielen waar mogelijk")
-        else:
-            self.feedbacktext.setText("standaard profielen zijn ingevuld waar mogelijk")
-
-    def execute_step5(self):
-
-        con_legger = load_spatialite(self.polder_datasource)
-
-        maaktabellen(con_legger.cursor())
-        con_legger.commit()
-        resultaat = doe_profinprof(con_legger.cursor(), con_legger.cursor())
-        con_legger.commit()
-        self.feedbacktext.setText(resultaat)
-        self.feedbacktext.setText("De fit % zijn berekend.")
-
-    def execute_snap_points(self):
-        con_legger = load_spatialite(self.polder_datasource)
-
-        snap_points(con_legger.cursor())
-
-        self.feedbacktext.setText("De punten zijn gesnapt.")
-
-    def post_process(self):
-        calc_gradient(self.polder_datasource)
-        self.feedbacktext.setText("Totaal gradient berekend")
-
-    def export_to_gdb(self):
-        from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
-
-        export_sqlite_view_to_geopackage(self.polder_datasource, self)
-        self.feedbacktext.setText("Export gelukt.")
-
     def setup_ui(self):
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
         self.verticalLayout.setObjectName("verticalLayout")
@@ -552,3 +374,181 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.run_export_button.setText("Export voor DAMO")
 
         self.cancel_button.setText("Cancel")
+
+    def closeEvent(self, event):
+        """
+        event (QtEvent): event triggering close
+        returns: None
+        """
+
+        self.closingDialog.emit()
+        self.close()
+        event.accept()
+
+    def save_spatialite(self):
+        """Change active modelsource. Called by combobox when selected
+        spatialite changed
+        returns: None
+        """
+
+        self.close()
+
+    def explain_step_old_3di(self):
+        """
+        Uitleg van stap 3si
+        """
+        # detailed information on UPPER ROW groupbox
+        self.msg_upper_row = QtWidgets.QMessageBox(self)
+        self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
+        self.msg_upper_row.setText("<b>Het selecteren van een tijdstap voor de leggerdatabase<b>")
+        self.msg_upper_row.setInformativeText(
+            "In het netCDF bestand waar de 3di resultaten zijn opgeslagen is per "
+            "'flowline' voor elke tijdstap informatie beschikbaar. Dit betekent dat "
+            "eerst een tijdstap gekozen moet worden om de resultaten van deze tijdstap "
+            "op te kunnen halen.\n"
+            "In het geval van de hydraulische toets, wat gebruikt wordt voor de legger, "
+            "zijn we geinteresseerd in de debieten over de 'flowlines' waarbij "
+            "de neerslag som een stationair evenwicht heeft berijkt.\n\n"
+            "Tip: In de BWN studie rekenen we een som door van 1 dag droog, 5 "
+            "dagen regen en weer 2 dagen droog. Voor het meest stationaire moment "
+            "selecteer de tijdstap aan het einde van de bui. Standaard is dit de"
+            "tijdstap net onder de waarde 518400, maar kan afwijken. De slider van"
+            "de tijdstappen moet tussen ongeveer 2/3 en 3/4 van de grootste tijdstap"
+        )
+
+        self.box_step3diold.addWidget(self.msg_upper_row)
+
+    def execute_redirect_flows(self):
+        change_flow_direction = self.change_flow_direction_checkbox.isChecked()
+        redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
+        self.feedbacktext.setText("Debieten zijn aangepast.")
+
+    def show_step_help(self, title, explanation):
+        """Display a short explanation for a step."""
+        msg = QtWidgets.QMessageBox(self)
+        msg.setIcon(QtWidgets.QMessageBox.Information)
+        msg.setWindowTitle(title)
+        msg.setText(f"<b>{title}</b>")
+        msg.setInformativeText(explanation)
+        msg.exec_()
+
+    def explain_step3(self):
+        """
+        Uitleg van stap 3
+        """
+        # detailed information on UPPER ROW groupbox
+        self.msg_middle_row = QtWidgets.QMessageBox(self)
+        self.msg_middle_row.setIcon(QtWidgets.QMessageBox.Information)
+        self.msg_middle_row.setText("<b>Het berekenen van de varianten voor de leggerdatabase<b>")
+        self.msg_middle_row.setInformativeText(
+            "Alle randvoorwaarden zijn nu bekend:\n"
+            "breedte, diepte, Q, talud.\n"
+            "Met de gekozen norm voor verhang wordt met iteraties berekend "
+            "welke mogelijke leggerprofielen er mogelijk zijn. Dit betekent dat "
+            "per hydro-object idealiter een hele lijst van 'mogelijke profielen' "
+            "wordt berekend. Dat betekent dat er vanuit hydraulisch oogpunt dus "
+            "ruimte is voor keuze.\n"
+            "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
+            "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
+            "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is."
+        )
+
+        self.box_step3.addWidget(self.msg_middle_row)
+
+    def execute_step3_calculate_variants(self):
+
+        db = LeggerDatabase(self.polder_datasource)
+        # do one query, don't know what the reason was for this...
+
+        self.feedbackmessage = ""
+
+        try:
+            self.feedbackmessage = (
+                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Start profielen berekening."
+            )
+            create_variants(self.polder_datasource)
+            self.feedbackmessage = (
+                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
+            )
+        except Exception as e:
+            # raise e
+            log.exception(e)
+            self.feedbackmessage = self.feedbackmessage + (
+                f"\n{datetime.datetime.now().isoformat()[:19]} - "
+                f"Fout, profielen konden niet worden berekend. melding: \n"
+                f"{e}\n"
+                f"{traceback.format_exc()}"
+            )
+        finally:
+            self.feedbacktext.setText(self.feedbackmessage)
+
+    def execute_add_standard_profiles(self):
+        try:
+            automatic_fill_legger(self.polder_datasource, add_only=True)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij toevoegen standaard profielen")
+        else:
+            self.feedbacktext.setText("standaard profielen toegevoegd")
+
+    def execute_validate_data(self):
+        """Controleer of de data goed klaarstaat en vul ontbrekende peilen aan.
+
+        Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende
+        hydrovakken en gemarkeerd in de kolom ``waarschuwing``. De bevindingen
+        worden in een apart venster getoond.
+        """
+        try:
+            findings = run_validation(self.polder_datasource)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij controleren van de data: {0}".format(e))
+            return
+
+        levels = [finding["level"] for finding in findings]
+        if ERROR in levels:
+            self.feedbacktext.setText("Controle klaar: er zijn fouten gevonden, zie het rapport.")
+        elif WARNING in levels:
+            self.feedbacktext.setText("Controle klaar: er zijn waarschuwingen, zie het rapport.")
+        else:
+            self.feedbacktext.setText("Controle klaar: de data staat goed klaar.")
+
+        self.validation_dialog = ValidationDialog(findings, self)
+        self.validation_dialog.show()
+
+    def execute_fill_standard_profiles(self):
+        try:
+            automatic_fill_legger(self.polder_datasource, fill_where_possible=True)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij invullen standaard profielen waar mogelijk")
+        else:
+            self.feedbacktext.setText("standaard profielen zijn ingevuld waar mogelijk")
+
+    def execute_step5(self):
+
+        con_legger = load_spatialite(self.polder_datasource)
+
+        maaktabellen(con_legger.cursor())
+        con_legger.commit()
+        resultaat = doe_profinprof(con_legger.cursor(), con_legger.cursor())
+        con_legger.commit()
+        self.feedbacktext.setText(resultaat)
+        self.feedbacktext.setText("De fit % zijn berekend.")
+
+    def execute_snap_points(self):
+        con_legger = load_spatialite(self.polder_datasource)
+
+        snap_points(con_legger.cursor())
+
+        self.feedbacktext.setText("De punten zijn gesnapt.")
+
+    def post_process(self):
+        calc_gradient(self.polder_datasource)
+        self.feedbacktext.setText("Totaal gradient berekend")
+
+    def export_to_gdb(self):
+        from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
+
+        export_sqlite_view_to_geopackage(self.polder_datasource, self)
+        self.feedbacktext.setText("Export gelukt.")
