@@ -25,8 +25,7 @@ __copyright__ = (
 
 import logging
 from qgis.PyQt.QtCore import QObject, pyqtSlot, pyqtSignal
-from qgis.core import QgsProject
-from qgis.gui import QgsMapCanvasLayer
+from qgis.core import QgsMapLayer, QgsProject
 LOGGER = logging.getLogger('QGIS')
 
 
@@ -37,7 +36,7 @@ class QgisInterface(QObject):
     This class is here for enabling us to run unit tests only,
     so most methods are simply stubs.
     """
-    currentLayerChanged = pyqtSignal(QgsMapCanvasLayer)
+    currentLayerChanged = pyqtSignal(QgsMapLayer)
 
     def __init__(self, canvas):
         """Constructor
@@ -58,7 +57,6 @@ class QgisInterface(QObject):
         # For processing module
         self.destCrs = None
 
-    @pyqtSlot('QStringList')
     def addLayers(self, layers):
         """Handle layers being added to the registry so they show up in canvas.
 
@@ -71,16 +69,9 @@ class QgisInterface(QObject):
         LOGGER.debug('Number of layers being added: %s' % len(layers))
         LOGGER.debug('Layer Count Before: %s' % len(self.canvas.layers()))
         current_layers = self.canvas.layers()
-        final_layers = []
-        for layer in current_layers:
-            final_layers.append(QgsMapCanvasLayer(layer))
-        for layer in layers:
-            final_layers.append(QgsMapCanvasLayer(layer))
-
-        self.canvas.setLayerSet(final_layers)
+        self.canvas.setLayers(list(current_layers) + list(layers))
         LOGGER.debug('Layer Count After: %s' % len(self.canvas.layers()))
 
-    @pyqtSlot('QgsMapLayer')
     def addLayer(self, layer):
         """Handle a layer being added to the registry so it shows up in canvas.
 
@@ -97,7 +88,7 @@ class QgisInterface(QObject):
     @pyqtSlot()
     def removeAllLayers(self):
         """Remove layers from the canvas before they get deleted."""
-        self.canvas.setLayerSet([])
+        self.canvas.setLayers([])
 
     def newProject(self):
         """Create new project."""

@@ -5,7 +5,7 @@ from legger.utils.calc_gradient import calc_gradient_for_network
 
 QGIS_APP = get_qgis_app()
 
-from PyQt5.QtCore import QVariant
+from qgis.PyQt.QtCore import QMetaType
 
 from qgis.core import (
     QgsVectorLayer, QgsFeature, QgsPoint, QgsField, QgsGeometry)
@@ -142,18 +142,18 @@ class TestGradientCalculationNetwork(unittest.TestCase):
         dp = line_layer.dataProvider()
 
         dp.addAttributes([
-            QgsField("id", QVariant.LongLong),
-            QgsField("streefpeil", QVariant.Double),
-            QgsField("debiet", QVariant.Double),
-            QgsField("debiet_3di", QVariant.Double),
-            QgsField("debiet_aangepast", QVariant.Double),
-            QgsField("direction", QVariant.Int),
-            QgsField("verhang", QVariant.Double),
-            QgsField("reversed", QVariant.Int),
-            QgsField("categorieoppwaterlichaam", QVariant.Int),
-            QgsField("length", QVariant.Double),
-            QgsField("lengte", QVariant.Double),
-            QgsField("tot_verhang", QVariant.Double),
+            QgsField("id", QMetaType.Type.LongLong),
+            QgsField("streefpeil", QMetaType.Type.Double),
+            QgsField("debiet", QMetaType.Type.Double),
+            QgsField("debiet_3di", QMetaType.Type.Double),
+            QgsField("debiet_aangepast", QMetaType.Type.Double),
+            QgsField("direction", QMetaType.Type.Int),
+            QgsField("verhang", QMetaType.Type.Double),
+            QgsField("reversed", QMetaType.Type.Int),
+            QgsField("categorieoppwaterlichaam", QMetaType.Type.Int),
+            QgsField("length", QMetaType.Type.Double),
+            QgsField("lengte", QMetaType.Type.Double),
+            QgsField("tot_verhang", QMetaType.Type.Double),
         ])
         line_layer.updateFields()
         features = []

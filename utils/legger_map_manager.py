@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
-from qgis.PyQt.QtCore import QVariant
+from qgis.PyQt.QtCore import QMetaType
 from qgis.core import QgsField, QgsVectorLayer, QgsDataSourceUri, QgsProject
 from legger.utils.map_layers import LayerManager
 
@@ -89,14 +89,14 @@ class LeggerMapManager(object):
                 "memory")
 
             self._virtual_tree_layer.dataProvider().addAttributes([
-                QgsField("weight", QVariant.Double),
-                QgsField("line_id", QVariant.LongLong),
-                QgsField("hydro_id", QVariant.LongLong),
-                QgsField("min_depth", QVariant.Double),
-                QgsField("var_min_depth", QVariant.Double),
-                QgsField("var_max_depth", QVariant.Double),
-                QgsField("target_level", QVariant.Double),
-                QgsField("category", QVariant.Int)])
+                QgsField("weight", QMetaType.Type.Double),
+                QgsField("line_id", QMetaType.Type.LongLong),
+                QgsField("hydro_id", QMetaType.Type.LongLong),
+                QgsField("min_depth", QMetaType.Type.Double),
+                QgsField("var_min_depth", QMetaType.Type.Double),
+                QgsField("var_max_depth", QMetaType.Type.Double),
+                QgsField("target_level", QMetaType.Type.Double),
+                QgsField("category", QMetaType.Type.Int)])
 
             self._virtual_tree_layer.updateFields()
 
@@ -126,10 +126,10 @@ class LeggerMapManager(object):
                 "memory")
 
             self._endpoint_layer.dataProvider().addAttributes([
-                QgsField("id", QVariant.LongLong),
-                QgsField("hydro_id", QVariant.String),
-                QgsField("typ", QVariant.String),
-                QgsField("vertex_id", QVariant.LongLong)])
+                QgsField("id", QMetaType.Type.LongLong),
+                QgsField("hydro_id", QMetaType.Type.QString),
+                QgsField("typ", QMetaType.Type.QString),
+                QgsField("vertex_id", QMetaType.Type.LongLong)])
 
             self._endpoint_layer.updateFields()
 
@@ -160,7 +160,7 @@ class LeggerMapManager(object):
                 "memory")
 
             self._track_layer.dataProvider().addAttributes([
-                QgsField("line_id", QVariant.LongLong)])
+                QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._track_layer.updateFields()
 
@@ -191,7 +191,7 @@ class LeggerMapManager(object):
                 "memory")
 
             self._hover_layer.dataProvider().addAttributes([
-                QgsField("line_id", QVariant.LongLong)])
+                QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._hover_layer.updateFields()
 
@@ -222,7 +222,7 @@ class LeggerMapManager(object):
                 "memory")
 
             self._selected_layer.dataProvider().addAttributes([
-                QgsField("line_id", QVariant.LongLong)])
+                QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._selected_layer.updateFields()
 
@@ -253,7 +253,7 @@ class LeggerMapManager(object):
                 "memory")
 
             self._hover_startpoint_layer.dataProvider().addAttributes([
-                QgsField("line_id", QVariant.LongLong)])
+                QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._hover_startpoint_layer.updateFields()
 

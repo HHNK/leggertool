@@ -4,7 +4,7 @@ from legger.tests.utilities import get_qgis_app
 
 QGIS_APP = get_qgis_app()
 
-from PyQt5.QtCore import QVariant
+from qgis.PyQt.QtCore import QMetaType
 
 from qgis.core import (
     QgsVectorLayer, QgsFeature, QgsPoint, QgsField, QgsGeometry)
@@ -282,14 +282,14 @@ class TestTheoreticalNetwork(unittest.TestCase):
         dp = line_layer.dataProvider()
 
         dp.addAttributes([
-            QgsField("id", QVariant.LongLong),
-            QgsField("debiet", QVariant.Double),
-            QgsField("debiet_3di", QVariant.Double),
-            QgsField("debiet_aangepast", QVariant.Double),
-            QgsField("direction", QVariant.Int),
-            QgsField("reversed", QVariant.Int),
-            QgsField("categorieoppwaterlichaam", QVariant.Int),
-            QgsField("length", QVariant.Double),
+            QgsField("id", QMetaType.Type.LongLong),
+            QgsField("debiet", QMetaType.Type.Double),
+            QgsField("debiet_3di", QMetaType.Type.Double),
+            QgsField("debiet_aangepast", QMetaType.Type.Double),
+            QgsField("direction", QMetaType.Type.Int),
+            QgsField("reversed", QMetaType.Type.Int),
+            QgsField("categorieoppwaterlichaam", QMetaType.Type.Int),
+            QgsField("length", QMetaType.Type.Double),
         ])
         line_layer.updateFields()
         features = []

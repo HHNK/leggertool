@@ -3,7 +3,7 @@ import os
 from qgis._core import Qgis, QgsVectorLayer, QgsDataSourceUri, QgsProject, QgsFields, QgsField, QgsWkbTypes, QgsFeature
 from qgis.core import QgsVectorFileWriter, QgsMessageLog
 
-from PyQt5.QtCore import QSettings, QVariant
+from PyQt5.QtCore import QMetaType, QSettings
 
 from PyQt5.QtWidgets import QFileDialog
 
@@ -105,14 +105,14 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
                     ]
     # 1. Define your desired fields and types
     fields = QgsFields()
-    fields.append(QgsField("CODE", QVariant.String,len=50))
-    fields.append(QgsField("CATEGORIE", QVariant.Int,len=3))
-    fields.append(QgsField("grondsoort", QVariant.String))
-    fields.append(QgsField("soort_vak", QVariant.Int, len=3))
+    fields.append(QgsField("CODE", QMetaType.Type.QString,len=50))
+    fields.append(QgsField("CATEGORIE", QMetaType.Type.Int,len=3))
+    fields.append(QgsField("grondsoort", QMetaType.Type.QString))
+    fields.append(QgsField("soort_vak", QMetaType.Type.Int, len=3))
     for field in double_fieds:
-        fields.append(QgsField(field[0], QVariant.Double,prec=field[1]))
-    fields.append(QgsField("WS_MAX_BEGROEIING", QVariant.Int,len=5))
-    fields.append(QgsField("opmerkingen", QVariant.String))
+        fields.append(QgsField(field[0], QMetaType.Type.Double,prec=field[1]))
+    fields.append(QgsField("WS_MAX_BEGROEIING", QMetaType.Type.Int,len=5))
+    fields.append(QgsField("opmerkingen", QMetaType.Type.QString))
     
 
     # 2. Create a memory layer with these fields

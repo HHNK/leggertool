@@ -1,16 +1,25 @@
+import os
+import shutil
+import tempfile
 import unittest
-
-# @unittest.skipIf()
 from copy import deepcopy
 from random import shuffle
 
 from legger.utils.network import Network, Node, Line, Graph
 
 
+# lokale testdatabase (staat niet in git); zonder dit bestand wordt de test overgeslagen
+CASTRICUM_SQLITE = os.path.join(os.path.dirname(__file__), 'data', 'legger_castricum.sqlite')
+
+
 class TestRealNetwork(unittest.TestCase):
 
+    @unittest.skipUnless(os.path.exists(CASTRICUM_SQLITE), 'testdatabase legger_castricum.sqlite ontbreekt')
     def test_reflow_castricum(self):
-        test_sqlite = r'd:\tmp\legger\legger_castricum.sqlite'
+        # de test schrijft naar de database: werk op een kopie
+        test_dir = tempfile.mkdtemp(prefix='legger_test_')
+        self.addCleanup(shutil.rmtree, test_dir, ignore_errors=True)
+        test_sqlite = shutil.copy(CASTRICUM_SQLITE, test_dir)
 
         network = Network(test_sqlite)
         network.build_graph_tables()
