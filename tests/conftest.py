@@ -1,6 +1,5 @@
 """Gedeelde fixtures voor de tests op de kleine testset."""
 
-import os
 import shutil
 
 import pytest
@@ -12,8 +11,6 @@ from legger.tests.utilities import get_qgis_app
 @pytest.fixture(scope="session")
 def qgis_app():
     """Start de QGIS-applicatie één keer voor de hele testrun."""
-    # vensters worden getekend zonder scherm, zodat de tests ook zonder beeldscherm (CI) draaien
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     app = get_qgis_app()[0]
     assert app is not None, "de QGIS-applicatie kon niet worden gestart"
     return app

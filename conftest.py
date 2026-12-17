@@ -11,6 +11,7 @@ Twee dingen worden hier geregeld voordat de tests worden geladen:
 """
 
 import importlib
+import os
 import sys
 from pathlib import Path
 
@@ -51,6 +52,10 @@ def add_qgis_to_path(prefix=None):
             return candidate
     return None
 
+
+# vensters worden zonder scherm getekend, zodat de tests ook zonder beeldscherm (CI) draaien; moet
+# gezet zijn voordat de eerste test de QGIS-applicatie start
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 add_qgis_to_path()
 
