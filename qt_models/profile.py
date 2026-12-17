@@ -27,14 +27,13 @@ COLOR_LIST = [
     (141, 182, 0),
     (101, 69, 34),
     (226, 88, 34),
-    (43, 61, 38)
+    (43, 61, 38),
 ]
 
 EMPTY_TIMESERIES = np.array([], dtype=float)
 
 
 class ValueWithChangeSignal(object):
-
     def __init__(self, signal_name, signal_setting_name, init_value=None):
         self.signal_name = signal_name
         self.signal_setting_name = signal_setting_name
@@ -45,8 +44,7 @@ class ValueWithChangeSignal(object):
 
     def __set__(self, instance, value):
         self.value = value
-        getattr(instance, self.signal_name).emit(
-            self.signal_setting_name, value)
+        getattr(instance, self.signal_name).emit(self.signal_setting_name, value)
 
 
 def select_default_color(item_field):
@@ -76,100 +74,72 @@ class ProfileModel(ModifiedBaseModel):
     class Fields:
         """Fields and functions of ModelItem"""
 
-        is_standaard = CheckboxField(show=False,
-                                     default_value=False,
-                                     column_width=40)
+        is_standaard = CheckboxField(show=False, default_value=False, column_width=40)
 
-        active = CheckboxField(show=True,
-                               default_value=False,
-                               column_width=40,
-                               column_name='',
-                               color_from='color')
-        color = ColorField(show=False,
-                           column_width=20,
-                           column_name='',
-                           default_value=(230, 143, 172, 160))
-        name = ValueField(show=False,
-                          column_width=130,
-                          column_name='name')
-        depth = ValueField(show=True,
-                           column_width=45,
-                           round=2,
-                           column_name='On-dpt',
-                           column_tooltip='Onderhoudsdiepte (Leggerplus) [m]')
-        hydrau_depth = ValueField(show=True,
-                           column_width=45,
-                           round=2,
-                           column_name='L-dpt',
-                           column_tooltip='Legger diepte [m]')
-        hydrau_bottom_width = ValueField(show=True,
-                           column_width=45,
-                           round=2,
-                           column_name='L-bdmbr',
-                           column_tooltip='Legger bodem breedte [m]')
-        talud = ValueField(show=True,
-                           column_width=45,
-                           round=2,
-                           column_name='talud',
-                           column_tooltip='talud')
-        width = ValueField(show=True,
-                           column_width=35,
-                           round=2,
-                           column_name='w-brd',
-                           column_tooltip='Waterbreedte [m]')
-        begroeiingsvariant = ValueField(show=True,
-                                        column_width=55,
-                                        column_name='begr',
-                                        column_tooltip='begroeiingsvariant naam',
-                                        color_from='begroeiingsvariant_color')
-        begroeiingsvariant_color = ColorField(show=False,
-                                              default_value=(0, 0, 0, 0))
+        active = CheckboxField(show=True, default_value=False, column_width=40, column_name="", color_from="color")
+        color = ColorField(show=False, column_width=20, column_name="", default_value=(230, 143, 172, 160))
+        name = ValueField(show=False, column_width=130, column_name="name")
+        depth = ValueField(
+            show=True,
+            column_width=45,
+            round=2,
+            column_name="On-dpt",
+            column_tooltip="Onderhoudsdiepte (Leggerplus) [m]",
+        )
+        hydrau_depth = ValueField(
+            show=True, column_width=45, round=2, column_name="L-dpt", column_tooltip="Legger diepte [m]"
+        )
+        hydrau_bottom_width = ValueField(
+            show=True, column_width=45, round=2, column_name="L-bdmbr", column_tooltip="Legger bodem breedte [m]"
+        )
+        talud = ValueField(show=True, column_width=45, round=2, column_name="talud", column_tooltip="talud")
+        width = ValueField(show=True, column_width=35, round=2, column_name="w-brd", column_tooltip="Waterbreedte [m]")
+        begroeiingsvariant = ValueField(
+            show=True,
+            column_width=55,
+            column_name="begr",
+            column_tooltip="begroeiingsvariant naam",
+            color_from="begroeiingsvariant_color",
+        )
+        begroeiingsvariant_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        score = ValueField(show=True,
-                           column_width=35,
-                           round=2,
-                           column_name='sc',
-                           column_tooltip='score')
-        score_color = ColorField(show=False,
-                                 default_value=(0, 0, 0, 0))
+        score = ValueField(show=True, column_width=35, round=2, column_name="sc", column_tooltip="score")
+        score_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        over_depth = ValueField(show=True,
-                                column_width=45,
-                                round=2,
-                                column_name='od',
-                                column_tooltip='overdiepte [m]')
-        over_depth_color = ColorField(show=False,
-                                      default_value=(0, 0, 0, 0))
+        over_depth = ValueField(show=True, column_width=45, round=2, column_name="od", column_tooltip="overdiepte [m]")
+        over_depth_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        over_width = ValueField(show=True,
-                                column_width=45,
-                                round=2,
-                                column_name='ob',
-                                color_from='over_width_color',
-                                column_tooltip='overbreedte [m]')
-        over_width_color = ColorField(show=False,
-                                      default_value=(0, 0, 0, 0))
+        over_width = ValueField(
+            show=True,
+            column_width=45,
+            round=2,
+            column_name="ob",
+            color_from="over_width_color",
+            column_tooltip="overbreedte [m]",
+        )
+        over_width_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        verhang = ValueField(show=True,
-                             column_width=45,
-                             round=2,
-                             column_name='verh',
-                             column_tooltip='verhang [cm/km]',
-                             color_from='verhang_color')
-        verhang_color = ColorField(show=False,
-                                   default_value=(0, 0, 0, 0))
+        verhang = ValueField(
+            show=True,
+            column_width=45,
+            round=2,
+            column_name="verh",
+            column_tooltip="verhang [cm/km]",
+            color_from="verhang_color",
+        )
+        verhang_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        verhang_inlaat = ValueField(show=True,
-                                    column_width=45,
-                                    round=1,
-                                    column_name='inl.vh.',
-                                    column_tooltip='verhang inlaat [cm/km]',
-                                    color_from='verhang_inlaat_color')
-        verhang_inlaat_color = ColorField(show=False,
-                                          default_value=(0, 0, 0, 0))
+        verhang_inlaat = ValueField(
+            show=True,
+            column_width=45,
+            round=1,
+            column_name="inl.vh.",
+            column_tooltip="verhang inlaat [cm/km]",
+            color_from="verhang_inlaat_color",
+        )
+        verhang_inlaat_color = ColorField(show=False, default_value=(0, 0, 0, 0))
 
-        hover = ValueField(show=False,
-                           default_value=False)
+        hover = ValueField(show=False, default_value=False)
 
         prof_series = ValueField(show=False)
         points = ValueField(show=False)

@@ -137,9 +137,7 @@ class clickTool(QgsMapToolIdentifyFeature):
         self.onClick = onClick
 
     def canvasPressEvent(self, event):
-        found_features = self.identify(
-            event.x(), event.y(), [self.layer], QgsMapToolIdentify.TopDownAll
-        )
+        found_features = self.identify(event.x(), event.y(), [self.layer], QgsMapToolIdentify.TopDownAll)
         if found_features and len(found_features) > 0:
             self.onClick(found_features)
 
@@ -154,9 +152,7 @@ def interpolated_color(value, color_map, alpha=255):
             else:
                 prev = color_map[i - 1]
                 fraction = (value - prev[0]) / (cm[0] - prev[0])
-                return [
-                    p * (1 - fraction) + n * fraction for p, n in zip(prev[1], cm[1])
-                ] + [alpha]
+                return [p * (1 - fraction) + n * fraction for p, n in zip(prev[1], cm[1])] + [alpha]
     return list(color_map[-1][1]) + [alpha]
 
 
@@ -189,9 +185,7 @@ class LeggerWidget(QDockWidget):
         self.area_model = AreaTreeModel()
 
         if not path_legger_db:
-            messagebar_message(
-                "Database selectie", "Selecteer eerst een legger database", level=1
-            )
+            messagebar_message("Database selectie", "Selecteer eerst een legger database", level=1)
             raise Exception("Selecteer eerst een legger database")
 
         # create session (before setup_ui)
@@ -202,9 +196,7 @@ class LeggerWidget(QDockWidget):
         hydro_object_count = self.session.query(HydroObject).count()
 
         if hydro_object_count == 0:
-            messagebar_message(
-                "Database selectie", "Database bevat geen hydrovakken", level=1
-            )
+            messagebar_message("Database selectie", "Database bevat geen hydrovakken", level=1)
             raise Exception("Database bevat geen hydrovakken")
 
         # initial values
@@ -247,9 +239,7 @@ class LeggerWidget(QDockWidget):
             )
         )
 
-        self.begroeiings_strategy_combo.insertItems(
-            0, self.begroeiings_variant_strategies.keys()
-        )
+        self.begroeiings_strategy_combo.insertItems(0, self.begroeiings_variant_strategies.keys())
         self.begroeiings_strategy_combo.setCurrentIndex(0)
 
         self.child_selection_strategies = OrderedDict(
@@ -262,9 +252,7 @@ class LeggerWidget(QDockWidget):
             )
         )
 
-        self.child_selection_strategy_combo.insertItems(
-            0, self.child_selection_strategies.keys()
-        )
+        self.child_selection_strategy_combo.insertItems(0, self.child_selection_strategies.keys())
         default_child_strategy = "alleen dit hydrovak"
         if default_child_strategy in self.child_selection_strategies:
             self.child_selection_strategy_combo.setCurrentIndex(
@@ -284,14 +272,10 @@ class LeggerWidget(QDockWidget):
         self.vl_track_layer = self.layer_manager.get_track_layer(add_to_map=True)
         self.vl_hover_layer = self.layer_manager.get_hover_layer(add_to_map=True)
         self.vl_selected_layer = self.layer_manager.get_selected_layer(add_to_map=True)
-        self.vl_startpoint_hover_layer = self.layer_manager.get_hover_startpoint_layer(
-            add_to_map=True
-        )
+        self.vl_startpoint_hover_layer = self.layer_manager.get_hover_startpoint_layer(add_to_map=True)
 
         log.warning("starting: map_visualisation")
-        self.map_visualisation = LeggerMapVisualisation(
-            self.iface, self.line_layer.crs()
-        )
+        self.map_visualisation = LeggerMapVisualisation(self.iface, self.line_layer.crs())
 
         log.warning("starting: clickTool")
         self.clickTool = clickTool(iface, self.line_layer, self.onMapClick)
@@ -319,13 +303,9 @@ class LeggerWidget(QDockWidget):
         self.legger_model.dataChanged.connect(self.data_changed_legger_tree)
         self.area_model.dataChanged.connect(self.data_changed_area_model)
         self.show_manual_input_button.clicked.connect(self.show_manual_input_window)
-        self.show_edit_manual_input_button.clicked.connect(
-            self.show_edit_manual_input_window
-        )
+        self.show_edit_manual_input_button.clicked.connect(self.show_edit_manual_input_window)
         self.next_endpoint_button.clicked.connect(self.set_next_endpoint)
-        self.begroeiings_combo.currentIndexChanged.connect(
-            self.onSelectBegroeiingsVariant
-        )
+        self.begroeiings_combo.currentIndexChanged.connect(self.onSelectBegroeiingsVariant)
         self.search_hydrovak.currentIndexChanged.connect(self.search_hydrovak_combo)
         self.map_search_button.clicked.connect(self.toggleMapTool)
         self.undo_button.clicked.connect(self.do_undo)
@@ -500,9 +480,7 @@ class LeggerWidget(QDockWidget):
         self._new_window = NewWindow(
             self.legger_model.selected.hydrovak.get("hydro_id"),
             self.path_legger_db,
-            callback_on_save=lambda calc_out: self.update_available_profiles(
-                self.legger_model.selected, calc_out
-            ),
+            callback_on_save=lambda calc_out: self.update_available_profiles(self.legger_model.selected, calc_out),
             variant_id=variant_id,
         )
 
@@ -524,9 +502,7 @@ class LeggerWidget(QDockWidget):
         self._new_window = NewWindow(
             self.legger_model.selected.hydrovak.get("hydro_id"),
             self.path_legger_db,
-            callback_on_save=lambda calc_out: self.update_available_profiles(
-                self.legger_model.selected, calc_out
-            ),
+            callback_on_save=lambda calc_out: self.update_available_profiles(self.legger_model.selected, calc_out),
         )
 
         def on_close():
@@ -555,9 +531,7 @@ class LeggerWidget(QDockWidget):
             )
             return
 
-        missing_values, endpoint = (
-            self.legger_model.find_endpoint_traject_without_legger_profile(sp)
-        )
+        missing_values, endpoint = self.legger_model.find_endpoint_traject_without_legger_profile(sp)
         if not missing_values or endpoint is None:
             messagebar_message(
                 "Eindpunt selectie",
@@ -627,16 +601,8 @@ class LeggerWidget(QDockWidget):
                 depth = variant.diepte
             width = variant.waterbreedte
 
-            over_depth = (
-                node.hydrovak.get("depth") - depth
-                if node.hydrovak.get("depth") is not None
-                else None
-            )
-            over_width = (
-                node.hydrovak.get("width") - width
-                if node.hydrovak.get("width") is not None
-                else None
-            )
+            over_depth = node.hydrovak.get("depth") - depth if node.hydrovak.get("depth") is not None else None
+            over_width = node.hydrovak.get("width") - width if node.hydrovak.get("width") is not None else None
 
             figuren = variant.figuren
             score = "{0:.2f}".format(figuren[0].t_fit) if len(figuren) > 0 else None
@@ -678,9 +644,7 @@ class LeggerWidget(QDockWidget):
 
         variant = None
         if variant_id is not None:
-            variant = (
-                self.session.query(Varianten).filter(Varianten.id == variant_id).first()
-            )
+            variant = self.session.query(Varianten).filter(Varianten.id == variant_id).first()
         self._update_tree_node(node, variant)
         return True
 
@@ -747,23 +711,15 @@ class LeggerWidget(QDockWidget):
         did_select_depth = False
         if initial and variant_id is None:
             pass
-        elif node.hydrovak["variant_min_depth"] is None or node.hydrovak.get(
-            "soort_vak"
-        ) in [3, 4]:
+        elif node.hydrovak["variant_min_depth"] is None or node.hydrovak.get("soort_vak") in [3, 4]:
             # no variants available, so skip this one and continue downstream
             # pseudovak or structure, continue downstream
             pass
         else:
             # get selected variant. if variant_id is None, try based on depth and begroeiingsvariant
             if variant_id is not None:
-                profile_variant = self.session.query(Varianten).filter(
-                    Varianten.id == variant_id
-                )
-                if (
-                    begroeiingsvariant is None
-                    or begroeiingsvariant == "all"
-                    and profile_variant.count()
-                ):
+                profile_variant = self.session.query(Varianten).filter(Varianten.id == variant_id)
+                if begroeiingsvariant is None or begroeiingsvariant == "all" and profile_variant.count():
                     begroeiingsvariant = profile_variant[0].begroeiingsvariant_id
             else:
                 # use given begroeiingsvariant if stategy is all_upstream otherwise use begroeiingsgraad
@@ -790,14 +746,9 @@ class LeggerWidget(QDockWidget):
                     profile_variant = self.session.query(Varianten).filter(
                         Varianten.hydro_id == node.hydrovak.get("hydro_id"),
                         or_(
-                            Varianten.hydro.has(
-                                HydroObject.begroeiingsvariant_id
-                                == Varianten.begroeiingsvariant_id
-                            ),
+                            Varianten.hydro.has(HydroObject.begroeiingsvariant_id == Varianten.begroeiingsvariant_id),
                             and_(
-                                Varianten.hydro.has(
-                                    HydroObject.begroeiingsvariant_id == None
-                                ),
+                                Varianten.hydro.has(HydroObject.begroeiingsvariant_id == None),
                                 Varianten.begroeiingsvariant.has(is_default=True),
                             ),
                         ),
@@ -820,9 +771,7 @@ class LeggerWidget(QDockWidget):
                     if not initial:
                         hydro_id = node.hydrovak.get("hydro_id")
                         selected_on = datetime.datetime.now()
-                        old = set_selected_variant(
-                            self.session, hydro_id, profilev.id, selected_on
-                        )
+                        old = set_selected_variant(self.session, hydro_id, profilev.id, selected_on)
                         self.change_cache.append(
                             {
                                 "hydro_id": hydro_id,
@@ -929,9 +878,7 @@ class LeggerWidget(QDockWidget):
 
             if node.hydrovak.get("selected"):
                 if node.hydrovak.get("tak"):
-                    self.legger_model.setDataItemKey(
-                        node.younger()[1], "selected", Qt.Checked
-                    )
+                    self.legger_model.setDataItemKey(node.younger()[1], "selected", Qt.Checked)
                 else:
                     features = []
 
@@ -950,17 +897,14 @@ class LeggerWidget(QDockWidget):
             if node.hydrovak.get("tak"):
                 pass
             elif node.hydrovak.get("selected"):
-                self.on_select_edit_hydrovak(
-                    self.legger_model.data(index, role=Qt.UserRole)
-                )
+                self.on_select_edit_hydrovak(self.legger_model.data(index, role=Qt.UserRole))
                 self.show_manual_input_button.setDisabled(False)
                 if node.hydrovak.get("selected_variant_id"):
                     self.show_edit_manual_input_button.setDisabled(False)
 
             elif (
                 self.legger_model.selected is None
-                or self.legger_model.data(index, role=Qt.UserRole)
-                == self.legger_model.selected
+                or self.legger_model.data(index, role=Qt.UserRole) == self.legger_model.selected
             ):
                 self.variant_model.removeRows(0, len(self.variant_model.rows))
                 self.show_manual_input_button.setDisabled(True)
@@ -978,13 +922,9 @@ class LeggerWidget(QDockWidget):
                 self.vl_track_layer.triggerRepaint()
             elif node.hydrovak.get("tak"):
                 if self.legger_model.columns[index.column()].get("field") == "ep":
-                    self.legger_model.setDataItemKey(
-                        node.younger()[1], "ep", Qt.Checked
-                    )
+                    self.legger_model.setDataItemKey(node.younger()[1], "ep", Qt.Checked)
                 if self.legger_model.columns[index.column()].get("field") == "sp":
-                    self.legger_model.setDataItemKey(
-                        node.younger()[1], "sp", Qt.Checked
-                    )
+                    self.legger_model.setDataItemKey(node.younger()[1], "sp", Qt.Checked)
             elif self.legger_model.sp and self.legger_model.ep:
                 features = []
                 nodes = []
@@ -1071,9 +1011,7 @@ class LeggerWidget(QDockWidget):
                 node = self.area_model.data(index, role=Qt.UserRole)
                 feat = QgsFeature()
 
-                feat.setGeometry(
-                    QgsGeometry.fromPointXY(QgsPointXY(*node.area.get("point")))
-                )
+                feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(*node.area.get("point"))))
                 feat.setAttributes([node.area.get("vertex_id")])
                 features.append(feat)
 
@@ -1143,13 +1081,10 @@ class LeggerWidget(QDockWidget):
                     self.session.rollback()
                     # set tree back to the values in the database
                     for change in reversed(self.change_cache):
-                        self._refresh_tree_node(
-                            change["hydro_id"], change["old"]["variant_id"]
-                        )
+                        self._refresh_tree_node(change["hydro_id"], change["old"]["variant_id"])
                     messagebar_message(
                         "Profielkeuze",
-                        "Opslaan van de profielkeuze is mislukt, de keuze is "
-                        "teruggedraaid. Zie het log voor details.",
+                        "Opslaan van de profielkeuze is mislukt, de keuze is teruggedraaid. Zie het log voor details.",
                         2,
                         15,
                     )
@@ -1161,17 +1096,13 @@ class LeggerWidget(QDockWidget):
                 # todo: update here the cumulative slope calculation
 
                 # trigger repaint of sideview
-                self.sideview_widget.draw_selected_lines(
-                    self.sideview_widget._get_data()
-                )
+                self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
                 self.update_undo_buttons()
             else:
                 # self.show_edit_manual_input_button.setDisabled(True)
                 item.color.value = list(item.color.value)[:3] + [20]
                 # trigger repaint of sideview
-                self.sideview_widget.draw_selected_lines(
-                    self.sideview_widget._get_data()
-                )
+                self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
 
         elif self.variant_model.columns[index.column()].name == "hover":
             if item.hover.value:
@@ -1216,26 +1147,17 @@ class LeggerWidget(QDockWidget):
                 # set map visualisation of selected hydrovakken
                 self.network._virtual_tree_layer.setSubsetString(
                     "\"hydro_id\" in ('{ids}')".format(
-                        ids="','".join(
-                            [
-                                str(hydrovak.hydrovak["hydro_id"])
-                                for hydrovak in hydrovakken
-                            ]
-                        )
+                        ids="','".join([str(hydrovak.hydrovak["hydro_id"]) for hydrovak in hydrovakken])
                     )
                 )
                 # trigger repaint of sideview
-                self.sideview_widget.draw_selected_lines(
-                    self.sideview_widget._get_data()
-                )
+                self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
             else:
                 self.legger_model.set_column_value("selected_depth_tmp", None)
                 # reset map visualisation
                 self.network._virtual_tree_layer.setSubsetString("")
                 # trigger repaint of sideview
-                self.sideview_widget.draw_selected_lines(
-                    self.sideview_widget._get_data()
-                )
+                self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
 
     def on_select_edit_hydrovak(self, item):
         """
@@ -1245,11 +1167,7 @@ class LeggerWidget(QDockWidget):
         return: -
         """
 
-        hydro_object = (
-            self.session.query(HydroObject)
-            .filter_by(id=item.hydrovak.get("hydro_id"))
-            .first()
-        )
+        hydro_object = self.session.query(HydroObject).filter_by(id=item.hydrovak.get("hydro_id")).first()
         if hydro_object is None:
             self.selected_variant_remark.setPlainText("")
             self.selected_variant_remark.setDisabled(True)
@@ -1263,8 +1181,7 @@ class LeggerWidget(QDockWidget):
             # for information only: the user of this tool cannot solve it here
             messagebar_message(
                 "Let op, hydrovak {0}".format(hydro_object.code),
-                "geen streefpeil bekend. De profielen worden getekend ten opzichte "
-                "van de waterlijn.",
+                "geen streefpeil bekend. De profielen worden getekend ten opzichte van de waterlijn.",
                 0,
                 15,
             )
@@ -1274,7 +1191,6 @@ class LeggerWidget(QDockWidget):
         remark = item.hydrovak.get("opmerkingen") or ""
         self.selected_variant_remark.setPlainText(remark)
         self.update_available_variants()
-
 
     def _merge_hydroobject_remarks(self, existing_text, new_text):
         current = (existing_text or "").strip()
@@ -1296,11 +1212,7 @@ class LeggerWidget(QDockWidget):
 
         hydro_id = self.selected_hydrovak.hydrovak["id"]
         txt = self.selected_variant_remark.toPlainText().strip()
-        hydro_object = (
-            self.session.query(HydroObject)
-            .filter(HydroObject.id == hydro_id)
-            .first()
-        )
+        hydro_object = self.session.query(HydroObject).filter(HydroObject.id == hydro_id).first()
 
         if hydro_object is None:
             return
@@ -1368,9 +1280,7 @@ class LeggerWidget(QDockWidget):
             (4.0, settings.HIGH_COLOR),
         )
         # without target level the profiles are drawn relative to the waterline
-        streefpeil = (
-            hydro_object.streefpeil if hydro_object.streefpeil is not None else 0.0
-        )
+        streefpeil = hydro_object.streefpeil if hydro_object.streefpeil is not None else 0.0
         profs = []
         for profile in var.all():
             active = selected_variant_id == profile.id
@@ -1391,10 +1301,7 @@ class LeggerWidget(QDockWidget):
                 over_width = profile.hydro.kenmerken[0].breedte - profile.waterbreedte
 
             prof_verhang = profile.verhang
-            if prof_verhang is None or (
-                profile.verhang_inlaat is not None
-                and prof_verhang < profile.verhang_inlaat
-            ):
+            if prof_verhang is None or (profile.verhang_inlaat is not None and prof_verhang < profile.verhang_inlaat):
                 prof_verhang = profile.verhang_inlaat
 
             if profile.standaard_profiel_code:
@@ -1453,7 +1360,7 @@ class LeggerWidget(QDockWidget):
                 }
             )
         self.variant_model.insertRows(profs)
-        
+
         # Update button state: enable if any variant is active
         has_active_variant = any(prof["active"] for prof in profs)
         self.clear_variant_button.setDisabled(not has_active_variant)
@@ -1468,11 +1375,7 @@ class LeggerWidget(QDockWidget):
 
         remark = (calc_out.get("opmerking") or "").strip()
 
-        hydro_object = (
-            self.session.query(HydroObject)
-            .filter(HydroObject.id == item.hydrovak.get("hydro_id"))
-            .first()
-        )
+        hydro_object = self.session.query(HydroObject).filter(HydroObject.id == item.hydrovak.get("hydro_id")).first()
         if hydro_object is not None:
             hydro_object.opmerkingen = self._merge_hydroobject_remarks(
                 hydro_object.opmerkingen,
@@ -1492,9 +1395,7 @@ class LeggerWidget(QDockWidget):
             if i > 0:
                 id_value = f"{id_value_org}_{i}"
 
-            count = (
-                self.session.query(Varianten).filter(Varianten.id == id_value).count()
-            )
+            count = self.session.query(Varianten).filter(Varianten.id == id_value).count()
 
             if count == 0:
                 found = True
@@ -1514,8 +1415,7 @@ class LeggerWidget(QDockWidget):
             verhang=calc_out.get("gradient"),
             verhang_inlaat=calc_out.get("gradient_inlet"),
             afvoer_leidend=calc_out.get("gradient_inlet") > calc_out.get("gradient")
-            if calc_out.get("gradient_inlet") is not None
-            and calc_out.get("gradient") is not None
+            if calc_out.get("gradient_inlet") is not None and calc_out.get("gradient") is not None
             else False,
             opmerkingen=remark or DEFAULT_REMARK,
             begroeiingsvariant_id=calc_out.get("begroeiingsvariant_id"),
@@ -1526,20 +1426,18 @@ class LeggerWidget(QDockWidget):
         self.session.commit()
 
         if item is not None:
-            self.legger_model.setDataItemKey(item, "opmerkingen", hydro_object.opmerkingen if hydro_object is not None else remark)
+            self.legger_model.setDataItemKey(
+                item, "opmerkingen", hydro_object.opmerkingen if hydro_object is not None else remark
+            )
 
         # update variant table
         self.on_select_edit_hydrovak(item)
         diepte = float(variant.diepte)
 
-        if item.hydrovak.get("variant_max_depth") is None or diepte > item.hydrovak.get(
-            "variant_max_depth"
-        ):
+        if item.hydrovak.get("variant_max_depth") is None or diepte > item.hydrovak.get("variant_max_depth"):
             self.legger_model.setDataItemKey(item, "variant_max_depth", diepte)
 
-        if item.hydrovak.get("variant_min_depth") is None or diepte < item.hydrovak.get(
-            "variant_min_depth"
-        ):
+        if item.hydrovak.get("variant_min_depth") is None or diepte < item.hydrovak.get("variant_min_depth"):
             self.legger_model.setDataItemKey(item, "variant_min_depth", diepte)
 
         # select variant
@@ -1564,22 +1462,16 @@ class LeggerWidget(QDockWidget):
         return self.begroeiings_varianten[self.begroeiings_combo.currentText()]
 
     def get_begroeiings_strategy(self):
-        return self.begroeiings_variant_strategies[
-            self.begroeiings_strategy_combo.currentText()
-        ]
+        return self.begroeiings_variant_strategies[self.begroeiings_strategy_combo.currentText()]
 
     def get_child_selection_strategy(self):
-        return self.child_selection_strategies[
-            self.child_selection_strategy_combo.currentText()
-        ]
+        return self.child_selection_strategies[self.child_selection_strategy_combo.currentText()]
 
     def on_toggle_dockable(self, *args, **kwargs):
         self.toggle_dockable()
 
     def toggle_dockable(self, force_docked=None):
-        if (force_docked is not None and not force_docked) or (
-            force_docked is None and self.subwindows_docked
-        ):
+        if (force_docked is not None and not force_docked) or (force_docked is None and self.subwindows_docked):
             self.hydrovak_graphSplitter.addWidget(self.graph_widget)
             self.contentLayout.addWidget(self.variantWidget)
 
@@ -1598,12 +1490,8 @@ class LeggerWidget(QDockWidget):
         else:
             self.graphDockWidget = QDockWidget(self)
             self.variantDockWidget = QDockWidget(self)
-            self.graphDockWidget.setWindowTitle(
-                _translate("DockWidget", "Grafieken", None)
-            )
-            self.variantDockWidget.setWindowTitle(
-                _translate("DockWidget", "Varianten", None)
-            )
+            self.graphDockWidget.setWindowTitle(_translate("DockWidget", "Grafieken", None))
+            self.variantDockWidget.setWindowTitle(_translate("DockWidget", "Varianten", None))
 
             def onGraphClose(e):
                 self.hydrovak_graphSplitter.addWidget(self.graph_widget)
@@ -1690,9 +1578,7 @@ class LeggerWidget(QDockWidget):
                 self.area_model.setDataItemKey(item, "selected", Qt.Checked)
                 index = self.area_model.createIndex(item.row(), 0, item)
                 self.open_parents_recursive_area(index)
-                self.startpoint_tree_widget.scrollTo(
-                    index, QAbstractItemView.EnsureVisible
-                )
+                self.startpoint_tree_widget.scrollTo(index, QAbstractItemView.EnsureVisible)
 
         if context.get("category") != self.category_filter:
             combo_index = self.category_combo.findText(str(context.get("category")))
@@ -1729,9 +1615,7 @@ class LeggerWidget(QDockWidget):
         other_area = context.get("area_line_nr") != self.current_area_line_nr
         other_category = context.get("category") != self.category_filter
         if other_area and other_category:
-            where = "in een ander gebied, met categoriefilter {0}".format(
-                context.get("category")
-            )
+            where = "in een ander gebied, met categoriefilter {0}".format(context.get("category"))
             target = "dat gebied"
         elif other_area:
             where = "in een ander gebied"
@@ -1742,14 +1626,11 @@ class LeggerWidget(QDockWidget):
             )
             target = "dat filter"
 
-        return (
-            "Deze stap wijzigt {count} {where}.\n\n"
-            "Naar {target} gaan en de stap {action}?".format(
-                count="1 hydrovak" if count == 1 else "{0} hydrovakken".format(count),
-                where=where,
-                target=target,
-                action="ongedaan maken" if undo else "opnieuw uitvoeren",
-            )
+        return "Deze stap wijzigt {count} {where}.\n\nNaar {target} gaan en de stap {action}?".format(
+            count="1 hydrovak" if count == 1 else "{0} hydrovakken".format(count),
+            where=where,
+            target=target,
+            action="ongedaan maken" if undo else "opnieuw uitvoeren",
         )
 
     def _confirm_switch(self, context, count, undo):
@@ -1800,20 +1681,15 @@ class LeggerWidget(QDockWidget):
         changes = list(reversed(step["changes"])) if undo else list(step["changes"])
 
         # check if all variants still exist (they can be removed by a recalculation)
-        variant_ids = set(
-            c[key]["variant_id"] for c in changes if c[key]["variant_id"] is not None
-        )
+        variant_ids = set(c[key]["variant_id"] for c in changes if c[key]["variant_id"] is not None)
         if variant_ids:
-            found = self.session.query(Varianten.id).filter(
-                Varianten.id.in_(variant_ids)
-            )
+            found = self.session.query(Varianten.id).filter(Varianten.id.in_(variant_ids))
             if found.count() != len(variant_ids):
                 self.undo_stack.clear()
                 self.update_undo_buttons()
                 messagebar_message(
                     action,
-                    "Een profielvariant uit de undo-geschiedenis bestaat niet meer. "
-                    "De undo-geschiedenis is gewist.",
+                    "Een profielvariant uit de undo-geschiedenis bestaat niet meer. De undo-geschiedenis is gewist.",
                     1,
                     15,
                 )
@@ -1842,8 +1718,7 @@ class LeggerWidget(QDockWidget):
             self.session.rollback()
             messagebar_message(
                 action,
-                "Doorvoeren is mislukt, er is niets gewijzigd. Zie het log voor "
-                "details.",
+                "Doorvoeren is mislukt, er is niets gewijzigd. Zie het log voor details.",
                 2,
                 15,
             )
@@ -1857,9 +1732,7 @@ class LeggerWidget(QDockWidget):
 
         not_in_tree = 0
         for change in changes:
-            if not self._refresh_tree_node(
-                change["hydro_id"], change[key]["variant_id"]
-            ):
+            if not self._refresh_tree_node(change["hydro_id"], change[key]["variant_id"]):
                 not_in_tree += 1
 
         # 3: variant table of the selected hydrovak
@@ -1884,9 +1757,7 @@ class LeggerWidget(QDockWidget):
         if not_in_tree:
             messagebar_message(
                 action,
-                "{0} hydrovak(ken) buiten de getoonde boom zijn gewijzigd.".format(
-                    not_in_tree
-                ),
+                "{0} hydrovak(ken) buiten de getoonde boom zijn gewijzigd.".format(not_in_tree),
                 1,
                 15,
             )
@@ -1972,16 +1843,12 @@ class LeggerWidget(QDockWidget):
 
         self.category_combo.currentIndexChanged.disconnect(self.category_change)
         self.show_manual_input_button.clicked.disconnect(self.show_manual_input_window)
-        self.show_edit_manual_input_button.clicked.disconnect(
-            self.show_edit_manual_input_window
-        )
+        self.show_edit_manual_input_button.clicked.disconnect(self.show_edit_manual_input_window)
         self.next_endpoint_button.clicked.disconnect(self.set_next_endpoint)
         self.variant_model.dataChanged.disconnect(self.data_changed_variant)
         self.legger_model.dataChanged.disconnect(self.data_changed_legger_tree)
         self.area_model.dataChanged.disconnect(self.data_changed_area_model)
-        self.begroeiings_combo.currentIndexChanged.disconnect(
-            self.onSelectBegroeiingsVariant
-        )
+        self.begroeiings_combo.currentIndexChanged.disconnect(self.onSelectBegroeiingsVariant)
         self.kijk_variant_knop.clicked.disconnect(self.open_kijkprofiel_dialog)
         self.search_hydrovak.currentIndexChanged.disconnect(self.search_hydrovak_combo)
         self.map_search_button.clicked.disconnect(self.toggleMapTool)
@@ -2116,14 +1983,10 @@ class LeggerWidget(QDockWidget):
         self.graph_widget.addWidget(self.plot_widget)
 
         # Sideview Graph
-        self.sideview_widget = LeggerSideViewPlotWidget(
-            self, session=self.session, legger_model=self.legger_model
-        )
+        self.sideview_widget = LeggerSideViewPlotWidget(self, session=self.session, legger_model=self.legger_model)
         sizePolicy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         sizePolicy.setVerticalStretch(1)
-        sizePolicy.setHeightForWidth(
-            self.sideview_widget.sizePolicy().hasHeightForWidth()
-        )
+        sizePolicy.setHeightForWidth(self.sideview_widget.sizePolicy().hasHeightForWidth())
         self.sideview_widget.setSizePolicy(sizePolicy)
         self.sideview_widget.setMinimumSize(QSize(250, 150))
 
@@ -2182,22 +2045,12 @@ class LeggerWidget(QDockWidget):
 
     def retranslate_ui(self, dock_widget):
         dock_widget.setWindowTitle(_translate("DockWidget", "Legger", None))
-        self.show_manual_input_button.setText(
-            _translate("DockWidget", "Voeg profiel toe", None)
-        )
-        self.show_edit_manual_input_button.setText(
-            _translate("DockWidget", "Bewerk profiel", None)
-        )
+        self.show_manual_input_button.setText(_translate("DockWidget", "Voeg profiel toe", None))
+        self.show_edit_manual_input_button.setText(_translate("DockWidget", "Bewerk profiel", None))
         self.undo_button.setText(_translate("DockWidget", "undo", None))
         self.redo_button.setText(_translate("DockWidget", "redo", None))
         self.clear_variant_button.setText(_translate("DockWidget", "wis", None))
-        self.next_endpoint_button.setText(
-            _translate("DockWidget", "Volgend eindpunt", None)
-        )
-        self.kijk_variant_knop.setText(
-            _translate("DockWidget", "Definieer brede kijkprofiel", None)
-        )
+        self.next_endpoint_button.setText(_translate("DockWidget", "Volgend eindpunt", None))
+        self.kijk_variant_knop.setText(_translate("DockWidget", "Definieer brede kijkprofiel", None))
 
-        self.map_search_button.setText(
-            _translate("DockWidget", "selecteer op kaart", None)
-        )
+        self.map_search_button.setText(_translate("DockWidget", "selecteer op kaart", None))

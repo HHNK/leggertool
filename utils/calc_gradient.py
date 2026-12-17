@@ -65,17 +65,19 @@ def calc_gradient(path_legger_db):
     calc_gradient_for_network(network)
     con_legger.execute("UPDATE geselecteerd SET tot_verhang='NULL'")
 
-    con_legger.executemany("""
+    con_legger.executemany(
+        """
         UPDATE geselecteerd SET
             tot_verhang=?
         WHERE 
             hydro_id=?      
-    """, [(line.tot_verhang, line.id) for line in
-          network.graph.lines if line.tot_verhang is not None])
+    """,
+        [(line.tot_verhang, line.id) for line in network.graph.lines if line.tot_verhang is not None],
+    )
 
     log.info("Save gradient (update) to database ")
     con_legger.commit()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     calc_gradient(r"/Users/bastiaanroos/Documents/testdata/leggertool/Westerkogge.sqlite")

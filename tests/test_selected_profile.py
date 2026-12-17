@@ -33,11 +33,7 @@ class TestSetSelectedVariant(unittest.TestCase):
         GeselecteerdeProfielen or None
             De rij, of None als het hydrovak geen keuze heeft.
         """
-        return (
-            self.session.query(GeselecteerdeProfielen)
-            .filter(GeselecteerdeProfielen.hydro_id == hydro_id)
-            .first()
-        )
+        return self.session.query(GeselecteerdeProfielen).filter(GeselecteerdeProfielen.hydro_id == hydro_id).first()
 
     def test_creates_row_when_missing(self):
         old = set_selected_variant(self.session, 1, "a", self.t1)

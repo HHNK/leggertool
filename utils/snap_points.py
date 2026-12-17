@@ -98,6 +98,6 @@ def snap_points(db_cursor):
         DROP TABLE IF EXISTS nodes_new
         ;
     """)
-    db_cursor.execute('vacuum')
+    db_cursor.execute("vacuum")
 
     return

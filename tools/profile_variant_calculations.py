@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 class ProfileCalculations(QObject):
     """QGIS Plugin Implementation."""
 
-    tool_name = 'profile_variant_calculations'
+    tool_name = "profile_variant_calculations"
 
     def __init__(self, iface, root_tool):
         """Constructor.
@@ -32,12 +32,11 @@ class ProfileCalculations(QObject):
         self.iface = iface
         self.root_tool = root_tool
 
-
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
 
-        self.icon_path = ':/plugins/legger/media/calculator-icon.png'
-        self.menu_text = u'Bereken de mogelijke leggerprofiel varianten'
+        self.icon_path = ":/plugins/legger/media/calculator-icon.png"
+        self.menu_text = "Bereken de mogelijke leggerprofiel varianten"
 
         self.is_active = False
         self.dialog = None
@@ -61,13 +60,12 @@ class ProfileCalculations(QObject):
         """Run method that loads and starts the plugin"""
 
         try:
-            tdi_plugin = plugins['ThreeDiToolbox']
+            tdi_plugin = plugins["ThreeDiToolbox"]
             ts_datasource = tdi_plugin.ts_datasource
         except:
             ts_datasource = "Kies eerst 3Di output (model, simulatie (nc), sqlite1)"
 
         if not self.is_active:
-
             self.is_active = True
 
             if self.dialog is None:
@@ -77,7 +75,8 @@ class ProfileCalculations(QObject):
                     iface=self.iface,
                     polder_datasource=self.root_tool.polder_datasource,
                     ts_datasource=ts_datasource,
-                    parent_class=self)
+                    parent_class=self,
+                )
 
             # connect to provide cleanup on closing of dockwidget
             self.dialog.closingDialog.connect(self.on_close_dialog)
@@ -85,7 +84,5 @@ class ProfileCalculations(QObject):
             # show the widget
             self.dialog.show()
         else:
-           self.dialog.setWindowState(
-               self.dialog.windowState() & ~Qt.WindowMinimized |
-               Qt.WindowActive)
-           self.dialog.raise_()
+            self.dialog.setWindowState(self.dialog.windowState() & ~Qt.WindowMinimized | Qt.WindowActive)
+            self.dialog.raise_()

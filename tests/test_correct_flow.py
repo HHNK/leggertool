@@ -39,16 +39,15 @@ def Line(**kwargs):
     -------
     legger.utils.network.Line
     """
-    defaults = {'debiet': None, 'target_level': None, 'soort_vak': None, 'duiker_count': None, 'verhang': None}
+    defaults = {"debiet": None, "target_level": None, "soort_vak": None, "duiker_count": None, "verhang": None}
     return NetworkLine(**{**defaults, **kwargs})
 
 
 class TestRealNetwork(unittest.TestCase):
-
-    @volledig_bestand('legger_castricum.sqlite')
+    @volledig_bestand("legger_castricum.sqlite")
     def test_reflow_castricum(self):
         # de test schrijft naar de database: werk op een kopie
-        test_sqlite = werkkopie(self, 'legger_castricum.sqlite')
+        test_sqlite = werkkopie(self, "legger_castricum.sqlite")
 
         network = Network(test_sqlite)
         network.build_graph_tables()
@@ -64,7 +63,6 @@ class TestRealNetwork(unittest.TestCase):
 
 
 class TestTheoreticalSimpleNetwork(unittest.TestCase):
-
     def setUp(self):
 
         self.nodes = [
@@ -77,20 +75,15 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         ]
 
         self.lines = [
-            Line(oid=1, startnode_id=101, endnode_id=100, category=1, length=1, debiet_3di=1,
-                 debiet_modified=None),
-            Line(oid=2, startnode_id=102, endnode_id=101, category=1, length=1, debiet_3di=1,
-                 debiet_modified=None),
-            Line(oid=3, startnode_id=105, endnode_id=101, category=1, length=1, debiet_3di=1,
-                 debiet_modified=None),
-            Line(oid=4, startnode_id=103, endnode_id=102, category=1, length=1, debiet_3di=1,
-                 debiet_modified=None),
-            Line(oid=5, startnode_id=104, endnode_id=103, category=1, length=1, debiet_3di=1,
-                 debiet_modified=None),
+            Line(oid=1, startnode_id=101, endnode_id=100, category=1, length=1, debiet_3di=1, debiet_modified=None),
+            Line(oid=2, startnode_id=102, endnode_id=101, category=1, length=1, debiet_3di=1, debiet_modified=None),
+            Line(oid=3, startnode_id=105, endnode_id=101, category=1, length=1, debiet_3di=1, debiet_modified=None),
+            Line(oid=4, startnode_id=103, endnode_id=102, category=1, length=1, debiet_3di=1, debiet_modified=None),
+            Line(oid=5, startnode_id=104, endnode_id=103, category=1, length=1, debiet_3di=1, debiet_modified=None),
         ]
 
     def test_startnrs_one_network(self):
-        """ test init network en get start nrs  with one simple network
+        """test init network en get start nrs  with one simple network
         network:
               o
               |
@@ -99,10 +92,7 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
               v
         o <-1- o <-2- o <-4- o <-5- o
         """
-        network = Network("", graph=Graph(
-            lines=self.lines,
-            nodes=self.nodes
-        ))
+        network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
         # reverse have no effect (because also debiet is switched)
         self.lines[4].reverse()
@@ -113,7 +103,7 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         self.assertEqual(104, self.lines[4].inflow_node().id)
 
     def test_startnrs_two_networks(self):
-        """ test get start nrs with one simple network with 2 end points
+        """test get start nrs with one simple network with 2 end points
         network:
               o
               |
@@ -127,10 +117,7 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         nodes = deepcopy(self.nodes)
         lines[4].debiet_3di = -lines[4].debiet_3di
 
-        network = Network("", graph=Graph(
-            lines=lines,
-            nodes=nodes
-        ))
+        network = Network("", graph=Graph(lines=lines, nodes=nodes))
         self.assertListEqual([100, 104], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([103, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
@@ -143,10 +130,7 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
 
         lines[4].startnode_id, lines[4].endnode_id = lines[4].endnode_id, lines[4].startnode_id
 
-        network = Network("", graph=Graph(
-            lines=lines,
-            nodes=nodes
-        ))
+        network = Network("", graph=Graph(lines=lines, nodes=nodes))
 
         self.assertListEqual([100, 104], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([103, 105], sorted([n.id for n in network.graph.get_endnodes()]))
@@ -154,9 +138,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         self.assertEqual(104, lines[4].outflow_node().id)
         self.assertEqual(103, lines[4].inflow_node().id)
 
-
     def test_startnrs_one_shared_startpoint(self):
-        """ test get start nrs with one simple network with 2 end points
+        """test get start nrs with one simple network with 2 end points
         network:
               o
               |
@@ -165,15 +148,12 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         """
         self.lines[0].debiet_3di = -self.lines[0].debiet_3di
 
-        network = Network("", graph=Graph(
-            lines=self.lines,
-            nodes=self.nodes
-        ))
+        network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([101], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([100, 104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
     def test_startnrs_splitted_stream(self):
-        """ test get start nrs with one simple network with 2 end points
+        """test get start nrs with one simple network with 2 end points
         network:
               o
               ^
@@ -182,16 +162,13 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         """
         self.lines[2].debiet_3di = -self.lines[0].debiet_3di
 
-        network = Network("", graph=Graph(
-            lines=self.lines,
-            nodes=self.nodes
-        ))
+        network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([100, 105], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([104], sorted([n.id for n in network.graph.get_endnodes()]))
 
     def test_startnrs_shuffled_input(self):
-        """ test with network of test 'test_startnrs_one_shared_startpoint', with different
-        input order (to make sure order of input don't influence results) """
+        """test with network of test 'test_startnrs_one_shared_startpoint', with different
+        input order (to make sure order of input don't influence results)"""
         self.lines[0].debiet_3di = -self.lines[0].debiet_3di
 
         oid = self.nodes[1].id
@@ -207,9 +184,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             self.assertListEqual([101], sorted([n.id for n in network.graph.get_startnodes()]))
             self.assertListEqual([100, 104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
-
     def test_build_tree_small_bidirectional(self):
-        """ test init network en get start nrs  with one simple network
+        """test init network en get start nrs  with one simple network
         network:
               o
               |
@@ -218,16 +194,12 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         """
         self.lines[2].debiet_3di = None
 
-        network = Network("", graph=Graph(
-            lines=self.lines,
-            nodes=self.nodes
-        ))
+        network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
 
 class TestTheoreticalComplexerNetwork(unittest.TestCase):
-
     def setUp(self):
 
         self.nodes = [
@@ -242,24 +214,15 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
         ]
 
         self.lines = [
-            Line(oid=9, startnode_id=101, endnode_id=100, category=1, length=1, debiet_3di=2.6,
-                 debiet_modified=None),
-            Line(oid=1, startnode_id=102, endnode_id=101, category=1, length=1, debiet_3di=1.0,
-                 debiet_modified=None),
-            Line(oid=2, startnode_id=103, endnode_id=102, category=1, length=1, debiet_3di=0.8,
-                 debiet_modified=None),
-            Line(oid=3, startnode_id=104, endnode_id=103, category=1, length=1, debiet_3di=1.2,
-                 debiet_modified=None),
-            Line(oid=4, startnode_id=105, endnode_id=104, category=1, length=1, debiet_3di=1.0,
-                 debiet_modified=None),
-            Line(oid=5, startnode_id=102, endnode_id=107, category=1, length=1, debiet_3di=0.4,
-                 debiet_modified=None),
-            Line(oid=6, startnode_id=107, endnode_id=106, category=1, length=1, debiet_3di=1.2,
-                 debiet_modified=None),
-            Line(oid=7, startnode_id=106, endnode_id=107, category=1, length=1, debiet_3di=1.4,
-                 debiet_modified=None),
-            Line(oid=8, startnode_id=103, endnode_id=107, category=1, length=1, debiet_3di=0.6,
-                 debiet_modified=None),
+            Line(oid=9, startnode_id=101, endnode_id=100, category=1, length=1, debiet_3di=2.6, debiet_modified=None),
+            Line(oid=1, startnode_id=102, endnode_id=101, category=1, length=1, debiet_3di=1.0, debiet_modified=None),
+            Line(oid=2, startnode_id=103, endnode_id=102, category=1, length=1, debiet_3di=0.8, debiet_modified=None),
+            Line(oid=3, startnode_id=104, endnode_id=103, category=1, length=1, debiet_3di=1.2, debiet_modified=None),
+            Line(oid=4, startnode_id=105, endnode_id=104, category=1, length=1, debiet_3di=1.0, debiet_modified=None),
+            Line(oid=5, startnode_id=102, endnode_id=107, category=1, length=1, debiet_3di=0.4, debiet_modified=None),
+            Line(oid=6, startnode_id=107, endnode_id=106, category=1, length=1, debiet_3di=1.2, debiet_modified=None),
+            Line(oid=7, startnode_id=106, endnode_id=107, category=1, length=1, debiet_3di=1.4, debiet_modified=None),
+            Line(oid=8, startnode_id=103, endnode_id=107, category=1, length=1, debiet_3di=0.6, debiet_modified=None),
         ]
 
     def test_rerouting_of_flow(self):
@@ -276,10 +239,7 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
 
         self.lines[2].debiet_3di = None
 
-        network = Network("", graph=Graph(
-            lines=self.lines,
-            nodes=self.nodes
-        ))
+        network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([105], sorted([n.id for n in network.graph.get_endnodes()]))
 
@@ -313,4 +273,3 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
     #     network = NewNetwork(line_layer, line_layer, director, distance_properter, id_field='id')
     #
     #     # line_layer_updates = network.fill_bidirectional_gaps(bidirectional_islands)
-

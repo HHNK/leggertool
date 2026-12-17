@@ -6,12 +6,11 @@ from legger import settings
 from .tree import BaseTreeItem, BaseTreeModel, CHECKBOX_FIELD
 
 HORIZONTAL_HEADERS = (
-    {'field': 'target_level', 'header': 'streefpeil', 'column_width': 300},
-    {'field': 'selected', 'show': False, 'field_type': CHECKBOX_FIELD, 'column_width': 50,
-     'single_selection': True},
-    {'field': 'hover', 'show': False, 'field_type': CHECKBOX_FIELD, 'column_width': 50},
-    {'field': 'weight', 'header': 'prioriteit', 'column_width': 50},
-    {'field': 'distance', 'header': 'afstand', 'column_width': 50, 'show': False},
+    {"field": "target_level", "header": "streefpeil", "column_width": 300},
+    {"field": "selected", "show": False, "field_type": CHECKBOX_FIELD, "column_width": 50, "single_selection": True},
+    {"field": "hover", "show": False, "field_type": CHECKBOX_FIELD, "column_width": 50},
+    {"field": "weight", "header": "prioriteit", "column_width": 50},
+    {"field": "distance", "header": "afstand", "column_width": 50, "show": False},
 )
 
 
@@ -29,23 +28,23 @@ class area_class(object):
         self.data_dict = data_dict
 
     def __repr__(self):
-        return "area - %.2f" % (self.get('target_level'))
+        return "area - %.2f" % (self.get("target_level"))
 
     def data(self, column_nr, qvalue=False):
         # required
         if column_nr <= len(HORIZONTAL_HEADERS):
             if qvalue:
-                if HORIZONTAL_HEADERS[column_nr].get('field_type') == CHECKBOX_FIELD:
-                    if self.get(HORIZONTAL_HEADERS[column_nr]['field']):
+                if HORIZONTAL_HEADERS[column_nr].get("field_type") == CHECKBOX_FIELD:
+                    if self.get(HORIZONTAL_HEADERS[column_nr]["field"]):
                         return Qt.Checked
                     else:
                         return Qt.Unchecked
-            return self.get(HORIZONTAL_HEADERS[column_nr]['field'])
+            return self.get(HORIZONTAL_HEADERS[column_nr]["field"])
         else:
             return None
 
     def setData(self, column, value, role):
-        if HORIZONTAL_HEADERS[column].get('field_type') == CHECKBOX_FIELD:
+        if HORIZONTAL_HEADERS[column].get("field_type") == CHECKBOX_FIELD:
             if type(value) == bool:
                 value = value
             elif value == Qt.Checked:
@@ -53,13 +52,13 @@ class area_class(object):
             elif value == Qt.Unchecked:
                 value = False
 
-        if value == self.get(HORIZONTAL_HEADERS[column]['field']):
+        if value == self.get(HORIZONTAL_HEADERS[column]["field"]):
             return False
         else:
-            return self.set(HORIZONTAL_HEADERS[column]['field'], value)
+            return self.set(HORIZONTAL_HEADERS[column]["field"], value)
 
     def get(self, key, default_value=None):
-        if key == 'icon':
+        if key == "icon":
             return QIcon()
         else:
             return self.data_dict.get(key, default_value)
@@ -76,9 +75,7 @@ class AreaTreeItem(BaseTreeItem):
     """
 
     def __init__(self, data_item, parent, headers=HORIZONTAL_HEADERS):
-        super(AreaTreeItem, self).__init__(
-            data_item, parent, headers
-        )
+        super(AreaTreeItem, self).__init__(data_item, parent, headers)
 
     @property
     def area(self):
@@ -94,11 +91,9 @@ class AreaTreeModel(BaseTreeModel):
 
     """
 
-    def __init__(self, parent=None, root_item=None,
-                 item_class=AreaTreeItem, headers=HORIZONTAL_HEADERS):
+    def __init__(self, parent=None, root_item=None, item_class=AreaTreeItem, headers=HORIZONTAL_HEADERS):
 
-        super(AreaTreeModel, self).__init__(
-            parent, root_item, item_class, headers)
+        super(AreaTreeModel, self).__init__(parent, root_item, item_class, headers)
 
         # shortcuts to items (only one active at a time
         self.ep = None
@@ -119,19 +114,19 @@ class AreaTreeModel(BaseTreeModel):
 
         item = index.internalPointer()
         if role == QtCore.Qt.DisplayRole:
-            if self.headers[index.column()].get('field_type') != CHECKBOX_FIELD:
+            if self.headers[index.column()].get("field_type") != CHECKBOX_FIELD:
                 return item.data(index.column())
         elif role == Qt.TextAlignmentRole:
             return Qt.AlignVCenter
         elif role == Qt.CheckStateRole:
-            if self.headers[index.column()].get('field_type') == CHECKBOX_FIELD:
+            if self.headers[index.column()].get("field_type") == CHECKBOX_FIELD:
                 return item.data(index.column(), qvalue=True)
             else:
                 return None
         elif role == Qt.BackgroundRole:
-            if item.area.get('selected'):
+            if item.area.get("selected"):
                 return QBrush(QColor(*settings.SELECT_COLOR))
-            elif item.area.get('hover'):
+            elif item.area.get("hover"):
                 return QBrush(QColor(*settings.HOVER_COLOR))
             else:
                 return QBrush(Qt.transparent)
@@ -153,7 +148,7 @@ class AreaTreeModel(BaseTreeModel):
 
         col = self.column(index.column())
 
-        if col['field'] == 'hover':
+        if col["field"] == "hover":
             value = self.data(index, Qt.CheckStateRole)
             if value:
                 self.hover = index.internalPointer()
@@ -161,7 +156,7 @@ class AreaTreeModel(BaseTreeModel):
             for colnr in range(0, len(HORIZONTAL_HEADERS)):
                 self.tree_widget.update(self.index(index.row(), colnr, index.parent()))
 
-        elif col['field'] == 'selected':
+        elif col["field"] == "selected":
             value = self.data(index, Qt.CheckStateRole)
             if value:
                 self.selected = index.internalPointer()

@@ -5,7 +5,7 @@ except Exception:
 
 
 def messagebar_message(title, msg, level=None, duration=0, prevent_duplicates=True):
-    """ Show message in the message bar (just above the map)
+    """Show message in the message bar (just above the map)
     args:
         title: (str) title of messages, showed bold in the start of the message
         msg: (str) message
@@ -18,10 +18,12 @@ def messagebar_message(title, msg, level=None, duration=0, prevent_duplicates=Tr
         level = 0
 
     if iface is not None:
-        if (prevent_duplicates and
-                iface.messageBar().currentItem() is not None and
-                hasattr(iface.messageBar().currentItem(), 'title') and
-                iface.messageBar().currentItem().title() == title):
+        if (
+            prevent_duplicates
+            and iface.messageBar().currentItem() is not None
+            and hasattr(iface.messageBar().currentItem(), "title")
+            and iface.messageBar().currentItem().title() == title
+        ):
             return
 
         iface.messageBar().pushMessage(title, msg, level, duration)

@@ -6,11 +6,10 @@ from legger.utils.map_layers import LayerManager
 
 
 class LeggerMapManager(object):
-
     def __init__(self, iface, path_legger_db):
         """
-            path_legger_db (str): path to legger sqlite
-         """
+        path_legger_db (str): path to legger sqlite
+        """
 
         self.path_legger_db = path_legger_db
         self.iface = iface
@@ -19,10 +18,7 @@ class LeggerMapManager(object):
         self.map_manager.add_layers_to_map()
 
         self.network_layer_group, new = self.map_manager.get_or_create_networktool_root(clear=True)
-        self.style_path = os.path.join(
-            os.path.dirname(__file__),
-            os.pardir,
-            'layer_styles', 'legger')
+        self.style_path = os.path.join(os.path.dirname(__file__), os.pardir, "layer_styles", "legger")
 
         self._virtual_tree_layer = None
         self._endpoint_layer = None
@@ -31,8 +27,8 @@ class LeggerMapManager(object):
         self._hover_startpoint_layer = None
         self._selected_layer = None
 
-    def get_line_layer(self, add_to_map=False, geometry_col='GEOMETRY'):
-        """ get QGis instance of hydrovak with kenmerken as layer
+    def get_line_layer(self, add_to_map=False, geometry_col="GEOMETRY"):
+        """get QGis instance of hydrovak with kenmerken as layer
 
         add_to_map (bool): add layer to map, including default styling
         geometry_col (str): column used as geometry
@@ -40,23 +36,16 @@ class LeggerMapManager(object):
         return (QgsVectorLayer): vector layer of hydrovak with kenmerken table
         """
 
-        def get_layer(spatialite_path, table_name, geom_column=''):
+        def get_layer(spatialite_path, table_name, geom_column=""):
             uri2 = QgsDataSourceUri()
             uri2.setDatabase(spatialite_path)
             uri2.setDataSource(
-                '',
-                '(SELECT * FROM "{}")'.format(table_name) if add_to_map else table_name,
-                geom_column)
+                "", '(SELECT * FROM "{}")'.format(table_name) if add_to_map else table_name, geom_column
+            )
 
-            return QgsVectorLayer(
-                uri2.uri(),
-                table_name,
-                'spatialite')
+            return QgsVectorLayer(uri2.uri(), table_name, "spatialite")
 
-        layer = get_layer(
-            self.path_legger_db,
-            'hydroobjects_kenmerken',
-            geometry_col)
+        layer = get_layer(self.path_legger_db, "hydroobjects_kenmerken", geometry_col)
 
         # todo: remove this filter when bidirectional islands are supported
         # if not add_to_map:
@@ -64,9 +53,7 @@ class LeggerMapManager(object):
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
-                self.network_layer_group,
-                layer,
-                os.path.join(self.style_path, 'hydroobjects_kenmerken.qml')
+                self.network_layer_group, layer, os.path.join(self.style_path, "hydroobjects_kenmerken.qml")
             )
 
         return layer
@@ -84,19 +71,21 @@ class LeggerMapManager(object):
             # create_layer
             crs = self.get_line_layer().crs().authid()
             self._virtual_tree_layer = QgsVectorLayer(
-                "linestring?crs={0}".format(crs),
-                "Verbonden hydrovakken",
-                "memory")
+                "linestring?crs={0}".format(crs), "Verbonden hydrovakken", "memory"
+            )
 
-            self._virtual_tree_layer.dataProvider().addAttributes([
-                QgsField("weight", QMetaType.Type.Double),
-                QgsField("line_id", QMetaType.Type.LongLong),
-                QgsField("hydro_id", QMetaType.Type.LongLong),
-                QgsField("min_depth", QMetaType.Type.Double),
-                QgsField("var_min_depth", QMetaType.Type.Double),
-                QgsField("var_max_depth", QMetaType.Type.Double),
-                QgsField("target_level", QMetaType.Type.Double),
-                QgsField("category", QMetaType.Type.Int)])
+            self._virtual_tree_layer.dataProvider().addAttributes(
+                [
+                    QgsField("weight", QMetaType.Type.Double),
+                    QgsField("line_id", QMetaType.Type.LongLong),
+                    QgsField("hydro_id", QMetaType.Type.LongLong),
+                    QgsField("min_depth", QMetaType.Type.Double),
+                    QgsField("var_min_depth", QMetaType.Type.Double),
+                    QgsField("var_max_depth", QMetaType.Type.Double),
+                    QgsField("target_level", QMetaType.Type.Double),
+                    QgsField("category", QMetaType.Type.Int),
+                ]
+            )
 
             self._virtual_tree_layer.updateFields()
 
@@ -104,7 +93,7 @@ class LeggerMapManager(object):
             self.map_manager.add_layer_to_group(
                 self.network_layer_group,
                 self._virtual_tree_layer,
-                os.path.join(self.style_path, 'verbonden_hydrovakken.qml')
+                os.path.join(self.style_path, "verbonden_hydrovakken.qml"),
             )
         return self._virtual_tree_layer
 
@@ -120,24 +109,22 @@ class LeggerMapManager(object):
         if not self._endpoint_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
-            self._endpoint_layer = QgsVectorLayer(
-                "point?crs={0}".format(crs),
-                "Eindpunten",
-                "memory")
+            self._endpoint_layer = QgsVectorLayer("point?crs={0}".format(crs), "Eindpunten", "memory")
 
-            self._endpoint_layer.dataProvider().addAttributes([
-                QgsField("id", QMetaType.Type.LongLong),
-                QgsField("hydro_id", QMetaType.Type.QString),
-                QgsField("typ", QMetaType.Type.QString),
-                QgsField("vertex_id", QMetaType.Type.LongLong)])
+            self._endpoint_layer.dataProvider().addAttributes(
+                [
+                    QgsField("id", QMetaType.Type.LongLong),
+                    QgsField("hydro_id", QMetaType.Type.QString),
+                    QgsField("typ", QMetaType.Type.QString),
+                    QgsField("vertex_id", QMetaType.Type.LongLong),
+                ]
+            )
 
             self._endpoint_layer.updateFields()
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
-                self.network_layer_group,
-                self._endpoint_layer,
-                os.path.join(self.style_path, 'end_points.qml')
+                self.network_layer_group, self._endpoint_layer, os.path.join(self.style_path, "end_points.qml")
             )
 
         return self._endpoint_layer
@@ -154,21 +141,15 @@ class LeggerMapManager(object):
         if not self._track_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
-            self._track_layer = QgsVectorLayer(
-                "linestring?crs={0}".format(crs),
-                "Geselecteerde traject",
-                "memory")
+            self._track_layer = QgsVectorLayer("linestring?crs={0}".format(crs), "Geselecteerde traject", "memory")
 
-            self._track_layer.dataProvider().addAttributes([
-                QgsField("line_id", QMetaType.Type.LongLong)])
+            self._track_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._track_layer.updateFields()
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
-                self.network_layer_group,
-                self._track_layer,
-                os.path.join(self.style_path, 'selected_traject.qml')
+                self.network_layer_group, self._track_layer, os.path.join(self.style_path, "selected_traject.qml")
             )
 
         return self._track_layer
@@ -185,21 +166,15 @@ class LeggerMapManager(object):
         if not self._hover_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
-            self._hover_layer = QgsVectorLayer(
-                "linestring?crs={0}".format(crs),
-                "Muisaanwijzer",
-                "memory")
+            self._hover_layer = QgsVectorLayer("linestring?crs={0}".format(crs), "Muisaanwijzer", "memory")
 
-            self._hover_layer.dataProvider().addAttributes([
-                QgsField("line_id", QMetaType.Type.LongLong)])
+            self._hover_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._hover_layer.updateFields()
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
-                self.network_layer_group,
-                self._hover_layer,
-                os.path.join(self.style_path, 'hover_hydro.qml')
+                self.network_layer_group, self._hover_layer, os.path.join(self.style_path, "hover_hydro.qml")
             )
 
         return self._hover_layer
@@ -217,20 +192,16 @@ class LeggerMapManager(object):
             # create_layer
             crs = self.get_line_layer().crs().authid()
             self._selected_layer = QgsVectorLayer(
-                "linestring?crs={0}".format(crs),
-                "Geselecteerd hydroobject",
-                "memory")
+                "linestring?crs={0}".format(crs), "Geselecteerd hydroobject", "memory"
+            )
 
-            self._selected_layer.dataProvider().addAttributes([
-                QgsField("line_id", QMetaType.Type.LongLong)])
+            self._selected_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._selected_layer.updateFields()
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
-                self.network_layer_group,
-                self._selected_layer,
-                os.path.join(self.style_path, 'selected_hydro.qml')
+                self.network_layer_group, self._selected_layer, os.path.join(self.style_path, "selected_hydro.qml")
             )
 
         return self._selected_layer
@@ -247,13 +218,9 @@ class LeggerMapManager(object):
         if not self._hover_startpoint_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
-            self._hover_startpoint_layer = QgsVectorLayer(
-                "point?crs={0}".format(crs),
-                "Startpunt",
-                "memory")
+            self._hover_startpoint_layer = QgsVectorLayer("point?crs={0}".format(crs), "Startpunt", "memory")
 
-            self._hover_startpoint_layer.dataProvider().addAttributes([
-                QgsField("line_id", QMetaType.Type.LongLong)])
+            self._hover_startpoint_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
 
             self._hover_startpoint_layer.updateFields()
 
@@ -261,7 +228,7 @@ class LeggerMapManager(object):
             self.map_manager.add_layer_to_group(
                 self.network_layer_group,
                 self._hover_startpoint_layer,
-                os.path.join(self.style_path, 'hover_startpoint.qml')
+                os.path.join(self.style_path, "hover_startpoint.qml"),
             )
 
         return self._hover_startpoint_layer

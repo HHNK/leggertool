@@ -15,9 +15,7 @@ CONNECT_TOLERANCE = 0.05
 LEVEL_FIELDS = ("streefpeil", "zomerpeil")
 WARNING_ASSUMED = "{0} aangenomen op basis van aanliggende hydrovakken"
 
-TITLE_NO_TARGET_LEVEL = (
-    "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
-)
+TITLE_NO_TARGET_LEVEL = "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
 
 ERROR = "fout"
 WARNING = "waarschuwing"
@@ -176,9 +174,7 @@ def fill_missing_levels(con):
 
     for hydro_id, fields in assumed.items():
         message = WARNING_ASSUMED.format(" en ".join(fields))
-        current = con.execute(
-            "SELECT waarschuwing FROM hydroobject WHERE id = ?", (hydro_id,)
-        ).fetchone()[0]
+        current = con.execute("SELECT waarschuwing FROM hydroobject WHERE id = ?", (hydro_id,)).fetchone()[0]
         if current and message not in current:
             message = current + "; " + message
         con.execute(
@@ -254,15 +250,13 @@ def validate_database(con, fill=True):
         (
             WARNING,
             "Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing')",
-            "SELECT code FROM hydroobject WHERE waarschuwing LIKE '%aangenomen%' "
-            "ORDER BY code",
+            "SELECT code FROM hydroobject WHERE waarschuwing LIKE '%aangenomen%' ORDER BY code",
             "Controleer of het aangenomen peil klopt en vul het aan in de invoer.",
         ),
         (
             WARNING,
             "Hydrovakken zonder zomerpeil",
-            "SELECT code FROM hydroobject WHERE zomerpeil IS NULL "
-            "AND streefpeil IS NOT NULL ORDER BY code",
+            "SELECT code FROM hydroobject WHERE zomerpeil IS NULL AND streefpeil IS NOT NULL ORDER BY code",
             "Voor de inlaat wordt gerekend met hetzelfde peil als voor de afvoer.",
         ),
         (
@@ -281,8 +275,7 @@ def validate_database(con, fill=True):
         (
             INFO,
             "Hydrovakken zonder waterbreedte",
-            "SELECT h.code {0} AND k.id IS NOT NULL AND k.breedte IS NULL "
-            "ORDER BY h.code".format(not_pseudo),
+            "SELECT h.code {0} AND k.id IS NOT NULL AND k.breedte IS NULL ORDER BY h.code".format(not_pseudo),
             "De overbreedte kan voor deze hydrovakken niet worden bepaald.",
         ),
         (
@@ -291,8 +284,7 @@ def validate_database(con, fill=True):
             "SELECT h.code {0} AND NOT EXISTS "
             "(SELECT 1 FROM varianten v WHERE v.hydro_id = h.id) "
             "ORDER BY h.code".format(not_pseudo),
-            "Bereken de profielvarianten (stap 3 en 4) of voeg een aangepast "
-            "profiel toe.",
+            "Bereken de profielvarianten (stap 3 en 4) of voeg een aangepast profiel toe.",
         ),
     ]
 
@@ -349,9 +341,7 @@ def summarize(findings):
         return "geen bijzonderheden gevonden"
     return (
         "; ".join(
-            "{0}: {1}".format(finding["title"], finding["count"])
-            for finding in findings
-            if finding["level"] != INFO
+            "{0}: {1}".format(finding["title"], finding["count"]) for finding in findings if finding["level"] != INFO
         )
         or "alleen aandachtspunten ter informatie"
     )

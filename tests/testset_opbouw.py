@@ -181,8 +181,9 @@ def damo_export(path):
         values = [None if value == NULL else value for value in feature.attributes()]
         rows.append(values + [feature.geometry().asWkt(3)])
     code = layer.fields().indexFromName("CODE")
-    return [{"geometrie": QgsWkbTypes.displayString(layer.wkbType()),
-             "crs": layer.crs().authid(), "velden": velden}] + sorted(rows, key=lambda row: row[code])
+    return [
+        {"geometrie": QgsWkbTypes.displayString(layer.wkbType()), "crs": layer.crs().authid(), "velden": velden}
+    ] + sorted(rows, key=lambda row: row[code])
 
 
 def afronden(value):
@@ -258,12 +259,10 @@ def tabel_als_regels(con, table, order_by, vandaag):
         return None
     is_view = con.execute("SELECT type FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0] == "view"
     if is_view:
-        geometry = "GeometryType(\"{0}\") || ' ' || round(ST_Length(\"{0}\"), 3) AS \"{0}\""
+        geometry = 'GeometryType("{0}") || \' \' || round(ST_Length("{0}"), 3) AS "{0}"'
     else:
         geometry = 'AsText(SnapToGrid("{0}", 0.001)) AS "{0}"'
-    select = ", ".join(
-        geometry.format(name) if name.lower() == "geometry" else f'"{name}"' for name in names
-    )
+    select = ", ".join(geometry.format(name) if name.lower() == "geometry" else f'"{name}"' for name in names)
     rows = con.execute(f'SELECT {select} FROM "{table}" ORDER BY "{order_by}"').fetchall()
     return json.dumps(names), [json.dumps(normaliseer(row, vandaag), ensure_ascii=False) for row in rows]
 

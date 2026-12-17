@@ -35,9 +35,7 @@ def load_spatialite_base(con, connection_record):
         try:
             cur.execute("select load_extension('{}', '{}')".format(lib, entry_point))
         except sqlite3.OperationalError:
-            log.info(
-                "Loading extension %s from %s failed, trying the next", entry_point, lib
-            )
+            log.info("Loading extension %s from %s failed, trying the next", entry_point, lib)
             continue
         else:
             log.info("Successfully loaded extension %s from %s.", entry_point, lib)
@@ -51,16 +49,16 @@ def load_spatialite_base(con, connection_record):
 
 def load_spatialite(path: str):
     con = sqlite3.connect(path)
-    load_spatialite_base(con, '')
+    load_spatialite_base(con, "")
     return con
 
 
 class LeggerDatabase(object):
     """Wrapper around sqlalchemy interface with functions to create, update
-        databases and get connections.
-        This class is equal to ThreeDiDatabase, except fix_views
-        Two functions create_db and get_metadata added because of link to Base
-        (code is beside link to different 'Base;  equal to ThreediDatabase)
+    databases and get connections.
+    This class is equal to ThreeDiDatabase, except fix_views
+    Two functions create_db and get_metadata added because of link to Base
+    (code is beside link to different 'Base;  equal to ThreediDatabase)
     """
 
     def __init__(self, path, echo=False):
@@ -80,9 +78,8 @@ class LeggerDatabase(object):
         if overwrite and os.path.isfile(self.path):
             os.remove(self.path)
 
-        drv = ogr.GetDriverByName('SQLite')
-        db = drv.CreateDataSource(self.path,
-                                  ["SPATIALITE=YES"])
+        drv = ogr.GetDriverByName("SQLite")
+        db = drv.CreateDataSource(self.path, ["SPATIALITE=YES"])
         Base.metadata.create_all(self.engine)
 
     def get_metadata(self, including_existing_tables=False, engine=None):
@@ -102,7 +99,7 @@ class LeggerDatabase(object):
 
     def fix_views(self):
         """function overwrite, function is not relevant"""
-        raise NotImplementedError('fix views not relevant in this context')
+        raise NotImplementedError("fix views not relevant in this context")
 
     def create_and_check_fields(self):
 
@@ -125,9 +122,7 @@ class LeggerDatabase(object):
             else:
                 poolclass = NullPool
 
-            engine = create_engine(
-                "sqlite:///{0}".format(self.path), echo=self.echo, poolclass=poolclass
-            )
+            engine = create_engine("sqlite:///{0}".format(self.path), echo=self.echo, poolclass=poolclass)
             listen(engine, "connect", load_spatialite_base)
             if get_seperate_engine:
                 return engine

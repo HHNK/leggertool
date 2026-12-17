@@ -59,5 +59,5 @@ def link_duikers_to_hydrovakken(path_legger_db):
     conn.commit()
 
 
-if __name__ == '__main__':
-    link_duikers_to_hydrovakken('//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite')
+if __name__ == "__main__":
+    link_duikers_to_hydrovakken("//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite")

@@ -7,9 +7,9 @@ from legger.tests.volledig import DATA_LOKAAL, volledig_bestand
 
 class TestReadTdiResults(unittest.TestCase):
     def setUp(self):
-        self.legger_db = str(DATA_LOKAAL / 'test_spatialite_with_matchprof.sqlite')
+        self.legger_db = str(DATA_LOKAAL / "test_spatialite_with_matchprof.sqlite")
 
-    @volledig_bestand('test_spatialite_with_matchprof.sqlite')
+    @volledig_bestand("test_spatialite_with_matchprof.sqlite")
     def test_with_query(self):
         db = LeggerDatabase(self.legger_db)
         session = db.get_session()

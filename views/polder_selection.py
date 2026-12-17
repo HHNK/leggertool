@@ -25,20 +25,20 @@ log = logging.getLogger(__name__)
 try:
     _encoding = QtWidgets.QApplication.UnicodeUTF8
 
-
     def _translate(context, text, disambig):
         return QtWidgets.QApplication.translate(context, text, disambig, _encoding)
 except AttributeError:
+
     def _translate(context, text, disambig):
         return QtWidgets.QApplication.translate(context, text, disambig)
 
 
 class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
     """Dialog for selecting model (spatialite and result files netCDFs)"""
+
     closingDialog = pyqtSignal()
 
-    def __init__(
-            self, parent, iface, parent_class, root_tool):
+    def __init__(self, parent, iface, parent_class, root_tool):
         """Constructor
 
         :parent: Qt parent Widget
@@ -53,11 +53,14 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         self.iface = iface
         self.setup_ui()
 
-        self.root_tool = root_tool  # "root tool meegeven aan nieuw scherm. Verwijzing naar een class, i.p.v. een nieuwe variabele"
+        self.root_tool = (
+            root_tool  # "root tool meegeven aan nieuw scherm. Verwijzing naar een class, i.p.v. een nieuwe variabele"
+        )
 
         self.var_text_DAMO.setText("...")
         self.var_text_leggerdatabase.setText(
-            self.root_tool.polder_datasource)  # De tekst verwijst naar de tekst in de root_tool totdat deze geupdated wordt.
+            self.root_tool.polder_datasource
+        )  # De tekst verwijst naar de tekst in de root_tool totdat deze geupdated wordt.
 
     def closeEvent(self, event):
         """
@@ -83,7 +86,8 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
             "Is er al een 'leggerdatabase' aangemaakt, sla deze stap dan over en zorg "
             "dat dit bestand (met als extentie .sqlite) in de tweede stap geselecteerd "
             "wordt. Let wel op: opnieuw uitgevoerde stappen en leggerkeuzes zullen "
-            "bestaande data overschrijven.")
+            "bestaande data overschrijven."
+        )
         self.box_explanation.addWidget(self.msg_upper_row)
 
     def select_DAMO(self):
@@ -91,22 +95,19 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         Select a dump or export of the DAMO database (.gdb)
         :return:
         """
-        settings = QSettings('leggertool', 'filepaths')
+        settings = QSettings("leggertool", "filepaths")
         try:
-            init_path = settings.value('last_used_DAMO_path', type=str)
+            init_path = settings.value("last_used_DAMO_path", type=str)
         except:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
         DAMO_datasource = QFileDialog.getExistingDirectory(
-            self,
-            'Selecteer DAMO FileGeoDatabase (.gdb) van polder',
-            init_path
+            self, "Selecteer DAMO FileGeoDatabase (.gdb) van polder", init_path
         )
 
         if DAMO_datasource:
             self.var_text_DAMO.setText(DAMO_datasource)
-            settings.setValue('last_used_DAMO_path',
-                              os.path.dirname(DAMO_datasource))
+            settings.setValue("last_used_DAMO_path", os.path.dirname(DAMO_datasource))
         return
 
     def select_spatialite(self):
@@ -114,26 +115,20 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         Open file dialog on click on button 'load
         :return: Boolean, if file is selected
         """
-        settings = QSettings('leggertool', 'filepaths')
+        settings = QSettings("leggertool", "filepaths")
         try:
-            init_path = settings.value('last_used_legger_spatialite_path', type=str)
+            init_path = settings.value("last_used_legger_spatialite_path", type=str)
         except:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
-        database = QFileDialog.getOpenFileName(
-            self,
-            'Selecteer leggerdatabase',
-            init_path,
-            'Spatialite (*.sqlite)'
-        )
+        database = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
 
         if database:
             database = database[0]
             self.root_tool.polder_datasource = database
             self.var_text_leggerdatabase.setText(database)
 
-            settings.setValue('last_used_legger_spatialite_path',
-                              os.path.dirname(database))
+            settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
 
             db = LeggerDatabase(self.root_tool.polder_datasource)
             log.warning("starting: create and check fields")
@@ -150,17 +145,14 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         # todo:
         #  feedback if input is incorrect.
 
-        settings = QSettings('leggertool', 'filepaths')
+        settings = QSettings("leggertool", "filepaths")
         try:
-            init_path = settings.value('last_used_legger_spatialite_path', type=str)
+            init_path = settings.value("last_used_legger_spatialite_path", type=str)
         except:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
         database = QFileDialog.getSaveFileName(
-            self,
-            'Selecteer bestandslocatie voor nieuwe leggerdatabase',
-            init_path,
-            'Spatialite (*.sqlite)'
+            self, "Selecteer bestandslocatie voor nieuwe leggerdatabase", init_path, "Spatialite (*.sqlite)"
         )
 
         if not database:
@@ -169,20 +161,17 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         database = database[0]
         self.var_text_leggerdatabase.setText(database)
 
-        settings.setValue('last_used_legger_spatialite_path',
-                          os.path.dirname(database))
+        settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
 
         database_path = self.var_text_leggerdatabase.text()
         filepath_DAMO = self.var_text_DAMO.text()
 
         if not os.path.exists(filepath_DAMO):
             messagebar_message(
-                'Aanmaken leggerdatabase mislukt',
-                'Opgegeven DAMO database bestaat niet',
-                level=2,
-                duration=10)
+                "Aanmaken leggerdatabase mislukt", "Opgegeven DAMO database bestaat niet", level=2, duration=10
+            )
 
-            raise Exception('Geselecteerde DAMO database mist')
+            raise Exception("Geselecteerde DAMO database mist")
 
         legger_class = CreateLeggerSpatialite(
             filepath_DAMO,
@@ -201,11 +190,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         create_legger_view_export_damo(con_legger)
         # update_handmatige_varianten_oude_versie(con_legger)
 
-        messagebar_message(
-            'Aanmaken leggerdatabase',
-            'Aanmaken leggerdatabase is gelukt',
-            level=3,
-            duration=10)
+        messagebar_message("Aanmaken leggerdatabase", "Aanmaken leggerdatabase is gelukt", level=3, duration=10)
 
     def setup_ui(self):
         self.setMinimumWidth(700)
@@ -306,7 +291,8 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
     def retranslateUi(self, Dialog):
         Dialog.setWindowTitle(
-            with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None)))
+            with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None))
+        )
         self.explanation_button.setText(_translate("Dialog", "Klik hier voor meer uitleg", None))
         self.load_DAMO_dump_button.setText(_translate("Dialog", "Selecteer FileGeoDatabase (.gdb) van polder", None))
         self.create_leggerdatabase_button.setText(_translate("Dialog", "Aanmaken leggertool sqlite", None))

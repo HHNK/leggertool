@@ -89,9 +89,7 @@ class RowFieldValue(object):
         self._value = value
         if signal:
             if self.row.model:
-                index = self.row.model.index(
-                    self.row.get_row_nr(), self.field.column_nr
-                )
+                index = self.row.model.index(self.row.get_row_nr(), self.field.column_nr)
                 self.row.model.dataChanged.emit(index, index)
 
     @property

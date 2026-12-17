@@ -102,7 +102,8 @@ def create_legger_views(session: sqlite3.Connection):
         SELECT InvalidateLayerStatistics('hydroobjects_kenmerken');
         SELECT UpdateLayerStatistics('hydroobjects_kenmerken');
           
-        """)
+        """
+    )
 
     # session.execute(
     #     """
@@ -191,7 +192,8 @@ def create_legger_views(session: sqlite3.Connection):
          
          --DELETE FROM views_geometry_columns WHERE view_name = 'hydroobjects_selected_legger';
          SELECT RecoverGeometryColumn( 'hydroobjects_selected_legger' , 'geometry' , 28992 , 'LineString' );      
-        """)
+        """
+    )
 
 
 def create_legger_view_export_damo(conn: sqlite3.Connection):
@@ -255,7 +257,8 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
                 WHERE id LIKE 'm_%' AND hydraulische_bodembreedte = bodembreedte
                 ) sub
             WHERE varianten.id = sub.id
-        """)
+        """
+    )
     conn.commit()
 
     conn.row_factory = sqlite3.Row
@@ -265,7 +268,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
         "Select  id, naam, friction_manning, friction_begroeiing, begroeiingsdeel "
         "from begroeiingsvariant ORDER BY begroeiingsdeel"
     )
-    begroeiingsvariants = {bv['id']: bv for bv in cursor.fetchall()}
+    begroeiingsvariants = {bv["id"]: bv for bv in cursor.fetchall()}
 
     cursor.execute(
         "SELECT var.id, h.debiet, h.debiet_inlaat, COALESCE((h.zomerpeil - h.streefpeil), 0) as peil_diff_inlaat, "
@@ -278,27 +281,27 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
 
     for variant in cursor.fetchall():
         # recalc verhang for all hydroobjects in verianten wherre verhang is null and verhang_inlaat is null
-        variant_id = variant['id']
-        debiet = variant['debiet']
-        debiet_inlaat = variant['debiet_inlaat']
-        peil_diff_inlaat = variant['peil_diff_inlaat']
-        hydraulische_talud = variant['hydraulische_talud']
-        hydraulische_bodembreedte = variant['hydraulische_bodembreedte']
-        hydraulische_diepte = variant['hydraulische_diepte']
-        begroeiingsvariant_id = variant['begroeiingsvariant_id']
+        variant_id = variant["id"]
+        debiet = variant["debiet"]
+        debiet_inlaat = variant["debiet_inlaat"]
+        peil_diff_inlaat = variant["peil_diff_inlaat"]
+        hydraulische_talud = variant["hydraulische_talud"]
+        hydraulische_bodembreedte = variant["hydraulische_bodembreedte"]
+        hydraulische_diepte = variant["hydraulische_diepte"]
+        begroeiingsvariant_id = variant["begroeiingsvariant_id"]
 
-        friction_manning = begroeiingsvariants[begroeiingsvariant_id]['friction_manning']
-        friction_begroeiing = begroeiingsvariants[begroeiingsvariant_id]['friction_begroeiing']
-        begroeiingsdeel = begroeiingsvariants[begroeiingsvariant_id]['begroeiingsdeel']
+        friction_manning = begroeiingsvariants[begroeiingsvariant_id]["friction_manning"]
+        friction_begroeiing = begroeiingsvariants[begroeiingsvariant_id]["friction_begroeiing"]
+        begroeiingsdeel = begroeiingsvariants[begroeiingsvariant_id]["begroeiingsdeel"]
 
         verhang = calc_pitlo_griffioen(
             flow=debiet,
             ditch_bottom_width=hydraulische_bodembreedte,
             water_depth=hydraulische_diepte,
             slope=hydraulische_talud,
-            friction_manning= friction_manning,
+            friction_manning=friction_manning,
             friction_begroeiing=friction_begroeiing,
-            begroeiingsdeel=begroeiingsdeel
+            begroeiingsdeel=begroeiingsdeel,
         )
         verhang_inlaat = calc_pitlo_griffioen(
             flow=debiet_inlaat,
@@ -307,7 +310,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
             slope=hydraulische_talud,
             friction_manning=friction_manning,
             friction_begroeiing=friction_begroeiing,
-            begroeiingsdeel=begroeiingsdeel
+            begroeiingsdeel=begroeiingsdeel,
         )
 
         cursor.execute(
@@ -316,11 +319,10 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
             SET verhang = ?, verhang_inlaat = ?
             WHERE id = ?
             """,
-            (verhang, verhang_inlaat, variant_id)
+            (verhang, verhang_inlaat, variant_id),
         )
 
     conn.commit()
-
 
     # session.execute(
     #     """
@@ -341,20 +343,20 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     #       SELECT
     #         bv.naam as advies_naam,
     #         a.*
-    #         FROM 
-    #         (SELECT 
+    #         FROM
+    #         (SELECT
     #         CASE
     #             WHEN categorieoppwaterlichaam == 1 THEN min(advies_ruw, 2)
     #             ELSE advies_ruw
     #         END as advies_id,
     #         *
     #         FROM
-    #         (SELECT  
-    #         CASE 
+    #         (SELECT
+    #         CASE
     #           WHEN fit_sterk > 0.995 then 3
     #           WHEN fit_middel > 0.995 then 2
     #           WHEN fit_normaal > 0.995 then 1
-    #           WHEN fit_normaal is not NULL then 
+    #           WHEN fit_normaal is not NULL then
     #                 CASE
     #                 WHEN minprof_sterk = 1 then 3
     #                 WHEN minprof_middel = 1 then 2
@@ -389,19 +391,19 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     #         m2.aantal = 1 and m2.max_bodembreedte as minprof_middel,
     #         m1.aantal = 1 and m1.max_bodembreedte as minprof_normaal,
     #         m1.aantal as aantal_normaal
-    #         FROM hydroobject h 
+    #         FROM hydroobject h
     #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0.2 and v.begroeiingsvariant_id = 1) as pf1 on pf1.id_hydro = h.id
     #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0.2 and v.begroeiingsvariant_id = 2) as pf2 on pf2.id_hydro = h.id
     #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0 and v.begroeiingsvariant_id = 3) as pf3 on pf3.id_hydro = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k 
+    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
     #             where v.hydro_id = ho.id and k.hydro_id = ho.id and v.waterbreedte <= k.breedte  and v.begroeiingsvariant_id = 1
     #             GROUP BY ho.id
     #             ) as d1 on d1.id = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k 
+    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
     #             where v.hydro_id = ho.id and k.hydro_id = ho.id and v.waterbreedte <= k.breedte  and v.begroeiingsvariant_id = 2
     #             GROUP BY ho.id
     #             ) as d2 on d2.id = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k 
+    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
     #             where v.hydro_id = ho.id and k.hydro_id = ho.id and (v.waterbreedte <= k.breedte or v.bodembreedte = 0.5)  and v.begroeiingsvariant_id = 3
     #             GROUP BY ho.id
     #             ) as d3 on d3.id = h.id
@@ -417,13 +419,13 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     #             where begroeiingsvariant_id = 3
     #             group by hydro_id
     #             ) as m3 on m3.hydro_id = h.id
-    #         LEFT JOIN begroeiingsvariant bv on h.begroeiingsvariant_id = bv.id 
+    #         LEFT JOIN begroeiingsvariant bv on h.begroeiingsvariant_id = bv.id
     #         GROUP BY h.id
     #         ORDER BY h.id))) as a
     #         LEFT OUTER JOIN begroeiingsvariant as bv ON bv.id = a.advies_id;
 
     #         --DELETE FROM views_geometry_columns WHERE view_name = 'begroeiingsadvies';
-    #         SELECT RecoverGeometryColumn( 'begroeiingsadvies' , 'geometry' , 28992 , 'LINESTRING' );       
+    #         SELECT RecoverGeometryColumn( 'begroeiingsadvies' , 'geometry' , 28992 , 'LINESTRING' );
     #      """)
 
     # session.execute(

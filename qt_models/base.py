@@ -1,8 +1,11 @@
 import inspect
 
 from legger.qt_models.base_fields import CHECKBOX_FIELD, COLOR_FIELD, VALUE_FIELD
-from legger.qt_models.base_fields import ColorField as OrigColorField, ValueField as OrigValueField, \
-    CheckboxField as OrigCheckboxField
+from legger.qt_models.base_fields import (
+    ColorField as OrigColorField,
+    ValueField as OrigValueField,
+    CheckboxField as OrigCheckboxField,
+)
 from qgis.PyQt.QtCore import QAbstractTableModel
 from qgis.PyQt.QtCore import QModelIndex
 from qgis.PyQt.QtCore import QSize
@@ -22,7 +25,6 @@ class ValueField(OrigValueField):
 
 
 class ColorField(OrigColorField):
-
     def __init__(self, column_tooltip=None, color_from=None, *args, **kwargs):
         super(ColorField, self).__init__(*args, **kwargs)
         self.column_tooltip = column_tooltip
@@ -31,7 +33,6 @@ class ColorField(OrigColorField):
 
 
 class CheckboxField(OrigCheckboxField):
-
     def __init__(self, column_tooltip=None, color_from=None, **kwargs):
         super(CheckboxField, self).__init__(**kwargs)
         self.column_tooltip = column_tooltip
@@ -68,9 +69,7 @@ class BaseModelRow(object):
             if field_name in list(kwargs.keys()):
                 value = kwargs[field_name]
 
-            setattr(
-                self, field_name, field_class.create_row_field(row=self, value=value)
-            )
+            setattr(self, field_name, field_class.create_row_field(row=self, value=value))
 
         # for function_name, function in self._functions:
         #    setattr(self, function_name, function)
@@ -91,11 +90,7 @@ class BaseModelRow(object):
     def get_fields(self, show_only=False):
 
         if show_only:
-            return [
-                (name, column_field)
-                for name, column_field in self._fields
-                if column_field.show
-            ]
+            return [(name, column_field) for name, column_field in self._fields if column_field.show]
         else:
             return self._fields
 
@@ -129,9 +124,7 @@ class BaseModel(QAbstractTableModel):
         self._fields = sorted(
             [
                 (name, column_field)
-                for name, column_field in inspect.getmembers(
-                self.Fields, lambda a: not (inspect.isroutine(a))
-            )
+                for name, column_field in inspect.getmembers(self.Fields, lambda a: not (inspect.isroutine(a)))
                 if not name.startswith("__") and not name.startswith("_")
             ],
             key=lambda item: item[1]._nr,  # Sort on column_field number
@@ -260,9 +253,7 @@ class BaseModel(QAbstractTableModel):
         :param signal: send signal, False will prevent function from sending signal
         """
         if signal:
-            self.beginInsertRows(
-                QModelIndex(), self.rowCount(), self.rowCount() + len(data_items) - 1
-            )
+            self.beginInsertRows(QModelIndex(), self.rowCount(), self.rowCount() + len(data_items) - 1)
 
         for data_item in data_items:
             item = self._create_item(**data_item)
@@ -311,7 +302,6 @@ class BaseModel(QAbstractTableModel):
 
 
 class ModifiedBaseModel(BaseModel):
-
     def data(self, index, role=Qt.DisplayRole):
         """Qt function to get data from items for the visible columns"""
 
@@ -343,8 +333,7 @@ class ModifiedBaseModel(BaseModel):
         # elif role == Qt.ToolTipRole:
         #     return 'tooltip'
 
-    def headerData(
-            self, col_nr, orientation=Qt.Horizontal, role=Qt.DisplayRole):
+    def headerData(self, col_nr, orientation=Qt.Horizontal, role=Qt.DisplayRole):
         """
         required Qt function for getting column information
         :param col_nr: column number

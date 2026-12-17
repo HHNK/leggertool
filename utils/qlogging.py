@@ -12,6 +12,7 @@ TODO: there probably needs to be some tweaking of log levels. Perhaps the
 verbosity ought to be made configurable.
 
 """
+
 from qgis.core import Qgis
 from qgis.core import QgsApplication
 from qgis.core import QgsMessageLog

@@ -102,9 +102,7 @@ class TestUndoStack(unittest.TestCase):
 
         stack.push([change(1, None, "a")], context={"area_line_nr": 12, "category": 4})
 
-        self.assertEqual(
-            stack.peek_undo()["context"], {"area_line_nr": 12, "category": 4}
-        )
+        self.assertEqual(stack.peek_undo()["context"], {"area_line_nr": 12, "category": 4})
 
     def test_commit_on_empty_stack_is_harmless(self):
         stack = UndoStack()

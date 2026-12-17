@@ -1,20 +1,19 @@
 """
-    Interface for adding profiles manually via a dialog window.
-    This widget allows users to define ditch dimensions, select vegetation type,
-    calculate hydraulic properties, visualize the profile, and save it.
+Interface for adding profiles manually via a dialog window.
+This widget allows users to define ditch dimensions, select vegetation type,
+calculate hydraulic properties, visualize the profile, and save it.
 """
+
 import os.path
 import sqlite3
 from decimal import Decimal
 
 from PyQt5.QtCore import QSettings, pyqtSignal, Qt
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
-    sys.path.append(
-        os.path.join(os.path.dirname(__file__), os.pardir, os.pardir)
-    )
 
+    sys.path.append(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 
 
 from qgis.PyQt import QtCore, QtWidgets
@@ -30,6 +29,7 @@ class LeggerPlotWidget(pg.PlotWidget):
     """
     A custom PlotWidget using pyqtgraph to display the ditch cross-section.
     """
+
     def __init__(self, parent=None, name=""):
         """
         Initialize the plot widget.
@@ -43,13 +43,13 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.showGrid(True, True, 1)
         self.setLabel("bottom", "breedte", "m")
         self.setLabel("left", "hoogte", "m tov waterlijn")
-        self.getAxis('left').enableAutoSIPrefix(False)
-        self.getAxis('bottom').enableAutoSIPrefix(False)
+        self.getAxis("left").enableAutoSIPrefix(False)
+        self.getAxis("bottom").enableAutoSIPrefix(False)
 
         # Initialize dimension attributes
         self.water_width = 0
         self.water_depth = 0
-        self.talud = 1 # Avoid division by zero if draw_lines is called before set_data
+        self.talud = 1  # Avoid division by zero if draw_lines is called before set_data
         self.bottom_width = 0
         self.hydraulic_depth = 0
         self.hydraulic_bottom_width = 0
@@ -58,46 +58,40 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.profile_plot = pg.PlotDataItem(
             x=[],
             y=[],
-            connect='finite',
+            connect="finite",
             pen=pg.mkPen(
                 # green
-                color='#00FF00',
-                width=3
-            )
+                color="#00FF00",
+                width=3,
+            ),
         )
         self.hydraulic_plot = pg.PlotDataItem(
             x=[],
             y=[],
-            connect='finite',
+            connect="finite",
             pen=pg.mkPen(
                 # orange
-                color='#FFA500',
-                width=3
-            )
+                color="#FFA500",
+                width=3,
+            ),
         )
         self.inlet_plot = pg.PlotDataItem(
             x=[],
             y=[],
-            connect='finite',
+            connect="finite",
             pen=pg.mkPen(
                 # blue
-                color='#0000FF',
-                width=3
-            )
+                color="#0000FF",
+                width=3,
+            ),
         )
         self.addItem(self.profile_plot)
         self.addItem(self.hydraulic_plot)
         self.addItem(self.inlet_plot)
 
-    def set_data(self,
-                 water_width,
-                 water_depth,
-                 talud,
-                 bottom_width,
-                 hydraulic_depth,
-                 hydraulic_bottom_width,
-                 inlet_offset
-                 ):
+    def set_data(
+        self, water_width, water_depth, talud, bottom_width, hydraulic_depth, hydraulic_bottom_width, inlet_offset
+    ):
         """
         Set the ditch dimension data and trigger a redraw.
 
@@ -119,25 +113,13 @@ class LeggerPlotWidget(pg.PlotWidget):
         # self.clear()
 
         self.profile_plot.setData(
-            x=[
-            - 0.5 * self.water_width,
-            -0.5 * self.bottom_width,
-            0.5 * self.bottom_width,
-            0.5 * self.water_width
-        ],
-            y=[
-            0,
-            -1 * self.water_depth,
-            -1 * self.water_depth,
-            0
-        ])
+            x=[-0.5 * self.water_width, -0.5 * self.bottom_width, 0.5 * self.bottom_width, 0.5 * self.water_width],
+            y=[0, -1 * self.water_depth, -1 * self.water_depth, 0],
+        )
 
         # hydraulic
         self.hydraulic_plot.setData(
-            x=[
-                -0.5 * self.hydraulic_bottom_width,
-                0.5 * self.hydraulic_bottom_width
-            ],
+            x=[-0.5 * self.hydraulic_bottom_width, 0.5 * self.hydraulic_bottom_width],
             y=[
                 -1 * self.hydraulic_depth,
                 -1 * self.hydraulic_depth,
@@ -146,7 +128,7 @@ class LeggerPlotWidget(pg.PlotWidget):
 
         if self.inlet_offset > 0:
             self.inlet_plot.setData(
-                x=[- 0.5 * self.water_width,0.5 * self.water_width],
+                x=[-0.5 * self.water_width, 0.5 * self.water_width],
                 y=[self.inlet_offset, self.inlet_offset],
             )
         else:
@@ -156,6 +138,7 @@ class LeggerPlotWidget(pg.PlotWidget):
             )
 
         self.autoRange()
+
 
 # opmerking die een aangepast profiel krijgt als de gebruiker er geen invult
 DEFAULT_REMARK = "handmatig aangemaakt"
@@ -191,6 +174,7 @@ class NewWindow(QtWidgets.QWidget):
     """
     Dialog window for manually defining, calculating, and saving a new ditch profile variant.
     """
+
     closeSignal = pyqtSignal()
 
     def __init__(self, hydro_id, legger_db_filepath, callback_on_save=None, variant_id=None):
@@ -216,15 +200,16 @@ class NewWindow(QtWidgets.QWidget):
         cursor = conn.cursor()
 
         # Step 1: Read the database
-        cursor.execute("""
+        cursor.execute(
+            """
             Select ho.id, ho.code, km.diepte, (ho.zomerpeil - ho.streefpeil) as zpeil_diff, km.breedte, 
             ho.categorieoppwaterlichaam, km.taludvoorkeur, km.grondsoort, 1, ho.debiet, ho.debiet_inlaat 
             from hydroobject ho 
             left outer join kenmerken km on ho.id = km.hydro_id 
             where ho.id = ?
-            """,(
-            hydro_id,
-        ))
+            """,
+            (hydro_id,),
+        )
 
         row = cursor.fetchall()
         row = row[0] if len(row) > 0 else None
@@ -237,9 +222,7 @@ class NewWindow(QtWidgets.QWidget):
 
         self.hydro_code = row[1]
 
-        self.hydro = HydroObject(
-            *row
-        )
+        self.hydro = HydroObject(*row)
 
         self.setup_ui()
 
@@ -257,37 +240,36 @@ class NewWindow(QtWidgets.QWidget):
 
         self.variant_mapping = {
             v[0]: {
-                'naam': v[0],
-                'friction_manning': v[1],
-                'friction_begroeiing': v[2],
-                'begroeiingsdeel': v[3],
-                'is_default': v[4],
-                'id': v[5]
+                "naam": v[0],
+                "friction_manning": v[1],
+                "friction_begroeiing": v[2],
+                "begroeiingsdeel": v[3],
+                "is_default": v[4],
+                "id": v[5],
             }
             for v in cursor.fetchall()
         }
 
-        default_variant = first(self.variant_mapping.values(), lambda v: v.get('is_default'))
-        default_variant = (default_variant.get('naam')
-                           if default_variant is not None
-                           else list(self.variant_mapping.values())[0].get('naam'))
-
-        self.variants = [el.get('naam') for el in self.variant_mapping.values()]
-        self.begroeiings_combo.insertItems(
-            0, self.variants
+        default_variant = first(self.variant_mapping.values(), lambda v: v.get("is_default"))
+        default_variant = (
+            default_variant.get("naam")
+            if default_variant is not None
+            else list(self.variant_mapping.values())[0].get("naam")
         )
+
+        self.variants = [el.get("naam") for el in self.variant_mapping.values()]
+        self.begroeiings_combo.insertItems(0, self.variants)
         # grondsoort
         self.grondsoorten = [v for v in HydroObject.slopes.keys()]
-        self.grondsoort_combo.insertItems(
-            0, self.grondsoorten
-        )
+        self.grondsoort_combo.insertItems(0, self.grondsoorten)
 
         self.settings = QSettings("leggertool", "new_profile")
 
         defaults = None
 
         if variant_id is not None:
-            cursor.execute("""
+            cursor.execute(
+                """
                 SELECT 
                 begroeiingsvariant_id,
                 talud,
@@ -297,54 +279,56 @@ class NewWindow(QtWidgets.QWidget):
                 hydraulische_diepte
                 FROM varianten 
                 WHERE id = ?
-                """,(
-                variant_id,
-            ))
+                """,
+                (variant_id,),
+            )
             row = cursor.fetchall()
             row = row[0] if len(row) > 0 else None
 
             if row is not None:
-                begroeiings_variant = first(self.variant_mapping.values(), lambda v: v.get('id') == row[0])
+                begroeiings_variant = first(self.variant_mapping.values(), lambda v: v.get("id") == row[0])
 
                 defaults = {
-                    'begroeiingsgraad': begroeiings_variant.get('naam') if begroeiings_variant is not None else default_variant,
-                    'talud': to_decimal(row[1]),
-                    'waterbreedte': to_decimal(row[2]),
-                    'waterdiepte': to_decimal(row[3]),
+                    "begroeiingsgraad": begroeiings_variant.get("naam")
+                    if begroeiings_variant is not None
+                    else default_variant,
+                    "talud": to_decimal(row[1]),
+                    "waterbreedte": to_decimal(row[2]),
+                    "waterdiepte": to_decimal(row[3]),
                     # de standaardtekst van een aangepast profiel is geen opmerking van de gebruiker
-                    'opmerking': '' if row[4] in (None, DEFAULT_REMARK) else row[4],
+                    "opmerking": "" if row[4] in (None, DEFAULT_REMARK) else row[4],
                 }
                 if row[5] is not None:
                     # marge onderhoud zoals die bij deze variant is opgeslagen
-                    defaults['marge_onderhoud'] = max(Decimal(0), to_decimal(row[3]) - to_decimal(row[5]))
+                    defaults["marge_onderhoud"] = max(Decimal(0), to_decimal(row[3]) - to_decimal(row[5]))
 
         if defaults is None:
             defaults = {
-                'begroeiingsgraad': self.settings.value("begroeiingsgraad", default_variant),
-                'talud': to_decimal(self.settings.value("talud", 2)),
-                'waterbreedte': to_decimal(self.settings.value("waterbreedte", 2.4)),
-                'waterdiepte': to_decimal(self.settings.value("waterdiepte", 0.5)),
-                'opmerking': '',
+                "begroeiingsgraad": self.settings.value("begroeiingsgraad", default_variant),
+                "talud": to_decimal(self.settings.value("talud", 2)),
+                "waterbreedte": to_decimal(self.settings.value("waterbreedte", 2.4)),
+                "waterdiepte": to_decimal(self.settings.value("waterdiepte", 0.5)),
+                "opmerking": "",
             }
 
-        default_extra_maintenance_depth = defaults.get('marge_onderhoud')
+        default_extra_maintenance_depth = defaults.get("marge_onderhoud")
         if default_extra_maintenance_depth is None:
-            default_extra_maintenance_depth = self.hydro.get_over_depth(defaults.get('waterbreedte', Decimal('2.4')))
+            default_extra_maintenance_depth = self.hydro.get_over_depth(defaults.get("waterbreedte", Decimal("2.4")))
         if default_extra_maintenance_depth is None:
             default_extra_maintenance_depth = Decimal(0)
         default_extra_maintenance_depth = max(Decimal(0), Decimal(default_extra_maintenance_depth))
 
         # default begroeiingsvariant
-        self.begroeiings_combo.setCurrentIndex(self.variants.index(defaults['begroeiingsgraad']))
+        self.begroeiings_combo.setCurrentIndex(self.variants.index(defaults["begroeiingsgraad"]))
         if self.hydro.grondsoort in self.grondsoorten:
             self.grondsoort_combo.setCurrentIndex(self.grondsoorten.index(self.hydro.grondsoort))
         else:
-            self.grondsoort_combo.setCurrentIndex(self.grondsoorten.index('default'))
-        self.input_ditch_slope.setValue(defaults.get('talud'))
-        self.input_ditch_width.setValue(defaults.get('waterbreedte'))
-        self.input_waterdepth.setValue(defaults.get('waterdiepte'))
+            self.grondsoort_combo.setCurrentIndex(self.grondsoorten.index("default"))
+        self.input_ditch_slope.setValue(defaults.get("talud"))
+        self.input_ditch_width.setValue(defaults.get("waterbreedte"))
+        self.input_waterdepth.setValue(defaults.get("waterdiepte"))
         self.input_extra_maintenance_depth.setValue(float(default_extra_maintenance_depth))
-        self.input_remarks.setText(str(defaults.get('opmerking', '')))
+        self.input_remarks.setText(str(defaults.get("opmerking", "")))
 
         self.calculate_and_set_values()
 
@@ -407,34 +391,36 @@ class NewWindow(QtWidgets.QWidget):
         gradient_pitlo_griffioen_inlet = None
         gradient_pitlo_griffioen = None
 
-        if size.get('hydraulic_bottom_width') >= 0:
-            if size.get('hydraulic_depth') >= 0.05 and self.hydro.normative_flow is not None:
+        if size.get("hydraulic_bottom_width") >= 0:
+            if size.get("hydraulic_depth") >= 0.05 and self.hydro.normative_flow is not None:
                 gradient_pitlo_griffioen = calc_pitlo_griffioen(
                     abs(self.hydro.normative_flow),
-                    size.get('hydraulic_bottom_width'),
-                    size.get('hydraulic_depth'),
-                    size.get('slope'),
-                    bv['friction_manning'],
-                    bv['friction_begroeiing'],
-                    bv['begroeiingsdeel']
+                    size.get("hydraulic_bottom_width"),
+                    size.get("hydraulic_depth"),
+                    size.get("slope"),
+                    bv["friction_manning"],
+                    bv["friction_begroeiing"],
+                    bv["begroeiingsdeel"],
                 )
 
-            if size.get('hydraulic_depth_inlet') >= 0.05 and self.hydro.debiet_inlaat is not None:
+            if size.get("hydraulic_depth_inlet") >= 0.05 and self.hydro.debiet_inlaat is not None:
                 gradient_pitlo_griffioen_inlet = calc_pitlo_griffioen(
                     abs(self.hydro.debiet_inlaat),
-                    size.get('hydraulic_bottom_width'),
-                    size.get('hydraulic_depth_inlet'),
-                    size.get('slope'),
-                    bv['friction_manning'],
-                    bv['friction_begroeiing'],
-                    bv['begroeiingsdeel']
+                    size.get("hydraulic_bottom_width"),
+                    size.get("hydraulic_depth_inlet"),
+                    size.get("slope"),
+                    bv["friction_manning"],
+                    bv["friction_begroeiing"],
+                    bv["begroeiingsdeel"],
                 )
 
         self.output_waterdepth_hydraulic.setText(f"{try_round(size.get('hydraulic_depth'), 2)} m")
         self.output_waterdepth_hydraulic_inlet.setText(f"{try_round(size.get('hydraulic_depth_inlet'), 2)} m")
         self.output_ditch_bottomwidth.setText(f"{try_round(size.get('bottom_width'), 2)} m")
-        self.output_ditch_bottomwidth_hydraulic.setText(f"{try_round(size.get('hydraulic_bottom_width'), 2)} m hydraulisch")
-        self.input_ditch_slope.setValue(size.get('slope'))
+        self.output_ditch_bottomwidth_hydraulic.setText(
+            f"{try_round(size.get('hydraulic_bottom_width'), 2)} m hydraulisch"
+        )
+        self.input_ditch_slope.setValue(size.get("slope"))
         self.output_extra_maintenance_depth.setText(f"{try_round(extra_maintenance_depth, 2)} m")
 
         self.output_norm_gradient.setText(f"{try_round(self.hydro.gradient_norm, 2)} cm/ km")
@@ -444,7 +430,7 @@ class NewWindow(QtWidgets.QWidget):
 
         valid = True
         warnings = []
-        if size.get('hydraulic_bottom_width') < 0 or size.get('hydraulic_depth') < 0.05:
+        if size.get("hydraulic_bottom_width") < 0 or size.get("hydraulic_depth") < 0.05:
             # geen bruikbaar hydraulisch profiel
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
             valid = False
@@ -470,23 +456,19 @@ class NewWindow(QtWidgets.QWidget):
             self.output_inlet_gradient.setStyleSheet("color: black; font-weight: normal;")
 
         if size.get("hydraulic_depth_inlet") < 0.05:
-            self.output_waterdepth_hydraulic_inlet.setStyleSheet(
-                "color: red; font-weight: normal;"
-            )
+            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: red; font-weight: normal;")
             if self.hydro.debiet_inlaat:
                 # opslaan mag, het inlaatverhang blijft leeg
                 warnings.append("inlaat: te weinig waterdiepte bij inlaatpeil")
         else:
-            self.output_waterdepth_hydraulic_inlet.setStyleSheet(
-                "color: black; font-weight: normal;"
-            )
+            self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: black; font-weight: normal;")
 
         # een regel per waarschuwing
         self.output_warning.setText("\n".join("Let op: " + warning for warning in warnings))
         self.output_warning.setVisible(len(warnings) > 0)
 
         # width of the ditch
-        if size.get('bottom_width') < 0:
+        if size.get("bottom_width") < 0:
             self.output_ditch_bottomwidth.setStyleSheet("color: red; font-weight: normal;")
             valid = False
         else:
@@ -500,25 +482,25 @@ class NewWindow(QtWidgets.QWidget):
         self.plot_widget.set_data(
             water_width=water_width,
             water_depth=water_depth,
-            talud=size.get('slope'),
-            bottom_width=size.get('bottom_width'),
-            hydraulic_depth=size.get('hydraulic_depth'),
-            hydraulic_bottom_width=size.get('hydraulic_bottom_width'),
-            inlet_offset=size.get('hydraulic_depth_inlet') - size.get('hydraulic_depth')
+            talud=size.get("slope"),
+            bottom_width=size.get("bottom_width"),
+            hydraulic_depth=size.get("hydraulic_depth"),
+            hydraulic_bottom_width=size.get("hydraulic_bottom_width"),
+            inlet_offset=size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
         )
 
         return {
-            'begroeiingsvariant': begroeiings_variant,
-            'begroeiingsvariant_id': bv.get('id'),
-            'water_width': water_width,
-            'water_depth': water_depth,
-            'talud': size.get('slope'),
-            'bottom_width': size.get('bottom_width'),
-            'hydraulic_depth': size.get('hydraulic_depth'),
-            'hydraulic_bottom_width': size.get('hydraulic_bottom_width'),
-            'inlet_offset': size.get('hydraulic_depth_inlet') - size.get('hydraulic_depth'),
-            'gradient': gradient_pitlo_griffioen,
-            'gradient_inlet': gradient_pitlo_griffioen_inlet,
+            "begroeiingsvariant": begroeiings_variant,
+            "begroeiingsvariant_id": bv.get("id"),
+            "water_width": water_width,
+            "water_depth": water_depth,
+            "talud": size.get("slope"),
+            "bottom_width": size.get("bottom_width"),
+            "hydraulic_depth": size.get("hydraulic_depth"),
+            "hydraulic_bottom_width": size.get("hydraulic_bottom_width"),
+            "inlet_offset": size.get("hydraulic_depth_inlet") - size.get("hydraulic_depth"),
+            "gradient": gradient_pitlo_griffioen,
+            "gradient_inlet": gradient_pitlo_griffioen_inlet,
         }
 
     def change_custom_talud(self):
@@ -609,9 +591,9 @@ class NewWindow(QtWidgets.QWidget):
         label = QtWidgets.QLabel(self)
         label.setText("Bodembreedte")
         self.output_ditch_bottomwidth = QtWidgets.QLabel(self)
-        self.output_ditch_bottomwidth.setText('... m')
+        self.output_ditch_bottomwidth.setText("... m")
         self.output_ditch_bottomwidth_hydraulic = QtWidgets.QLabel(self)
-        self.output_ditch_bottomwidth_hydraulic.setText('... m hydraulisch')
+        self.output_ditch_bottomwidth_hydraulic.setText("... m hydraulisch")
         self.gridLayout.addWidget(label, 9, 0, 1, 1)
         self.gridLayout.addWidget(self.output_ditch_bottomwidth, 9, 1, 1, 1)
         self.gridLayout.addWidget(self.output_ditch_bottomwidth_hydraulic, 9, 2, 1, 1)
@@ -635,7 +617,7 @@ class NewWindow(QtWidgets.QWidget):
         self.input_extra_maintenance_depth.setMinimum(0.0)
         self.input_extra_maintenance_depth.setMaximum(99.0)
         self.output_extra_maintenance_depth = QtWidgets.QLabel(self)
-        self.output_extra_maintenance_depth.setText('... m')
+        self.output_extra_maintenance_depth.setText("... m")
         self.gridLayout.addWidget(label, 11, 0, 1, 1)
         self.gridLayout.addWidget(self.input_extra_maintenance_depth, 11, 1, 1, 1)
         self.gridLayout.addWidget(self.output_extra_maintenance_depth, 11, 2, 1, 1)
@@ -659,9 +641,9 @@ class NewWindow(QtWidgets.QWidget):
         label = QtWidgets.QLabel(self)
         label.setText("Leggerdiepte:")
         self.output_waterdepth_hydraulic = QtWidgets.QLabel(self)
-        self.output_waterdepth_hydraulic.setText('... m')
+        self.output_waterdepth_hydraulic.setText("... m")
         self.output_waterdepth_hydraulic_inlet = QtWidgets.QLabel(self)
-        self.output_waterdepth_hydraulic_inlet.setText('... m')
+        self.output_waterdepth_hydraulic_inlet.setText("... m")
         self.gridLayout.addWidget(label, 14, 0, 1, 1)
         self.gridLayout.addWidget(self.output_waterdepth_hydraulic, 14, 1, 1, 1)
         self.gridLayout.addWidget(self.output_waterdepth_hydraulic_inlet, 14, 2, 1, 1)
@@ -669,9 +651,9 @@ class NewWindow(QtWidgets.QWidget):
         label = QtWidgets.QLabel(self)
         label.setText("Debiet:")
         self.label_debiet = QtWidgets.QLabel(self)
-        self.label_debiet.setText(str(round(abs(self.hydro.normative_flow or 0), 4)) + ' m3/s')
+        self.label_debiet.setText(str(round(abs(self.hydro.normative_flow or 0), 4)) + " m3/s")
         self.label_debiet_inlet = QtWidgets.QLabel(self)
-        self.label_debiet_inlet.setText(str(round(abs(self.hydro.debiet_inlaat or 0), 4)) + ' m3/s')
+        self.label_debiet_inlet.setText(str(round(abs(self.hydro.debiet_inlaat or 0), 4)) + " m3/s")
         self.gridLayout.addWidget(label, 15, 0, 1, 1)
         self.gridLayout.addWidget(self.label_debiet, 15, 1, 1, 1)
         self.gridLayout.addWidget(self.label_debiet_inlet, 15, 2, 1, 1)
@@ -736,13 +718,16 @@ class NewWindow(QtWidgets.QWidget):
         self.setWindowTitle("Aangepast profiel")
         QtCore.QMetaObject.connectSlotsByName(self)
 
+
 # Example usage (for testing purposes, typically instantiated from elsewhere in the plugin)
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
     from qgis.PyQt.QtWidgets import QApplication
+
     app = QApplication(sys.argv)
 
-    db_path = r'/Users/bastiaanroos/Documents/testdata/leggertool/Westerkogge Standaard profiel vs gegenereerd/Westerkogge_check_verhang_verschil.sqlite'
+    db_path = r"/Users/bastiaanroos/Documents/testdata/leggertool/Westerkogge Standaard profiel vs gegenereerd/Westerkogge_check_verhang_verschil.sqlite"
+
     # Define a simple callback
     def my_callback(item, variant):
         print(f"Callback executed for item {item.hydrovak['hydro_id']} with variant {variant.id}")

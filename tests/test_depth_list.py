@@ -10,8 +10,7 @@ class TestGetDepthList(unittest.TestCase):
 
         self.assertEqual(
             depths,
-            [0.8, 0.85, 0.9, 0.95, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9]
-            + [2.0, 2.2, 2.4, 2.6],
+            [0.8, 0.85, 0.9, 0.95, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9] + [2.0, 2.2, 2.4, 2.6],
         )
 
     def test_values_are_exact(self):
@@ -43,9 +42,7 @@ class TestGetDepthList(unittest.TestCase):
         self.assertEqual(float(get_depth_list(0.3, 2.5)[-1]), 2.4)
 
     def test_start_on_step_boundary(self):
-        self.assertEqual(
-            [float(d) for d in get_depth_list(1.0, 1.3)], [1.0, 1.1, 1.2, 1.3]
-        )
+        self.assertEqual([float(d) for d in get_depth_list(1.0, 1.3)], [1.0, 1.1, 1.2, 1.3])
 
     def test_start_above_end_gives_empty_list(self):
         self.assertEqual(get_depth_list(2.0, 1.0), [])

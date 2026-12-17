@@ -29,11 +29,13 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
             network.force_direction(only_without_flow=True)
             success, left_overs = network.re_distribute_flow(attempt=2)
             if not success:
-                msg = "Herverdeling is niet geheel gelukt, omdat voor een deel geen oplossing is gevonden. " \
-                      "Deze hydrovakken hebben een debiet=null. Oorzaken kunnen zijn dat er (geisoleerderde) " \
-                      "circulaire delen aanwezig zijn, de eindpunten zijn verbonden met hydrovakken zonder debiet " \
-                      "of verkeerde richting, of te veel ontbrekende 3di debieten in een deel. Eventueel kan het " \
-                      "draaien van deze taak met 'stroomrichting aanpasbaar' een oplossing geven. "
+                msg = (
+                    "Herverdeling is niet geheel gelukt, omdat voor een deel geen oplossing is gevonden. "
+                    "Deze hydrovakken hebben een debiet=null. Oorzaken kunnen zijn dat er (geisoleerderde) "
+                    "circulaire delen aanwezig zijn, de eindpunten zijn verbonden met hydrovakken zonder debiet "
+                    "of verkeerde richting, of te veel ontbrekende 3di debieten in een deel. Eventueel kan het "
+                    "draaien van deze taak met 'stroomrichting aanpasbaar' een oplossing geven. "
+                )
                 if len(left_overs):
                     objs = []
                     for n in left_overs:
@@ -41,7 +43,8 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
                     objs = set([str(l.id) for l in objs])
 
                     msg += "Delen zonder oplossing omvatten in ieder geval de volgende hydroobjecten: {}".format(
-                        ", ".join(objs))
+                        ", ".join(objs)
+                    )
                 elif len(left_overs1):
                     objs = []
                     for n in left_overs1:
@@ -49,14 +52,10 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
                     objs = set([str(l.id) for l in objs])
 
                     msg += "Delen zonder oplossing omvatten mogelijk de volgende hydroobjecten: {}".format(
-                        ", ".join(objs))
+                        ", ".join(objs)
+                    )
 
-                messagebar_message(
-                    'Fout',
-                    msg,
-                    Qgis.MessageLevel.Warning,
-                    duration=-1
-                )
+                messagebar_message("Fout", msg, Qgis.MessageLevel.Warning, duration=-1)
                 log.warning(msg)
 
     network.save_network_values()
@@ -83,15 +82,14 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
     # con_legger.commit()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
     import os
 
     os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
     os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"
-    sys.path.append('/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins')
+    sys.path.append("/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins")
 
     redirect_flows(
-        '//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite',
-        change_flow_direction=False
+        "//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite", change_flow_direction=False
     )

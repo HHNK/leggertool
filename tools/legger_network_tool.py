@@ -27,8 +27,8 @@ class LeggerNetworkTool:
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
 
-        self.icon_path = ':/plugins/legger/media/icon_legger.png'
-        self.menu_text = u'legger berekenen'
+        self.icon_path = ":/plugins/legger/media/icon_legger.png"
+        self.menu_text = "legger berekenen"
 
         self.dock_widget = None
 
@@ -63,8 +63,7 @@ class LeggerNetworkTool:
         # )
 
         if not self.root_tool.polder_datasource:
-            messagebar_message('input', 'Er is geen leggerdatabase opgegeven',
-                               level=2)
+            messagebar_message("input", "Er is geen leggerdatabase opgegeven", level=2)
             self.root_tool.read_database.run()
 
             return
@@ -79,20 +78,18 @@ class LeggerNetworkTool:
                 log.exception(e)
             else:
                 for finding in findings:
-                    if finding['title'] == TITLE_NO_TARGET_LEVEL:
-                        codes = finding['codes']
+                    if finding["title"] == TITLE_NO_TARGET_LEVEL:
+                        codes = finding["codes"]
                         messagebar_message(
-                            'Let op',
-                            '{0} hydrovak(ken) zonder streefpeil: {1}{2}. De profielen worden '
-                            'daar getekend ten opzichte van de waterlijn.'.format(
-                                len(codes), ', '.join(codes[:5]), ' ...' if len(codes) > 5 else ''),
-                            level=0)
+                            "Let op",
+                            "{0} hydrovak(ken) zonder streefpeil: {1}{2}. De profielen worden "
+                            "daar getekend ten opzichte van de waterlijn.".format(
+                                len(codes), ", ".join(codes[:5]), " ..." if len(codes) > 5 else ""
+                            ),
+                            level=0,
+                        )
 
-            self.dock_widget = LeggerWidget(
-                iface=self.iface,
-                parent=None,
-                path_legger_db=db_path
-            )
+            self.dock_widget = LeggerWidget(iface=self.iface, parent=None, path_legger_db=db_path)
             # connect cleanup on closing of dockwidget
             self.dock_widget.closingWidget.connect(self.on_close_widget)
 

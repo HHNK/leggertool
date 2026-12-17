@@ -21,6 +21,7 @@ from legger.utils.version import get_version
 SCHERMEN = REFERENTIE / "schermen"
 BIJWERKEN = os.environ.get("LEGGER_REFERENTIE_BIJWERKEN") == "1"
 
+
 def toon(widget, size=None):
     """Toon een venster (zonder scherm) op een vaste grootte en verwerk de openstaande gebeurtenissen.
 
@@ -92,4 +93,6 @@ def vergelijk_scherm(widget, name, vervang=None):
         diff = list(
             difflib.unified_diff(expected.splitlines(), actual.splitlines(), "referentie", "scherm", lineterm="", n=0)
         )
-        pytest.fail(f"scherm {name} wijkt af van de referentie ({len(diff)} regels):\n" + "\n".join(diff[:40]), pytrace=False)
+        pytest.fail(
+            f"scherm {name} wijkt af van de referentie ({len(diff)} regels):\n" + "\n".join(diff[:40]), pytrace=False
+        )

@@ -35,16 +35,13 @@ class LeggerMapVisualisation(object):
         self.reset()
 
         self.active_route = route
-        transform = QgsCoordinateTransform(
-            self.source_crs,
-            self.iface.mapCanvas().mapRenderer().destinationCrs())
+        transform = QgsCoordinateTransform(self.source_crs, self.iface.mapCanvas().mapRenderer().destinationCrs())
 
         for pnt in route.path_vertexes:
             t_pnt = transform.transform(pnt)
             self.rb.addPoint(t_pnt)
 
         for point, point_id, dist in route.path_points:
-
             marker = QgsVertexMarker(self.iface.mapCanvas())
             marker.setIconType(QgsVertexMarker.ICON_CIRCLE)
             marker.setColor(Qt.red)
@@ -65,17 +62,14 @@ class LeggerMapVisualisation(object):
 
     def hover_graph(self, meters_from_start):
 
-        transform = QgsCoordinateTransform(
-            self.source_crs,
-            self.iface.mapCanvas().mapRenderer().destinationCrs())
+        transform = QgsCoordinateTransform(self.source_crs, self.iface.mapCanvas().mapRenderer().destinationCrs())
 
         if self.active_route is None:
             return
 
         if meters_from_start < 0.0:
             meters_from_start = 0.0
-        elif (len(self.active_route.path) > 0 and
-              meters_from_start > self.active_route.path[-1][-1][1]):
+        elif len(self.active_route.path) > 0 and meters_from_start > self.active_route.path[-1][-1][1]:
             meters_from_start = self.active_route.path[-1][-1][1]
 
         for route_part in self.active_route.path:
@@ -88,12 +82,11 @@ class LeggerMapVisualisation(object):
                             distance_on_line = part[1] - meters_from_start
 
                         length, unit_type = self.dist_calc.convertMeasurement(
-                            distance_on_line,
-                            Qgis.Meters, Qgis.Degrees, False)  # QGis.Degrees
+                            distance_on_line, Qgis.Meters, Qgis.Degrees, False
+                        )  # QGis.Degrees
 
                         point = part[4].geometry().interpolate(length)
-                        self.hover_marker.setCenter(
-                            transform.transform(point.asPoint()))
+                        self.hover_marker.setCenter(transform.transform(point.asPoint()))
                         return
 
     def hover_map(self, point_geometry):

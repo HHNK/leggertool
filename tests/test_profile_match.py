@@ -4,11 +4,10 @@ import sqlite3
 from legger.sql_models.legger_database import load_spatialite
 from legger.tests.volledig import volledig_bestand, werkkopie
 
-BRONBESTAND = 'test_spatialite_output_with_theoretical_profiles.sqlite'
+BRONBESTAND = "test_spatialite_output_with_theoretical_profiles.sqlite"
 
 
 class TestProfileMatch(unittest.TestCase):
-
     @volledig_bestand(BRONBESTAND)
     def test_all_together(self):
         # de test schrijft naar de database: werk op een kopie

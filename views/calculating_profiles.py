@@ -24,14 +24,12 @@ from legger.views.validation_dialog import ValidationDialog
 log = logging.getLogger(__name__)
 
 
-
 class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
     """Dialog for making the pre-process steps for the Legger"""
+
     closingDialog = pyqtSignal()
 
-    def __init__(
-            self, parent, iface, polder_datasource, ts_datasource,
-            parent_class):
+    def __init__(self, parent, iface, polder_datasource, ts_datasource, parent_class):
         """Constructor
 
         parent (QtWidget): Qt parent Widget
@@ -58,9 +56,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
             self.path_model_db = errormessage
 
         try:
-
             self.path_result_db = self.ts_datasource.rows[0].datasource_layer_helper.sqlite_gridadmin_filepath.replace(
-                '\\', '/')
+                "\\", "/"
+            )
 
         except:
             self.path_result_db = errormessage
@@ -74,7 +72,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
             self.path_model_db = errormessage
 
         # timestep combobox
-        self.last_timestep_text = 'laatste tijdstap'
+        self.last_timestep_text = "laatste tijdstap"
         self.timestamps = []
 
         self.setup_ui()
@@ -108,18 +106,20 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.msg_upper_row = QtWidgets.QMessageBox(self)
         self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
         self.msg_upper_row.setText("<b>Het selecteren van een tijdstap voor de leggerdatabase<b>")
-        self.msg_upper_row.setInformativeText("In het netCDF bestand waar de 3di resultaten zijn opgeslagen is per "
-                                              "'flowline' voor elke tijdstap informatie beschikbaar. Dit betekent dat "
-                                              "eerst een tijdstap gekozen moet worden om de resultaten van deze tijdstap "
-                                              "op te kunnen halen.\n"
-                                              "In het geval van de hydraulische toets, wat gebruikt wordt voor de legger, "
-                                              "zijn we geinteresseerd in de debieten over de 'flowlines' waarbij "
-                                              "de neerslag som een stationair evenwicht heeft berijkt.\n\n"
-                                              "Tip: In de BWN studie rekenen we een som door van 1 dag droog, 5 "
-                                              "dagen regen en weer 2 dagen droog. Voor het meest stationaire moment "
-                                              "selecteer de tijdstap aan het einde van de bui. Standaard is dit de"
-                                              "tijdstap net onder de waarde 518400, maar kan afwijken. De slider van"
-                                              "de tijdstappen moet tussen ongeveer 2/3 en 3/4 van de grootste tijdstap")
+        self.msg_upper_row.setInformativeText(
+            "In het netCDF bestand waar de 3di resultaten zijn opgeslagen is per "
+            "'flowline' voor elke tijdstap informatie beschikbaar. Dit betekent dat "
+            "eerst een tijdstap gekozen moet worden om de resultaten van deze tijdstap "
+            "op te kunnen halen.\n"
+            "In het geval van de hydraulische toets, wat gebruikt wordt voor de legger, "
+            "zijn we geinteresseerd in de debieten over de 'flowlines' waarbij "
+            "de neerslag som een stationair evenwicht heeft berijkt.\n\n"
+            "Tip: In de BWN studie rekenen we een som door van 1 dag droog, 5 "
+            "dagen regen en weer 2 dagen droog. Voor het meest stationaire moment "
+            "selecteer de tijdstap aan het einde van de bui. Standaard is dit de"
+            "tijdstap net onder de waarde 518400, maar kan afwijken. De slider van"
+            "de tijdstappen moet tussen ongeveer 2/3 en 3/4 van de grootste tijdstap"
+        )
 
         self.box_step3diold.addWidget(self.msg_upper_row)
 
@@ -145,16 +145,18 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.msg_middle_row = QtWidgets.QMessageBox(self)
         self.msg_middle_row.setIcon(QtWidgets.QMessageBox.Information)
         self.msg_middle_row.setText("<b>Het berekenen van de varianten voor de leggerdatabase<b>")
-        self.msg_middle_row.setInformativeText("Alle randvoorwaarden zijn nu bekend:\n"
-                                               "breedte, diepte, Q, talud.\n"
-                                               "Met de gekozen norm voor verhang wordt met iteraties berekend "
-                                               "welke mogelijke leggerprofielen er mogelijk zijn. Dit betekent dat "
-                                               "per hydro-object idealiter een hele lijst van 'mogelijke profielen' "
-                                               "wordt berekend. Dat betekent dat er vanuit hydraulisch oogpunt dus "
-                                               "ruimte is voor keuze.\n"
-                                               "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
-                                               "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
-                                               "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is.")
+        self.msg_middle_row.setInformativeText(
+            "Alle randvoorwaarden zijn nu bekend:\n"
+            "breedte, diepte, Q, talud.\n"
+            "Met de gekozen norm voor verhang wordt met iteraties berekend "
+            "welke mogelijke leggerprofielen er mogelijk zijn. Dit betekent dat "
+            "per hydro-object idealiter een hele lijst van 'mogelijke profielen' "
+            "wordt berekend. Dat betekent dat er vanuit hydraulisch oogpunt dus "
+            "ruimte is voor keuze.\n"
+            "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
+            "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
+            "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is."
+        )
 
         self.box_step3.addWidget(self.msg_middle_row)
 
@@ -166,16 +168,22 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.feedbackmessage = ""
 
         try:
-            self.feedbackmessage = self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Start profielen berekening."
+            self.feedbackmessage = (
+                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Start profielen berekening."
+            )
             create_variants(self.polder_datasource)
-            self.feedbackmessage = self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
+            self.feedbackmessage = (
+                self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
+            )
         except Exception as e:
             # raise e
             log.exception(e)
-            self.feedbackmessage = self.feedbackmessage + (f"\n{datetime.datetime.now().isoformat()[:19]} - "
-                                                           f"Fout, profielen konden niet worden berekend. melding: \n"
-                                                           f"{e}\n"
-                                                           f"{traceback.format_exc()}")
+            self.feedbackmessage = self.feedbackmessage + (
+                f"\n{datetime.datetime.now().isoformat()[:19]} - "
+                f"Fout, profielen konden niet worden berekend. melding: \n"
+                f"{e}\n"
+                f"{traceback.format_exc()}"
+            )
         finally:
             self.feedbacktext.setText(self.feedbackmessage)
 
@@ -246,9 +254,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
 
     def export_to_gdb(self):
         from legger.utils.export_to_demo_gpkg import export_sqlite_view_to_geopackage
+
         export_sqlite_view_to_geopackage(self.polder_datasource, self)
         self.feedbacktext.setText("Export gelukt.")
-
 
     def setup_ui(self):
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
@@ -287,8 +295,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.snap_points_help_button.clicked.connect(
             lambda: self.show_step_help(
                 "Stap 1: snap hydroobjecten",
-                "Snapt de uiteinden van de hydroobjecten op elkaar zodat de punten goed aansluiten voor de netwerkanalyse."
-            ))
+                "Snapt de uiteinden van de hydroobjecten op elkaar zodat de punten goed aansluiten voor de netwerkanalyse.",
+            )
+        )
         self.groupBox_snap_points = QtWidgets.QGroupBox(self)
         self.groupBox_snap_points.setTitle("Stap 1: snap hydroobjecten")
         self.box_snap_points = QtWidgets.QHBoxLayout()
@@ -313,8 +322,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
                 "De leggertool doet een suggestie in 'eindpunt_potentieel'. Als er geen eindpunt wordt geselecteerd wordt de kolom potentieel gebruikt. \n"
                 "Het herverdelen dwingt stroming die via niet-primaire watergangen loopt via het primaire watersysteem. Het doel hiervan is om omloop te voorkomen en daarmee te zorgen dat de hele afvoer door de primaire profielen past. \n"
                 "In complexe situaties kan de afvoer van niet-primaire wateren een andere primaire route nemen. Bijvoorbeeld bij parallelle routes of meerdere eindpunten. De afvoer op primaire routes kan niet lager worden. In sommige gevallen geeft het herverdelen zonder 'stroomrichting omkeerbaar' betere resultaat. Hiermee kan geëxperimenteerd worden. \n"
-                "Controleer de resultaten van het herverdelen met de lagen in de layer group 'herverdelingscheck'. Met de puntenbalansen kunnen ook model of koppelfouten opgespoord worden, pas deze in de input aan en her-verdeel opnieuw. "
-            ))
+                "Controleer de resultaten van het herverdelen met de lagen in de layer group 'herverdelingscheck'. Met de puntenbalansen kunnen ook model of koppelfouten opgespoord worden, pas deze in de input aan en her-verdeel opnieuw. ",
+            )
+        )
 
         self.groupBox_step_redirect_flows = QtWidgets.QGroupBox(self)
         self.groupBox_step_redirect_flows.setTitle("stap 2: kies eindpunten en daarna herverdeel 3di debiet")
@@ -340,8 +350,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
                 "Bereken alle mogelijke profielvarianten op basis van de gekozen randvoorwaarden. Hier ontstaat de lijst met mogelijke leggerprofielen per object.\n"
                 "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
                 "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
-                "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is."
-            ))
+                "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is.",
+            )
+        )
 
         self.groupBox_step3 = QtWidgets.QGroupBox(self)
         self.groupBox_step3.setTitle("Stap 3: bereken profielvarianten")
@@ -362,8 +373,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.step4_explanation_button.clicked.connect(
             lambda: self.show_step_help(
                 "Stap 4: standaard profielen toevoegen",
-                "Voegt standaardprofielen toe uit de vaste profielset. Deze worden nog niet automatisch ingevuld."
-            ))
+                "Voegt standaardprofielen toe uit de vaste profielset. Deze worden nog niet automatisch ingevuld.",
+            )
+        )
 
         self.groupBox_step4 = QtWidgets.QGroupBox(self)
         self.groupBox_step4.setTitle("Stap 4: standaard profielen toevoegen")
@@ -389,8 +401,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
                 "het peil is aangenomen. Ligt een hydrovak zonder peil op een peilgrens, dan blijft het leeg en "
                 "wordt het als fout gemeld.\n"
                 "Verder worden hydrovakken zonder debiet, kenmerken, waterbreedte of profielvarianten gemeld. "
-                "De controle kan zo vaak als nodig opnieuw worden uitgevoerd."
-            ))
+                "De controle kan zo vaak als nodig opnieuw worden uitgevoerd.",
+            )
+        )
 
         self.groupBox_validate_data = QtWidgets.QGroupBox(self)
         self.groupBox_validate_data.setTitle("Controle: staat alle data goed klaar?")
@@ -410,8 +423,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.step_optional_fill_explanation_button.clicked.connect(
             lambda: self.show_step_help(
                 "OPTIONEEL: Standaardprofielen invullen waar mogelijk",
-                "Vult standaardprofielen in waar deze passen en aan de verhangnorm voldoen. Vraag bij de invuller na of zij/hij deze vooraf ingevuld wil hebben."
-            ))
+                "Vult standaardprofielen in waar deze passen en aan de verhangnorm voldoen. Vraag bij de invuller na of zij/hij deze vooraf ingevuld wil hebben.",
+            )
+        )
 
         self.groupBox_step_optional_fill = QtWidgets.QGroupBox(self)
         self.groupBox_step_optional_fill.setTitle("OPTIONEEL: Standaardprofielen invullen waar mogelijk")
@@ -430,8 +444,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.step5_explanation_button.clicked.connect(
             lambda: self.show_step_help(
                 "Stap 5: bepaal score per variant",
-                "Bepaalt de fit van elke profielvariant weergegeven als score aan de hand van gemeten profielen. Let op, pas bij deze stap worden de profielvarianten toegevoegd."
-            ))
+                "Bepaalt de fit van elke profielvariant weergegeven als score aan de hand van gemeten profielen. Let op, pas bij deze stap worden de profielvarianten toegevoegd.",
+            )
+        )
 
         self.groupBox_step5 = QtWidgets.QGroupBox(self)
         self.groupBox_step5.setTitle("Stap 5: bepaal score per variant")
@@ -448,8 +463,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.post_process_help_button.clicked.connect(
             lambda: self.show_step_help(
                 "Totale opstuwing per peilgebied",
-                "Berekent de totale opstuwing per peilgebied door alle verhang bij elkaar op te tellen. Voegt voor elke duiker of brug in het traject 1 cm opstuwing toe. Bekijk het resultaat onder 'Opstuwing' in de laag 'Totale opstuwing'. De knop kan opnieuw worden gebruikt om na aanpassingen de totale opstuwing opnieuw te berekenen."
-            ))
+                "Berekent de totale opstuwing per peilgebied door alle verhang bij elkaar op te tellen. Voegt voor elke duiker of brug in het traject 1 cm opstuwing toe. Bekijk het resultaat onder 'Opstuwing' in de laag 'Totale opstuwing'. De knop kan opnieuw worden gebruikt om na aanpassingen de totale opstuwing opnieuw te berekenen.",
+            )
+        )
         self.groupBox_post_process = QtWidgets.QGroupBox(self)
         self.groupBox_post_process.setTitle("Totale opstuwing per peilgebied")
         self.box_run_post_process = QtWidgets.QHBoxLayout()
@@ -465,8 +481,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.export_help_button.clicked.connect(
             lambda: self.show_step_help(
                 "Export legger",
-                "Exporteert de hydroobjecten met afvoer, verhang en gekozen profielen voor verdere verwerking of uitwisseling. Deze worden gebruikt voor verwerking in DAMO."
-            ))
+                "Exporteert de hydroobjecten met afvoer, verhang en gekozen profielen voor verdere verwerking of uitwisseling. Deze worden gebruikt voor verwerking in DAMO.",
+            )
+        )
         self.groupBox_export = QtWidgets.QGroupBox(self)
         self.groupBox_export.setTitle("Export legger")
         self.box_run_export = QtWidgets.QHBoxLayout()

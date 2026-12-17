@@ -35,7 +35,7 @@ def python_value(value, default_value=None, func=None):
     """
 
     # check on QVariantNull... type
-    if hasattr(value, 'isNull') and value.isNull():
+    if hasattr(value, "isNull") and value.isNull():
         return default_value
     else:
         if default_value is not None and value is None:
@@ -63,7 +63,10 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
         return default_value
     try:
         output = typ(value)
-        if typ in (float, int,):
+        if typ in (
+            float,
+            int,
+        ):
             if round is not None:
                 return round(factor * output, round_digits)
             else:
@@ -76,7 +79,7 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
 
 
 def transform_none(value):
-    """ Transform Qt NULL value to python None
+    """Transform Qt NULL value to python None
 
     value (any): input value
     return (any): value or None when value is NULL

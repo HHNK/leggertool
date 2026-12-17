@@ -27,11 +27,7 @@ def set_selected_variant(session, hydro_id, variant_id, selected_on=None):
         De vorige keuze, met de sleutels ``variant_id`` en ``selected_on``
         (beide None als er geen keuze was).
     """
-    selected = (
-        session.query(GeselecteerdeProfielen)
-        .filter(GeselecteerdeProfielen.hydro_id == hydro_id)
-        .first()
-    )
+    selected = session.query(GeselecteerdeProfielen).filter(GeselecteerdeProfielen.hydro_id == hydro_id).first()
 
     old = {
         "variant_id": selected.variant_id if selected else None,

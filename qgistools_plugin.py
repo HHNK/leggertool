@@ -1,10 +1,10 @@
 import logging
 import os.path
 from qgis.core import QgsSettings
-from qgis.PyQt.QtCore import (QSettings, QTranslator, qVersion, QCoreApplication, pyqtSignal,
-                          QObject)
+from qgis.PyQt.QtCore import QSettings, QTranslator, qVersion, QCoreApplication, pyqtSignal, QObject
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
+
 # Import the code of the tools
 from legger.tools.legger_network_tool import LeggerNetworkTool
 from legger.tools.sqlite_polder_selection import DatabaseSelection
@@ -19,7 +19,8 @@ log = logging.getLogger(__name__)
 
 
 class Legger(QObject):
-    """Main Plugin Class which register toolbar, menu and tools """
+    """Main Plugin Class which register toolbar, menu and tools"""
+
     polderDatasourceChanged = pyqtSignal(object)
 
     def __init__(self, iface):
@@ -27,7 +28,7 @@ class Legger(QObject):
         iface(QgsInterface): An interface instance which provides the hook to
         manipulate the QGIS application at run time.
         """
-        log.debug('Legger init')
+        log.debug("Legger init")
 
         super(Legger, self).__init__(iface)
 
@@ -39,16 +40,11 @@ class Legger(QObject):
             pass
 
         # initialize plugin directory
-        self.plugin_dir = os.path.join(
-            os.path.dirname(__file__),
-            os.path.pardir)
+        self.plugin_dir = os.path.join(os.path.dirname(__file__), os.path.pardir)
 
         # initialize locale
-        locale = QgsSettings().value('locale/userLocale')[0:2]
-        locale_path = os.path.join(
-            self.plugin_dir,
-            'i18n',
-            'legger_{}.qm'.format(locale))
+        locale = QgsSettings().value("locale/userLocale")[0:2]
+        locale_path = os.path.join(self.plugin_dir, "i18n", "legger_{}.qm".format(locale))
 
         if os.path.exists(locale_path):
             self.translator = QTranslator()
@@ -83,20 +79,21 @@ class Legger(QObject):
         :rtype: QString
         """
         # noinspection PyTypeChecker,PyArgumentList,PyCallByClass
-        return QCoreApplication.translate('legger', message)
+        return QCoreApplication.translate("legger", message)
 
     def add_action(
-            self,
-            tool_instance,
-            icon_path,
-            text,
-            callback,
-            enabled_flag=True,
-            add_to_menu=True,
-            add_to_toolbar=True,
-            status_tip=None,
-            whats_this=None,
-            parent=None):
+        self,
+        tool_instance,
+        icon_path,
+        text,
+        callback,
+        enabled_flag=True,
+        add_to_menu=True,
+        add_to_toolbar=True,
+        status_tip=None,
+        whats_this=None,
+        parent=None,
+    ):
         """Add a toolbar icon to the toolbar.
         :param icon_path: Path to the icon for this action. Can be a resource
             path (e.g. ':/plugins/foo/bar.png') or a normal file system path.
@@ -141,11 +138,9 @@ class Legger(QObject):
             self.toolbar.addAction(action)
 
         if add_to_menu:
-            self.iface.addPluginToMenu(
-                self.menu,
-                action)
+            self.iface.addPluginToMenu(self.menu, action)
 
-        setattr(tool_instance, 'action_icon', action)
+        setattr(tool_instance, "action_icon", action)
         self.actions.append(action)
         return action
 
@@ -153,16 +148,16 @@ class Legger(QObject):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
         # get link to active threedi plugin
-        log.info('Legger initGui')
+        log.info("Legger initGui")
         # set reference to tdi plugin
 
         # Declare instance attributes
         self.actions = []
-        self.menu = self.tr(u'&legger')
+        self.menu = self.tr("&legger")
 
         # Set toolbar and init a few toolbar widgets
-        self.toolbar = self.iface.addToolBar(u'Legger')
-        self.toolbar.setObjectName(u'Legger')
+        self.toolbar = self.iface.addToolBar("Legger")
+        self.toolbar.setObjectName("Legger")
 
         # Init tools
         self.read_database = DatabaseSelection(self.iface, self)
@@ -179,11 +174,11 @@ class Legger(QObject):
         try:
             import remote_debugger_settings
         except:
-            log.info('no remote debugger activated')
+            log.info("no remote debugger activated")
             pass
 
         for tool in self.tools:
-            if hasattr(tool, 'get_action'):
+            if hasattr(tool, "get_action"):
                 action = tool.get_action()
                 self.actions.append(action)
                 self.toolbar.addAction(action)
@@ -194,24 +189,23 @@ class Legger(QObject):
                     tool.icon_path,
                     text=self.tr(tool.menu_text),
                     callback=tool.run,
-                    parent=self.iface.mainWindow())
+                    parent=self.iface.mainWindow(),
+                )
 
     def unload(self):
         """Removes the plugin menu item and icon from QGIS GUI."""
 
-        log.info('Legger unload')
+        log.info("Legger unload")
 
         for action in self.actions:
-            self.iface.removePluginMenu(
-                self.menu,
-                action)
+            self.iface.removePluginMenu(self.menu, action)
             self.iface.removeToolBarIcon(action)
             self.toolbar.removeAction(action)
 
         for tool in self.tools:
-            if hasattr(tool, 'on_unload'):
+            if hasattr(tool, "on_unload"):
                 tool.on_unload()
-            elif hasattr(tool, 'closeEvent'):
+            elif hasattr(tool, "closeEvent"):
                 tool.closeEvent()
             tool = None
 

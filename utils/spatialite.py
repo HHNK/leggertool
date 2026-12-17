@@ -25,9 +25,7 @@ def set_spatial_extension(con, connection_record):
         try:
             cur.execute("select load_extension('{}', '{}')".format(lib, entry_point))
         except sqlite3.OperationalError:
-            logger.exception(
-                "Loading extension %s from %s failed, trying the next", entry_point, lib
-            )
+            logger.exception("Loading extension %s from %s failed, trying the next", entry_point, lib)
             continue
         else:
             logger.info("Successfully loaded extension %s from %s.", entry_point, lib)
@@ -41,5 +39,5 @@ def set_spatial_extension(con, connection_record):
 
 def load_spatialite(path: str):
     con = sqlite3.connect(path)
-    set_spatial_extension(con, '')
+    set_spatial_extension(con, "")
     return con

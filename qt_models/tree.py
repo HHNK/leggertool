@@ -1,4 +1,5 @@
-""" Base classes for QtTreeModel implementation """
+"""Base classes for QtTreeModel implementation"""
+
 from PyQt5.QtWidgets import QTreeView
 from qgis.PyQt import QtCore
 
@@ -60,13 +61,13 @@ class BaseTreeItem(object):
     def data(self, column, qvalue=False):
         if self.data_item is None:
             if column == 0:
-                return 'root'
+                return "root"
             if column == 1:
                 return ""
         else:
             value = self.data_item.data(column, qvalue)
-            if self.headers[column].get('round') is not None:
-                value = try_round(value, self.headers[column].get('round'))
+            if self.headers[column].get("round") is not None:
+                value = try_round(value, self.headers[column].get("round"))
             return value
 
         return None
@@ -81,7 +82,7 @@ class BaseTreeItem(object):
         return ret
 
     def icon(self):
-        return self.data_item.get('icon')
+        return self.data_item.get("icon")
 
     def parent(self):
         return self.parent_item
@@ -98,18 +99,17 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
 
     """
 
-    def __init__(self, parent=None, root_item=None,
-                 item_class=BaseTreeItem, headers=None):
+    def __init__(self, parent=None, root_item=None, item_class=BaseTreeItem, headers=None):
         super(BaseTreeModel, self).__init__(parent)
 
         if headers is None:
             headers = []
 
         self.headers = headers
-        self.headers_dict = dict([(h['field'], h) for h in headers])
+        self.headers_dict = dict([(h["field"], h) for h in headers])
         # allow smaller column widths (some headers define small values like 10 or 15)
         # use a sensible minimum (10) rather than forcing 70 as minimum
-        self.total_width = sum([max(h.get('column_width', 70), 10) for h in headers if h.get('show', True)])
+        self.total_width = sum([max(h.get("column_width", 70), 10) for h in headers if h.get("show", True)])
 
         self.item_class = item_class
         if root_item:
@@ -154,17 +154,17 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
 
         item = index.internalPointer()
         if role == QtCore.Qt.DisplayRole:
-            if self.headers[index.column()].get('field_type') in (INDICATION_HOVER, INDICATION_HOVER_FUNCTION):
+            if self.headers[index.column()].get("field_type") in (INDICATION_HOVER, INDICATION_HOVER_FUNCTION):
                 if item.data(index.column()):
-                    return '*'
+                    return "*"
                 else:
                     return None
-            elif self.headers[index.column()].get('field_type') != CHECKBOX_FIELD:
+            elif self.headers[index.column()].get("field_type") != CHECKBOX_FIELD:
                 return item.data(index.column())
         elif role == Qt.TextAlignmentRole:
             return Qt.AlignVCenter
         elif role == Qt.CheckStateRole:
-            if self.headers[index.column()].get('field_type') == CHECKBOX_FIELD:
+            if self.headers[index.column()].get("field_type") == CHECKBOX_FIELD:
                 return item.data(index.column(), qvalue=True)
             else:
                 return None
@@ -174,10 +174,10 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         # elif role == QtCore.Qt.DecorationRole and index.column() == 0:
         #     return item.icon()
         elif role == Qt.ToolTipRole:
-            if self.headers[index.column()].get('field_type') == INDICATION_HOVER:
+            if self.headers[index.column()].get("field_type") == INDICATION_HOVER:
                 return item.data(index.column())
-            elif self.headers[index.column()].get('field_type') == INDICATION_HOVER_FUNCTION:
-                return self.headers[index.column()].get('hover_function')(item, index.column())
+            elif self.headers[index.column()].get("field_type") == INDICATION_HOVER_FUNCTION:
+                return self.headers[index.column()].get("hover_function")(item, index.column())
         elif role == QtCore.Qt.UserRole:
             if item:
                 return item
@@ -202,7 +202,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         # todo: add check on Qt Role
         changed = item.setData(index.column(), value, role)
         if changed:
-            if self.headers[index.column()].get('single_selection') and value in [True, Qt.Checked]:
+            if self.headers[index.column()].get("single_selection") and value in [True, Qt.Checked]:
                 self.set_column_value(index.column(), Qt.Unchecked, skip=index)
             # hook to implement custom logic
             self.data_change_post_process(index, index)
@@ -236,7 +236,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         try:
             column_nr = self.get_column_nr(key)
         except ValueError:
-            raise ValueError('Key {} niet gevonden in kolom configuratie'.format(key))
+            raise ValueError("Key {} niet gevonden in kolom configuratie".format(key))
         index = self.createIndex(item.row(), column_nr, item)
         self.setData(index, value, role, signal)
 
@@ -293,7 +293,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         """
 
         flags = Qt.ItemIsEnabled | Qt.ItemIsSelectable
-        if self.headers[index.column()].get('field_type') == CHECKBOX_FIELD:
+        if self.headers[index.column()].get("field_type") == CHECKBOX_FIELD:
             flags |= Qt.ItemIsUserCheckable | Qt.ItemIsEditable
 
         return flags
@@ -317,11 +317,9 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         role (Qt role): type of data returned (value or style attribute)
         return:
         """
-        if (orientation == QtCore.Qt.Horizontal and
-                role == QtCore.Qt.DisplayRole):
+        if orientation == QtCore.Qt.Horizontal and role == QtCore.Qt.DisplayRole:
             try:
-                return self.headers[column].get(
-                    'header', self.headers[column]['field'])
+                return self.headers[column].get("header", self.headers[column]["field"])
             except IndexError:
                 pass
         return None
@@ -439,12 +437,12 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         factor = 1
         if width and width > self.total_width:
             # minus scrollbar
-            factor = ((width - 40) / self.total_width)
+            factor = (width - 40) / self.total_width
 
         for i, col in enumerate(self.headers):
             # use configured column_width (fallback 70) but allow small values (min 10)
-            width = max(col.get('column_width', 70), 10)
-            show = col.get('show', True)
+            width = max(col.get("column_width", 70), 10)
+            show = col.get("show", True)
             if show:
                 tree_view.setColumnWidth(i, round(float(width) * factor))
             else:

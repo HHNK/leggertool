@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 class SetBegroeiingsvariant(QObject):
     """QGIS Plugin Implementation."""
 
-    tool_name = 'zet begroeiingsvariant'
+    tool_name = "zet begroeiingsvariant"
 
     def __init__(self, iface, root_tool):
         """Constructor.
@@ -38,8 +38,8 @@ class SetBegroeiingsvariant(QObject):
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
 
-        self.icon_path = ':/plugins/legger/media/calculator-icon.png'
-        self.menu_text = u'Zet begroeiingsvariant voor selectie'
+        self.icon_path = ":/plugins/legger/media/calculator-icon.png"
+        self.menu_text = "Zet begroeiingsvariant voor selectie"
 
         # add listereners
         self.root_tool.polderDatasourceChanged.connect(self.set_variant_items)
@@ -62,7 +62,7 @@ class SetBegroeiingsvariant(QObject):
                     self.popupMenu.addAction(action)
                     action.triggered.connect(callback_factory(variant.id))
         except Exception as e:
-            log.warning('not able to get begroeiingsvarianten. Melding: %s', e)
+            log.warning("not able to get begroeiingsvarianten. Melding: %s", e)
 
     def remove_variant_items(self):
 
@@ -72,7 +72,7 @@ class SetBegroeiingsvariant(QObject):
 
     def get_action(self):
 
-        self.action_base = QAction(u"zet begroeiing", self.iface.mainWindow())
+        self.action_base = QAction("zet begroeiing", self.iface.mainWindow())
         self.popupMenu = QMenu(self.iface.mainWindow())
         self.set_variant_items(self.root_tool.polder_datasource)
         self.action_base.setMenu(self.popupMenu)
@@ -82,7 +82,7 @@ class SetBegroeiingsvariant(QObject):
     def attach_variant(self, variant_id, *args, **kwargs):
         a = 1
         for layer in self.iface.legendInterface().selectedLayers():
-            if any([a.name() == 'begroeiingsvariant_id' for a in layer.pendingFields()]):
+            if any([a.name() == "begroeiingsvariant_id" for a in layer.pendingFields()]):
                 # if not layer.isEditable():
                 #     messagebar_message('Fout', 'Laag is niet bewerkbaar', QgsMessageBar.WARNING, 15)
                 #     return
@@ -91,14 +91,15 @@ class SetBegroeiingsvariant(QObject):
                 layer.startEditing()
                 count = 0
                 for feature in features:
-                    feature['begroeiingsvariant_id'] = variant_id
+                    feature["begroeiingsvariant_id"] = variant_id
                     count += 1
                     layer.updateFeature(feature)
 
                 layer.commitChanges()
 
-                messagebar_message('Gelukt', '{0} features op begroeiingsvariant gezet.'.format(count),
-                                   QgsMessageBar.INFO, 15)
+                messagebar_message(
+                    "Gelukt", "{0} features op begroeiingsvariant gezet.".format(count), QgsMessageBar.INFO, 15
+                )
 
                 if self.iface.mapCanvas().isCachingEnabled():
                     layer.setCacheImage(None)
@@ -108,7 +109,7 @@ class SetBegroeiingsvariant(QObject):
             else:
                 pass
                 # todo: select editable layer with link to begroeiingsVariant
-                messagebar_message('Fout', 'Laag bevat geen link naar begroeiingsVariant', QgsMessageBar.WARNING, 15)
+                messagebar_message("Fout", "Laag bevat geen link naar begroeiingsVariant", QgsMessageBar.WARNING, 15)
                 return
 
     def on_unload(self):

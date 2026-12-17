@@ -201,7 +201,9 @@ def widget_regels(widget, indent=""):
         De regels, in de volgorde waarin de onderdelen zijn aangemaakt.
     """
     name = widget.objectName()
-    kop = f"{indent}{type(widget).__name__}{' ' + name if name and not name.startswith('qt_') else ''}{toestand(widget)}"
+    kop = (
+        f"{indent}{type(widget).__name__}{' ' + name if name and not name.startswith('qt_') else ''}{toestand(widget)}"
+    )
     lines = []
     kinderen = True
 

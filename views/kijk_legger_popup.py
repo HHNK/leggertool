@@ -18,20 +18,20 @@ log = logging.getLogger(__name__)
 try:
     _encoding = QtWidgets.QApplication.UnicodeUTF8
 
-
     def _translate(context, text, disambig):
         return QtWidgets.QApplication.translate(context, text, disambig, _encoding)
 except AttributeError:
+
     def _translate(context, text, disambig):
         return QtWidgets.QApplication.translate(context, text, disambig)
 
 
 class KijkProfielPopup(QWidget):  # , FORM_CLASS):
     """Dialog for selecting model (spatialite and result files netCDFs)"""
+
     closingDialog = pyqtSignal()
 
-    def __init__(
-            self, parent, iface, netwerktool: "LeggerWidget"):
+    def __init__(self, parent, iface, netwerktool: "LeggerWidget"):
         """Constructor
 
         :parent: Qt parent Widget
@@ -47,10 +47,10 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
 
         self.netwerktool = netwerktool
 
-        init_width = netwerktool.selected_hydrovak.hydrovak.get('kijkp_breedte')
-        init_depth = netwerktool.selected_hydrovak.hydrovak.get('kijkp_diepte')
-        init_talud = netwerktool.selected_hydrovak.hydrovak.get('kijkp_talud')
-        init_reason = netwerktool.selected_hydrovak.hydrovak.get('kijkp_reden')
+        init_width = netwerktool.selected_hydrovak.hydrovak.get("kijkp_breedte")
+        init_depth = netwerktool.selected_hydrovak.hydrovak.get("kijkp_diepte")
+        init_talud = netwerktool.selected_hydrovak.hydrovak.get("kijkp_talud")
+        init_reason = netwerktool.selected_hydrovak.hydrovak.get("kijkp_reden")
 
         self.input_width.setValue(init_width if init_width is not None else netwerktool.init_width)
         self.input_depth.setValue(init_depth if init_depth is not None else netwerktool.init_depth)
@@ -59,23 +59,25 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
 
         self.input_reason.insertItems(
             0,
-            ['',
-             'Waterkwaliteit & ecologie',
-             'Baggeren',
-             'Oeverstabiliteit',
-             'Maaien',
-             'Wateraanvoer',
-             'Vis(sserij)',
-             'Zwemwater',
-             'Vaarwegen',
-             'Woonboten',
-             'Belangen omgeving'
-             ])
+            [
+                "",
+                "Waterkwaliteit & ecologie",
+                "Baggeren",
+                "Oeverstabiliteit",
+                "Maaien",
+                "Wateraanvoer",
+                "Vis(sserij)",
+                "Zwemwater",
+                "Vaarwegen",
+                "Woonboten",
+                "Belangen omgeving",
+            ],
+        )
 
     def save_to_db(self, width, depth, talud, reason):
         # ids = [feat[0] for feat in self.netwerktool.vl_track_layer.getFeatures()]
         # one hydrovak, as requested on 7-6-2022
-        idv = self.netwerktool.selected_hydrovak.hydrovak.get('id')
+        idv = self.netwerktool.selected_hydrovak.hydrovak.get("id")
 
         if idv:
             session = load_spatialite(self.netwerktool.path_legger_db)
@@ -93,21 +95,22 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
                  WHERE 
                   id = ?
             """,
-                [width, depth, talud, reason, idv]
+                [width, depth, talud, reason, idv],
             )
             # update table
             # set new value to trigger repaint
             self.netwerktool.legger_model.setDataItemKey(
-                self.netwerktool.selected_hydrovak,
-                'kijkp_breedte',
-                datetime.datetime.now().isoformat())
+                self.netwerktool.selected_hydrovak, "kijkp_breedte", datetime.datetime.now().isoformat()
+            )
 
-            self.netwerktool.selected_hydrovak.hydrovak.update({
-                'kijkp_breedte': width,
-                'kijkp_diepte': depth,
-                'kijkp_talud': talud,
-                'kijkp_reden': reason,
-            })
+            self.netwerktool.selected_hydrovak.hydrovak.update(
+                {
+                    "kijkp_breedte": width,
+                    "kijkp_diepte": depth,
+                    "kijkp_talud": talud,
+                    "kijkp_reden": reason,
+                }
+            )
             # for node in self.netwerktool.selected_hydrovak.hydrovak:
             #     node.hydrovak.update({
             #         'kijkp_breedte': width,
@@ -123,7 +126,7 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
             self.input_width.value(),
             self.input_depth.value(),
             self.input_talud.value(),
-            self.input_reason.currentText()
+            self.input_reason.currentText(),
         )
         self.close()
 
@@ -135,12 +138,7 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         super().close()
 
     def clear(self):
-        self.save_to_db(
-            None,
-            None,
-            None,
-            None
-        )
+        self.save_to_db(None, None, None, None)
         super().close()
 
     def closeEvent(self, event):

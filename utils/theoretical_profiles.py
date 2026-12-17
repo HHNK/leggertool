@@ -11,7 +11,7 @@ try:
 except ImportError:
     from sql_models.legger_database import load_spatialite
 
-log = logging.getLogger('legger.' + __name__)
+log = logging.getLogger("legger." + __name__)
 
 getcontext().prec = 8
 
@@ -37,13 +37,14 @@ Slope functions
 
 
 def get_gradient_norm(grondsoort):
-    if grondsoort.lower() == 'veen':
-        return HydroObject.gradient_norm_table['veen']
-    return HydroObject.gradient_norm_table['default']
+    if grondsoort.lower() == "veen":
+        return HydroObject.gradient_norm_table["veen"]
+    return HydroObject.gradient_norm_table["default"]
 
 
-def calc_pitlo_griffioen(flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing,
-                         begroeiingsdeel):
+def calc_pitlo_griffioen(
+    flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing, begroeiingsdeel
+):
     """
     A calculation of the formula for gradient in the water level according to Pitlo and Griffioen.
     Based on physical parameters like normative flow, ditch width, water depth and plant growth within the profile.
@@ -59,21 +60,21 @@ def calc_pitlo_griffioen(flow, ditch_bottom_width, water_depth, slope, friction_
 
     ditch_circumference = width_at_waterlevel + 2 * (1 - begroeiingsdeel) * water_depth
 
-    total_cross_section_area = 0.5 * (
-            width_at_waterlevel - ditch_bottom_width) * water_depth + ditch_bottom_width * water_depth
+    total_cross_section_area = (
+        0.5 * (width_at_waterlevel - ditch_bottom_width) * water_depth + ditch_bottom_width * water_depth
+    )
 
     A_1 = (1 - begroeiingsdeel) * total_cross_section_area
     A_2 = begroeiingsdeel * total_cross_section_area
     R = A_1 / ditch_circumference
     B = A_2 * friction_begroeiing
-    C = friction_manning * A_1 * (R ** 0.66666666666667)
+    C = friction_manning * A_1 * (R**0.66666666666667)
 
     if B == 0:
         gradient = 99999999
     else:
-
         try:
-            gradient = 100000 * (2 * B * flow + C ** 2 - C * sqrt(4 * B * flow + C ** 2)) / (2 * B ** 2)
+            gradient = 100000 * (2 * B * flow + C**2 - C * sqrt(4 * B * flow + C**2)) / (2 * B**2)
         except TypeError:
             gradient = 99999
 
@@ -81,13 +82,17 @@ def calc_pitlo_griffioen(flow, ditch_bottom_width, water_depth, slope, friction_
 
 
 def calc_hydraulic_radius(ditch_bottom_width, water_depth, slope):
-    ditch_circumference = (ditch_bottom_width
-                           + (sqrt(water_depth ** 2 + (slope * water_depth) ** 2))
-                           + (sqrt(water_depth ** 2 + (slope * water_depth) ** 2)))
+    ditch_circumference = (
+        ditch_bottom_width
+        + (sqrt(water_depth**2 + (slope * water_depth) ** 2))
+        + (sqrt(water_depth**2 + (slope * water_depth) ** 2))
+    )
 
-    ditch_cross_section_area = (ditch_bottom_width * water_depth
-                                + (0.5 * (water_depth * slope) * water_depth)
-                                + (0.5 * (water_depth * slope) * water_depth))
+    ditch_cross_section_area = (
+        ditch_bottom_width * water_depth
+        + (0.5 * (water_depth * slope) * water_depth)
+        + (0.5 * (water_depth * slope) * water_depth)
+    )
 
     # Formule: Hydraulische Straal = Nat Oppervlak/ Natte Omtrek
     hydraulic_radius = ditch_cross_section_area / ditch_circumference
@@ -100,25 +105,32 @@ def calc_bos_bijkerk(normative_flow, ditch_bottom_width, water_depth, slope, fri
     A calculation of the formula for gradient in the water level according to De Bos and Bijkerk.
     Based on physical parameters like normative flow, ditch width, water depth and slope.
     """
-    ditch_circumference, ditch_cross_section_area, hydraulic_radius = \
-        calc_hydraulic_radius(ditch_bottom_width, water_depth, slope)
+    ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
+        ditch_bottom_width, water_depth, slope
+    )
 
     # Formule: Gradient = Q / (((A*Kb*(waterdiepte^1/3))*(hydraulische straal^1/2)^2)*100000)
-    gradient_bos_bijkerk = ((normative_flow / (
-            ditch_cross_section_area * friction_bos_bijkerk * (water_depth ** 0.333333) *
-            (hydraulic_radius ** 0.5))) ** 2) * 100000
+    gradient_bos_bijkerk = (
+        (
+            normative_flow
+            / (ditch_cross_section_area * friction_bos_bijkerk * (water_depth**0.333333) * (hydraulic_radius**0.5))
+        )
+        ** 2
+    ) * 100000
 
     return gradient_bos_bijkerk
 
 
 def calc_manning(normative_flow, ditch_bottom_width, water_depth, slope, friction_manning=Km):
-    """ function not in use..."""
-    ditch_circumference, ditch_cross_section_area, hydraulic_radius = \
-        calc_hydraulic_radius(ditch_bottom_width, water_depth, slope)
+    """function not in use..."""
+    ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
+        ditch_bottom_width, water_depth, slope
+    )
 
     # Formule: Verhang = ((Q / (A*Km*(hydraulische straal^(2/3)))^2)*100000
-    gradient_manning = ((normative_flow /
-                         (ditch_cross_section_area * friction_manning * (hydraulic_radius ** 0.666667))) ** 2) * 100000
+    gradient_manning = (
+        (normative_flow / (ditch_cross_section_area * friction_manning * (hydraulic_radius**0.666667))) ** 2
+    ) * 100000
 
     return gradient_manning
 
@@ -161,10 +173,7 @@ def get_depth_list(from_depth, to_depth):
 
 
 class HydroObject(object):
-    gradient_norm_table = {
-        'veen': 2.0,
-        'default': 3.0
-    }
+    gradient_norm_table = {"veen": 2.0, "default": 3.0}
 
     """
      Compute the slope and width according to:
@@ -178,39 +187,41 @@ class HydroObject(object):
      """
 
     slopes = {
-        'veen': [
-            {'max_width_m': Decimal(4.0), 'slope_1_on': Decimal(2.0)},
-            {'max_width_m': Decimal(10.0), 'slope_1_on': Decimal(3.0)},
-            {'max_width_m': None, 'slope_1_on': Decimal(4.0)},
+        "veen": [
+            {"max_width_m": Decimal(4.0), "slope_1_on": Decimal(2.0)},
+            {"max_width_m": Decimal(10.0), "slope_1_on": Decimal(3.0)},
+            {"max_width_m": None, "slope_1_on": Decimal(4.0)},
         ],
-        'default': [
-            {'max_width_m': Decimal(6.0), 'slope_1_on': Decimal(1.5)},
-            {'max_width_m': None, 'slope_1_on': Decimal(2.0)},
-        ]
+        "default": [
+            {"max_width_m": Decimal(6.0), "slope_1_on": Decimal(1.5)},
+            {"max_width_m": None, "slope_1_on": Decimal(2.0)},
+        ],
     }
     over_depth = {
-        'veen': [
-            {'max_width_m': Decimal(2.0), 'over_depth': Decimal(0.25)},
-            {'max_width_m': None, 'over_depth': Decimal(0.35)},
+        "veen": [
+            {"max_width_m": Decimal(2.0), "over_depth": Decimal(0.25)},
+            {"max_width_m": None, "over_depth": Decimal(0.35)},
         ],
-        'default': [
-            {'max_width_m': Decimal(6.0), 'over_depth': Decimal(0.15)},
-            {'max_width_m': None, 'over_depth': Decimal(0.20)},
-        ]
+        "default": [
+            {"max_width_m": Decimal(6.0), "over_depth": Decimal(0.15)},
+            {"max_width_m": None, "over_depth": Decimal(0.20)},
+        ],
     }
 
-    def __init__(self,
-                 object_id,
-                 object_code,
-                 ditch_depth,
-                 zpeil_diff,
-                 ditch_width,
-                 category,
-                 slope_preference,
-                 grondsoort,
-                 length,
-                 normative_flow,
-                 debiet_inlaat):
+    def __init__(
+        self,
+        object_id,
+        object_code,
+        ditch_depth,
+        zpeil_diff,
+        ditch_width,
+        category,
+        slope_preference,
+        grondsoort,
+        length,
+        normative_flow,
+        debiet_inlaat,
+    ):
 
         self.object_id = object_id
         self.object_code = object_code
@@ -219,15 +230,14 @@ class HydroObject(object):
         self.ditch_width = Decimal(ditch_width) if ditch_width is not None else Decimal(999)
         self.category = category
         self.slope_preference = slope_preference
-        self.grondsoort = grondsoort.lower() if grondsoort is not None else ''
+        self.grondsoort = grondsoort.lower() if grondsoort is not None else ""
         self.length = length
         self.normative_flow = normative_flow
         self.debiet_inlaat = debiet_inlaat
         self.check_water_widths = sorted(
-            set(
-                [s['max_width_m'] for s in self.slope_table] + [s['max_width_m'] for s in self.over_depth_table]),
-            key=sorter_none_last)
-
+            set([s["max_width_m"] for s in self.slope_table] + [s["max_width_m"] for s in self.over_depth_table]),
+            key=sorter_none_last,
+        )
 
         self.gradient_norm_inlaat = None
         self.gradient_norm = None
@@ -239,13 +249,13 @@ class HydroObject(object):
         if self.grondsoort in self.gradient_norm_table:
             self.gradient_norm = self.gradient_norm_table[self.grondsoort]
         else:
-            self.gradient_norm = self.gradient_norm_table['default']
+            self.gradient_norm = self.gradient_norm_table["default"]
 
         self.gradient_norm_inlaat = self.gradient_norm
 
     @property
     def slope_table(self):
-        return self.slopes[self.grondsoort] if self.grondsoort in self.slopes else self.slopes['default']
+        return self.slopes[self.grondsoort] if self.grondsoort in self.slopes else self.slopes["default"]
 
     def get_slope(self, water_width):
         table = self.slope_table
@@ -255,18 +265,18 @@ class HydroObject(object):
         if water_width is None:
             water_width = Decimal(10000)
         for row in table:
-            if row.get('max_width_m') is None or row.get('max_width_m') >= water_width:
-                return row.get('slope_1_on')
+            if row.get("max_width_m") is None or row.get("max_width_m") >= water_width:
+                return row.get("slope_1_on")
 
     @property
     def over_depth_table(self):
-        return self.over_depth[self.grondsoort] if self.grondsoort in self.over_depth else self.over_depth['default']
+        return self.over_depth[self.grondsoort] if self.grondsoort in self.over_depth else self.over_depth["default"]
 
     def get_over_depth(self, water_width):
         table = self.over_depth_table
         for row in table:
-            if row.get('max_width_m') is None or row.get('max_width_m') >= water_width:
-                return row.get('over_depth')
+            if row.get("max_width_m") is None or row.get("max_width_m") >= water_width:
+                return row.get("over_depth")
 
     @staticmethod
     def bottom_width_from_water_width(water_width, slope, depth):
@@ -294,11 +304,11 @@ class HydroObject(object):
                 break
 
         return {
-            'water_width': Decimal(water_width),
-            'slope': slope,
-            'over_depth': Decimal(over_depth),
-            'bottom_width': Decimal(bottom_width),
-            'hydraulic_bottom_width': self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
+            "water_width": Decimal(water_width),
+            "slope": slope,
+            "over_depth": Decimal(over_depth),
+            "bottom_width": Decimal(bottom_width),
+            "hydraulic_bottom_width": self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
         }
 
     def get_profile_and_gradient_from_water_width_and_legger_depth(
@@ -321,12 +331,12 @@ class HydroObject(object):
         hydraulic_bottom_width = self.bottom_width_from_water_width(water_width, slope, hydraulic_depth)
 
         return {
-            'slope': slope,
-            'over_depth': extra_maintenance_depth,
-            'bottom_width': bottom_width,
-            'hydraulic_depth': hydraulic_depth,
-            'hydraulic_bottom_width': hydraulic_bottom_width,
-            'hydraulic_depth_inlet': hydraulic_depth + self.zpeil_diff,
+            "slope": slope,
+            "over_depth": extra_maintenance_depth,
+            "bottom_width": bottom_width,
+            "hydraulic_depth": hydraulic_depth,
+            "hydraulic_bottom_width": hydraulic_bottom_width,
+            "hydraulic_depth_inlet": hydraulic_depth + self.zpeil_diff,
         }
 
     def get_minimum_profile(self, hydraulic_depth):
@@ -348,18 +358,18 @@ class HydroObject(object):
                 break
 
         return {
-            'water_width': Decimal(water_width),
-            'slope': Decimal(slope),
-            'over_depth': Decimal(over_depth),
-            'bottom_width': Decimal(bottom_width),
-            'hydraulic_bottom_width': self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
+            "water_width": Decimal(water_width),
+            "slope": Decimal(slope),
+            "over_depth": Decimal(over_depth),
+            "bottom_width": Decimal(bottom_width),
+            "hydraulic_bottom_width": self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
         }
 
     def get_minimum_and_maximum(self, hydraulic_depth):
         # first try from max_width (ditch_width)
         minimum_profile = self.get_minimum_profile(hydraulic_depth)
 
-        if minimum_profile['water_width'] >= self.ditch_width:
+        if minimum_profile["water_width"] >= self.ditch_width:
             # minimum profile is wider than max_width,
             # so minimum profile is equal to maximum profile
             maximum_profile = minimum_profile
@@ -376,15 +386,19 @@ class HydroObject(object):
                 bottom_width = DEFAULT_MINIMAL_BOTTOM_WIDTH
                 water_width = self.water_width_from_bottom_width(bottom_width, slope, (hydraulic_depth + over_depth))
             maximum_profile = {
-                'water_width': Decimal(water_width),
-                'slope': Decimal(slope),
-                'bottom_width': Decimal(bottom_width),
-                'hydraulic_bottom_width': self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
-                'over_depth': Decimal(over_depth),
+                "water_width": Decimal(water_width),
+                "slope": Decimal(slope),
+                "bottom_width": Decimal(bottom_width),
+                "hydraulic_bottom_width": self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
+                "over_depth": Decimal(over_depth),
             }
             min_and_max_equal = False
 
-        return minimum_profile, maximum_profile, min_and_max_equal,
+        return (
+            minimum_profile,
+            maximum_profile,
+            min_and_max_equal,
+        )
 
 
 """
@@ -394,7 +408,7 @@ General Definitions
 
 def create_variants(legger_db_filepath):
     """
-        Main function for reading, calculating and writing the variants
+    Main function for reading, calculating and writing the variants
     """
     conn = load_spatialite(legger_db_filepath)
 
@@ -421,7 +435,8 @@ def create_variants(legger_db_filepath):
     # Part 2a: get begroeiingsvariants
     cursor.execute(
         "Select  id, naam, friction_manning, friction_begroeiing, begroeiingsdeel "
-        "from begroeiingsvariant ORDER BY begroeiingsdeel")
+        "from begroeiingsvariant ORDER BY begroeiingsdeel"
+    )
     begroeiingsvariants = cursor.fetchall()
 
     # Part 2b: get settings for depth rages from database
@@ -429,45 +444,52 @@ def create_variants(legger_db_filepath):
     cursor.execute("Select * from categorie")
     all_categories = cursor.fetchall()
 
-    min_depth_settings = {cat['categorie']: cat['variant_diepte_min'] for cat in all_categories
-                          if cat['variant_diepte_min'] is not None}
+    min_depth_settings = {
+        cat["categorie"]: cat["variant_diepte_min"] for cat in all_categories if cat["variant_diepte_min"] is not None
+    }
 
-    max_depth_settings = {cat['categorie']: cat['variant_diepte_max'] for cat in all_categories
-                          if cat['variant_diepte_max'] is not None}
+    max_depth_settings = {
+        cat["categorie"]: cat["variant_diepte_max"] for cat in all_categories if cat["variant_diepte_max"] is not None
+    }
 
     # additional: set max on 1.2 times th maximal depth within the specific category
     cursor.execute(
         "SELECT categorieoppwaterlichaam, max(diepte) as max_diepte FROM hydroobjects_kenmerken "
-        "WHERE diepte > 0 AND diepte < 10 GROUP BY categorieoppwaterlichaam ORDER BY categorieoppwaterlichaam ")
+        "WHERE diepte > 0 AND diepte < 10 GROUP BY categorieoppwaterlichaam ORDER BY categorieoppwaterlichaam "
+    )
     categories_max_depth = cursor.fetchall()
 
     last_category = 15
     for cat in categories_max_depth:
         try:
-            cat_max_depth = Decimal(cat['max_diepte']) * Decimal(1.2)
+            cat_max_depth = Decimal(cat["max_diepte"]) * Decimal(1.2)
         except TypeError:
-            log.warning('category max depth caclulation fault. Max depth is {} of type {}'.format(
-                cat['max_diepte'], type(cat['max_diepte'])))
+            log.warning(
+                "category max depth caclulation fault. Max depth is {} of type {}".format(
+                    cat["max_diepte"], type(cat["max_diepte"])
+                )
+            )
             cat_max_depth = Decimal(999)
 
-        if cat['categorieoppwaterlichaam'] in max_depth_settings:
-
-            max_depth_settings[cat['categorieoppwaterlichaam']] = min(
-                cat_max_depth, last_category, max_depth_settings[cat['categorieoppwaterlichaam']])
+        if cat["categorieoppwaterlichaam"] in max_depth_settings:
+            max_depth_settings[cat["categorieoppwaterlichaam"]] = min(
+                cat_max_depth, last_category, max_depth_settings[cat["categorieoppwaterlichaam"]]
+            )
         else:
-            max_depth_settings[cat['categorieoppwaterlichaam']] = min(cat['max_diepte'], cat_max_depth)
+            max_depth_settings[cat["categorieoppwaterlichaam"]] = min(cat["max_diepte"], cat_max_depth)
 
     # Part 3: calculate variants
     variants_table = []
 
     for hydro_object in hydro_objects:
-
         # get range of depths to calculate
         from_depth = min_depth_settings.get(hydro_object.category, DEFAULT_MINIMAL_WATER_DEPTH)
         to_depth = max_depth_settings.get(hydro_object.category, 8)
-        to_depth = hydro_object.ditch_depth * Decimal(1.2) \
-            if hydro_object.ditch_depth and hydro_object.ditch_depth * Decimal(1.2) > to_depth \
+        to_depth = (
+            hydro_object.ditch_depth * Decimal(1.2)
+            if hydro_object.ditch_depth and hydro_object.ditch_depth * Decimal(1.2) > to_depth
             else to_depth
+        )
 
         # calculate variants
         try:
@@ -488,11 +510,11 @@ def create_variants(legger_db_filepath):
 
             # loop over depths
             for hydraulic_depth in hydraulic_depth_list:
-
                 minimum_profile, maximum_profile, min_and_max_equal = hydro_object.get_minimum_and_maximum(
-                    hydraulic_depth)
+                    hydraulic_depth
+                )
 
-                bottom_width = minimum_profile.get('bottom_width')
+                bottom_width = minimum_profile.get("bottom_width")
 
                 for bv in begroeiingsvariants:
                     # initial values for finding profile which fits
@@ -508,50 +530,57 @@ def create_variants(legger_db_filepath):
 
                         # Bereken slope en waterbreedte
                         profile_size = hydro_object.get_profile_size_from_bottom_width_and_hydraulic_depth(
-                            hydraulic_depth, bottom_width)
+                            hydraulic_depth, bottom_width
+                        )
 
-                        if (maximum_profile.get('water_width') <= profile_size.get('water_width')):
-                            bottom_width = maximum_profile.get('bottom_width')
+                        if maximum_profile.get("water_width") <= profile_size.get("water_width"):
+                            bottom_width = maximum_profile.get("bottom_width")
                             profile_size = maximum_profile
 
-                        if last_slope != profile_size.get('slope'):
+                        if last_slope != profile_size.get("slope"):
                             # todo: slope has changed, so change profile_width setting
-                            last_slope = profile_size.get('slope')
+                            last_slope = profile_size.get("slope")
 
                         # Begin berekenen verhang
                         gradient_pitlo_griffioen = calc_pitlo_griffioen(
                             abs(hydro_object.normative_flow),
-                            profile_size.get('hydraulic_bottom_width'),
+                            profile_size.get("hydraulic_bottom_width"),
                             hydraulic_depth,
-                            profile_size.get('slope'),
-                            bv['friction_manning'],
-                            bv['friction_begroeiing'],
-                            bv['begroeiingsdeel']
+                            profile_size.get("slope"),
+                            bv["friction_manning"],
+                            bv["friction_begroeiing"],
+                            bv["begroeiingsdeel"],
                         )
 
                         gradient_pitlo_griffioen_inlaat = None
-                        if (gradient_pitlo_griffioen <= hydro_object.gradient_norm and
-                                hydro_object.debiet_inlaat is not None and hydro_object.debiet_inlaat != 0.0):
+                        if (
+                            gradient_pitlo_griffioen <= hydro_object.gradient_norm
+                            and hydro_object.debiet_inlaat is not None
+                            and hydro_object.debiet_inlaat != 0.0
+                        ):
                             # check inlaat
                             if hydraulic_depth + hydro_object.zpeil_diff >= Decimal(0.05):
                                 gradient_pitlo_griffioen_inlaat = calc_pitlo_griffioen(
                                     abs(hydro_object.debiet_inlaat),
-                                    profile_size.get('hydraulic_bottom_width'),
+                                    profile_size.get("hydraulic_bottom_width"),
                                     hydraulic_depth + hydro_object.zpeil_diff,
-                                    profile_size.get('slope'),
-                                    bv['friction_manning'],
-                                    bv['friction_begroeiing'],
-                                    bv['begroeiingsdeel']
+                                    profile_size.get("slope"),
+                                    bv["friction_manning"],
+                                    bv["friction_begroeiing"],
+                                    bv["begroeiingsdeel"],
                                 )
                             else:
                                 gradient_pitlo_griffioen_inlaat = 999
 
                         # stop when gradient is ok or maximum width is reached (except for the first variant with
                         # the lowest friction)
-                        if ((gradient_pitlo_griffioen <= hydro_object.gradient_norm and
-                             (
-                                     gradient_pitlo_griffioen_inlaat is None or gradient_pitlo_griffioen_inlaat <= hydro_object.gradient_norm_inlaat))
-                                or (profile_size['water_width'] >= maximum_profile.get('water_width'))):
+                        if (
+                            gradient_pitlo_griffioen <= hydro_object.gradient_norm
+                            and (
+                                gradient_pitlo_griffioen_inlaat is None
+                                or gradient_pitlo_griffioen_inlaat <= hydro_object.gradient_norm_inlaat
+                            )
+                        ) or (profile_size["water_width"] >= maximum_profile.get("water_width")):
                             # calc some final values
 
                             if hydro_object.debiet_inlaat is None:
@@ -563,54 +592,65 @@ def create_variants(legger_db_filepath):
                                 if hydraulic_depth + hydro_object.zpeil_diff >= Decimal(0.05):
                                     gradient_pitlo_griffioen_inlaat = calc_pitlo_griffioen(
                                         abs(hydro_object.debiet_inlaat),
-                                        profile_size.get('hydraulic_bottom_width'),
+                                        profile_size.get("hydraulic_bottom_width"),
                                         hydraulic_depth + hydro_object.zpeil_diff,
-                                        profile_size.get('slope'),
-                                        bv['friction_manning'],
-                                        bv['friction_begroeiing'],
-                                        bv['begroeiingsdeel']
+                                        profile_size.get("slope"),
+                                        bv["friction_manning"],
+                                        bv["friction_begroeiing"],
+                                        bv["begroeiingsdeel"],
                                     )
                                 else:
                                     gradient_pitlo_griffioen_inlaat = 999
-                            if gradient_pitlo_griffioen_inlaat and gradient_pitlo_griffioen_inlaat > gradient_pitlo_griffioen:
+                            if (
+                                gradient_pitlo_griffioen_inlaat
+                                and gradient_pitlo_griffioen_inlaat > gradient_pitlo_griffioen
+                            ):
                                 afvoer_leidend = 0
                             else:
                                 afvoer_leidend = 1
 
                             object_waterdepth_id = "{0}_{1:.2f}-{2:.0f}".format(
-                                hydro_object.object_id,
-                                hydraulic_depth,
-                                bv['id'])
+                                hydro_object.object_id, hydraulic_depth, bv["id"]
+                            )
 
                             try:
                                 if gradient_pitlo_griffioen > hydro_object.gradient_norm:
                                     opmerkingen = "voldoet niet aan de norm."
-                                elif gradient_pitlo_griffioen_inlaat is not None and gradient_pitlo_griffioen_inlaat > hydro_object.gradient_norm:
+                                elif (
+                                    gradient_pitlo_griffioen_inlaat is not None
+                                    and gradient_pitlo_griffioen_inlaat > hydro_object.gradient_norm
+                                ):
                                     opmerkingen = "inlaat voldoet niet aan de norm."
                                 else:
                                     opmerkingen = ""
                             except Exception as e:
-                                log.error('error bij check gradient %s - %s hydraulic_depth: %s',
-                                          hydro_object.object_id, hydraulic_depth, e)
+                                log.error(
+                                    "error bij check gradient %s - %s hydraulic_depth: %s",
+                                    hydro_object.object_id,
+                                    hydraulic_depth,
+                                    e,
+                                )
                                 opmerkingen = str(e)
 
-                            variants_table.append([
-                                object_waterdepth_id,
-                                hydro_object.object_id,  # hydro_id
-                                bv['id'],  # begroeiingsvariant_id,
-                                profile_size.get('over_depth') + hydraulic_depth,  # diepte,
-                                profile_size.get('water_width'),  # waterbreedte,
-                                bottom_width,  # bodembreedte,
-                                profile_size.get('slope'),  # talud,
-                                hydraulic_depth,  # hydraulische_diepte,
-                                profile_size.get('water_width'),  # hydraulische_waterbreedte,
-                                profile_size.get('hydraulic_bottom_width'),  # hydraulische_bodembreedte,
-                                profile_size.get('slope'),  # hydraulische_talud,
-                                gradient_pitlo_griffioen,  # verhang,
-                                gradient_pitlo_griffioen_inlaat,  # verhang_inlaat,
-                                afvoer_leidend,  # afvoer_leidend,
-                                opmerkingen,  # opmerkingen
-                            ])
+                            variants_table.append(
+                                [
+                                    object_waterdepth_id,
+                                    hydro_object.object_id,  # hydro_id
+                                    bv["id"],  # begroeiingsvariant_id,
+                                    profile_size.get("over_depth") + hydraulic_depth,  # diepte,
+                                    profile_size.get("water_width"),  # waterbreedte,
+                                    bottom_width,  # bodembreedte,
+                                    profile_size.get("slope"),  # talud,
+                                    hydraulic_depth,  # hydraulische_diepte,
+                                    profile_size.get("water_width"),  # hydraulische_waterbreedte,
+                                    profile_size.get("hydraulic_bottom_width"),  # hydraulische_bodembreedte,
+                                    profile_size.get("slope"),  # hydraulische_talud,
+                                    gradient_pitlo_griffioen,  # verhang,
+                                    gradient_pitlo_griffioen_inlaat,  # verhang_inlaat,
+                                    afvoer_leidend,  # afvoer_leidend,
+                                    opmerkingen,  # opmerkingen
+                                ]
+                            )
                             # break out while loop
                             break
                         else:
@@ -621,7 +661,7 @@ def create_variants(legger_db_filepath):
                     is_first_variant = False
 
         except ValueError as e:
-            log.info('can not calculate variant for profile %s', hydro_object.object_id)
+            log.info("can not calculate variant for profile %s", hydro_object.object_id)
             log.critical(e)
             continue
 
@@ -640,27 +680,32 @@ def create_variants(legger_db_filepath):
             return "{0:.{1}f}".format(value, decimals)
 
     def parse_row(row_data):
-        return "( {} )".format(", ".join([
-            parse_string(row_data[0]),  # id,
-            parse_string(row_data[1]),  # hydro_id
-            parse_string(row_data[2]),  # begroeiingsvariant_id,
-            parse_float(row_data[3]),  # diepte,
-            parse_float(row_data[4]),  # waterbreedte,
-            parse_float(row_data[5]),  # bodembreedte,
-            parse_float(row_data[6]),  # talud,
-            parse_float(row_data[7]),  # hydraulische_diepte,
-            parse_float(row_data[8]),  # hydraulische_waterbreedte,
-            parse_float(row_data[9]),  # hydraulische_bodembreedte,
-            parse_float(row_data[10]),  # hydraulische_talud,
-            parse_float(row_data[11]),  # verhang,
-            parse_float(row_data[12]),  # verhang_inlaat,
-            parse_float(row_data[13]),  # afvoer_leidend,
-            parse_string(row_data[14]),  # opmerkingen
-        ]))
+        return "( {} )".format(
+            ", ".join(
+                [
+                    parse_string(row_data[0]),  # id,
+                    parse_string(row_data[1]),  # hydro_id
+                    parse_string(row_data[2]),  # begroeiingsvariant_id,
+                    parse_float(row_data[3]),  # diepte,
+                    parse_float(row_data[4]),  # waterbreedte,
+                    parse_float(row_data[5]),  # bodembreedte,
+                    parse_float(row_data[6]),  # talud,
+                    parse_float(row_data[7]),  # hydraulische_diepte,
+                    parse_float(row_data[8]),  # hydraulische_waterbreedte,
+                    parse_float(row_data[9]),  # hydraulische_bodembreedte,
+                    parse_float(row_data[10]),  # hydraulische_talud,
+                    parse_float(row_data[11]),  # verhang,
+                    parse_float(row_data[12]),  # verhang_inlaat,
+                    parse_float(row_data[13]),  # afvoer_leidend,
+                    parse_string(row_data[14]),  # opmerkingen
+                ]
+            )
+        )
 
     data = ",".join([parse_row(row) for row in variants_table])
 
-    cursor.executescript("""
+    cursor.executescript(
+        """
         BEGIN;
         CREATE TEMP TABLE tmp_varianten(
             id TEXT PRIMARY KEY, 
@@ -727,16 +772,17 @@ def create_variants(legger_db_filepath):
         DROP TABLE tmp_varianten;
         
         --COMMIT;        
-    """.format(data=data))
+    """.format(data=data)
+    )
 
     conn.commit()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import sys
 
     os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
     os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"
-    sys.path.append('/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins')
+    sys.path.append("/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins")
 
-    create_variants('//Users/bastiaanroos/Documents/testdata/leggertool/callantsoog4.sqlite')
+    create_variants("//Users/bastiaanroos/Documents/testdata/leggertool/callantsoog4.sqlite")

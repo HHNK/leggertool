@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 class DatabaseSelection(QObject):
     """QGIS Plugin Implementation."""
 
-    tool_name = 'sqlite_polder_selection'
+    tool_name = "sqlite_polder_selection"
 
     def __init__(self, iface, ref_root_tool):
         """Constructor.
@@ -34,8 +34,8 @@ class DatabaseSelection(QObject):
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
 
-        self.icon_path = ':/plugins/legger/media/icon_add_datasource.png'
-        self.menu_text = u'Selecteer de spatialite database met de database van de hydro-objecten van de polder'
+        self.icon_path = ":/plugins/legger/media/icon_add_datasource.png"
+        self.menu_text = "Selecteer de spatialite database met de database van de hydro-objecten van de polder"
 
         self.is_active = False
         self.dialog = None
@@ -59,16 +59,13 @@ class DatabaseSelection(QObject):
         """Run method that loads and starts the plugin"""
 
         if not self.is_active:
-
             self.is_active = True
 
             if self.dialog is None:
                 # Create the dialog (after translation) and keep reference
                 self.dialog = PolderSelectionWidget(
-                    parent=None,
-                    iface=self.iface,
-                    parent_class=self,
-                    root_tool=self.root_tool)
+                    parent=None, iface=self.iface, parent_class=self, root_tool=self.root_tool
+                )
 
             # connect to provide cleanup on closing of dockwidget
             self.dialog.closingDialog.connect(self.on_close_dialog)
@@ -76,8 +73,8 @@ class DatabaseSelection(QObject):
             # show the widget
             self.dialog.show()
         else:
-           # todo: fix this code for qgis3
-           # self.dialog.setWindowState(
-           #     self.dialog.windowState() & ~Qt.WindowMinimized |
-           #     Qt.WindowActive)
-           self.dialog.raise_()
+            # todo: fix this code for qgis3
+            # self.dialog.setWindowState(
+            #     self.dialog.windowState() & ~Qt.WindowMinimized |
+            #     Qt.WindowActive)
+            self.dialog.raise_()

@@ -10,37 +10,135 @@ from legger.tests.netwerk_opbouw import bouw_netwerk
 from legger.utils.calc_gradient import calc_gradient_for_network
 
 EENVOUDIG_NETWERK = [
-    {'id': 1, "streefpeil": 1, 'debiet': 1.5, 'verhang': 2, 'direction': 1, 'categorieoppwaterlichaam': 1,
-     'geometry': [(0, 1000), (0, 0)]},
-    {'id': 2, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 2000), (0, 1000)]},
-    {'id': 3, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': None,
-     'geometry': [(1000, 1000), (0, 1000)]},
-    {'id': 4, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 1,
-     'geometry': [(0, 3000), (0, 2000)]},
-    {'id': 5, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 3,
-     'geometry': [(0, 4000), (0, 3000)]},
+    {
+        "id": 1,
+        "streefpeil": 1,
+        "debiet": 1.5,
+        "verhang": 2,
+        "direction": 1,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(0, 1000), (0, 0)],
+    },
+    {
+        "id": 2,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 2000), (0, 1000)],
+    },
+    {
+        "id": 3,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": None,
+        "geometry": [(1000, 1000), (0, 1000)],
+    },
+    {
+        "id": 4,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(0, 3000), (0, 2000)],
+    },
+    {
+        "id": 5,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 3,
+        "geometry": [(0, 4000), (0, 3000)],
+    },
 ]
 
 NETWERK_MET_LUS = [
-    {'id': 1, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 1000), (0, 0)]},
-    {'id': 2, "streefpeil": 1, 'debiet': 0.8, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 2000), (0, 1000)]},
-    {'id': 3, "streefpeil": 1, 'debiet': 1.2, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 3000), (0, 2000)]},
-    {'id': 4, "streefpeil": 1, 'debiet': 1.0, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 4000), (0, 3000)]},
-    {'id': 5, "streefpeil": 1, 'debiet': 0.4, 'verhang': 1, 'direction': 2, 'categorieoppwaterlichaam': 1,
-     'geometry': [(1000, 1000), (0, 1000)]},
-    {'id': 6, "streefpeil": 1, 'debiet': 1.2, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 1,
-     'geometry': [(1000, 1000), (1000, 0)]},
-    {'id': 7, "streefpeil": 1, 'debiet': 1.4, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 1,
-     'geometry': [(1000, 0), (0, 0)]},
-    {'id': 8, "streefpeil": 1, 'debiet': 0.6, 'verhang': 1, 'direction': 1, 'categorieoppwaterlichaam': 2,
-     'geometry': [(0, 2000), (1000, 1000)]},
-    {'id': 9, "streefpeil": 1, 'debiet': 2.6, 'verhang': 1, 'direction': 2, 'categorieoppwaterlichaam': 1,
-     'geometry': [(0, -1000), (0, 0)]},
+    {
+        "id": 1,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 1000), (0, 0)],
+    },
+    {
+        "id": 2,
+        "streefpeil": 1,
+        "debiet": 0.8,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 2000), (0, 1000)],
+    },
+    {
+        "id": 3,
+        "streefpeil": 1,
+        "debiet": 1.2,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 3000), (0, 2000)],
+    },
+    {
+        "id": 4,
+        "streefpeil": 1,
+        "debiet": 1.0,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 4000), (0, 3000)],
+    },
+    {
+        "id": 5,
+        "streefpeil": 1,
+        "debiet": 0.4,
+        "verhang": 1,
+        "direction": 2,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(1000, 1000), (0, 1000)],
+    },
+    {
+        "id": 6,
+        "streefpeil": 1,
+        "debiet": 1.2,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(1000, 1000), (1000, 0)],
+    },
+    {
+        "id": 7,
+        "streefpeil": 1,
+        "debiet": 1.4,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(1000, 0), (0, 0)],
+    },
+    {
+        "id": 8,
+        "streefpeil": 1,
+        "debiet": 0.6,
+        "verhang": 1,
+        "direction": 1,
+        "categorieoppwaterlichaam": 2,
+        "geometry": [(0, 2000), (1000, 1000)],
+    },
+    {
+        "id": 9,
+        "streefpeil": 1,
+        "debiet": 2.6,
+        "verhang": 1,
+        "direction": 2,
+        "categorieoppwaterlichaam": 1,
+        "geometry": [(0, -1000), (0, 0)],
+    },
 ]
 
 
@@ -63,7 +161,6 @@ def tot_verhang_per_lijn(rows):
 
 
 class TestGradientCalculationGraph(unittest.TestCase):
-
     def test_simple_network(self):
         """
         network:
@@ -91,8 +188,8 @@ class TestGradientCalculationGraph(unittest.TestCase):
         o <-1- o <-2- o ||<-4- o <-5- o
         """
         rows = [row.copy() for row in EENVOUDIG_NETWERK]
-        rows[3]['streefpeil'] = 2
-        rows[4]['streefpeil'] = 2
+        rows[3]["streefpeil"] = 2
+        rows[4]["streefpeil"] = 2
 
         tot_verhang = tot_verhang_per_lijn(rows)
 
@@ -139,7 +236,7 @@ class TestHerverdelingHuidigGedrag(unittest.TestCase):
 
         expected = {1: 1e-07, 2: 0.8, 3: 1.2, 4: 1.0, 5: 1.4, 6: 2.2, 7: 2.4, 8: 0.6, 9: 1e-07}
         for oid, debiet in expected.items():
-            self.assertAlmostEqual(lines[oid].debiet_modified, debiet, 9, msg=f'lijn {oid}')
+            self.assertAlmostEqual(lines[oid].debiet_modified, debiet, 9, msg=f"lijn {oid}")
         self.assertListEqual([9], [oid for oid, line in lines.items() if line.reversed])
         self.assertListEqual([9], [oid for oid, line in lines.items() if line.forced_direction])
 
@@ -148,6 +245,6 @@ class TestHerverdelingHuidigGedrag(unittest.TestCase):
 
         expected = {1: 1e-07, 2: 1e-07, 3: 1.2, 4: 1.0, 5: 0.6, 6: 0.8, 7: 1.0, 8: 1e-07, 9: 1.2000001}
         for oid, debiet in expected.items():
-            self.assertAlmostEqual(lines[oid].debiet_modified, debiet, 9, msg=f'lijn {oid}')
+            self.assertAlmostEqual(lines[oid].debiet_modified, debiet, 9, msg=f"lijn {oid}")
         self.assertListEqual([8], [oid for oid, line in lines.items() if line.reversed])
         self.assertListEqual([8], [oid for oid, line in lines.items() if line.forced_direction])
