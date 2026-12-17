@@ -22,6 +22,34 @@ pg.setConfigOption('background', 'w')
 pg.setConfigOption('foreground', 'k')
 
 
+ACTIVE_LINE_WIDTH = 4
+HOVER_LINE_WIDTH = 3
+DEFAULT_LINE_WIDTH = 1
+ACTIVE_Z_VALUE = 5
+HOVER_Z_VALUE = 3
+DEFAULT_Z_VALUE = 0
+LEGGER_DEPTH_Z_VALUE = 10
+
+
+def darker_color(color, factor=0.6):
+    """Geef een donkerdere tint van een kleur.
+
+    Parameters
+    ----------
+    color : sequence of int
+        Kleur als RGB of RGBA, met waarden van 0 tot en met 255.
+    factor : float, optional
+        Vermenigvuldigingsfactor voor de RGB-waarden; kleiner is donkerder.
+
+    Returns
+    -------
+    tuple of int
+        Kleur in dezelfde vorm, met donkerdere RGB-waarden en dezelfde alpha.
+    """
+    color = tuple(color)
+    return tuple(int(c * factor) for c in color[:3]) + color[3:]
+
+
 class LeggerPlotWidget(pg.PlotWidget):
 
     def __init__(self, parent=None, name="", session=None, legger_model=None, variant_model=None):
@@ -42,8 +70,8 @@ class LeggerPlotWidget(pg.PlotWidget):
             x=[],
             y=[],
             connect='finite',
-            pen=pg.mkPen(color=(0, 0, 0), width=2, style=Qt.DotLine))
-        self.legger_depth_plot.setZValue(10)
+            pen=pg.mkPen(color=(0, 0, 0), width=HOVER_LINE_WIDTH, style=Qt.DotLine))
+        self.legger_depth_plot.setZValue(LEGGER_DEPTH_Z_VALUE)
         self.addItem(self.legger_depth_plot)
 
         if legger_model:
@@ -106,9 +134,31 @@ class LeggerPlotWidget(pg.PlotWidget):
                 x = [-0.5 * float(bottom_width), 0.5 * float(bottom_width)]
                 y = [waterline - float(depth), waterline - float(depth)]
                 self.legger_depth_plot.setPen(
-                    pg.mkPen(color=item.color.value, width=2, style=Qt.DotLine))
+                    pg.mkPen(color=darker_color(item.color.value),
+                             width=HOVER_LINE_WIDTH, style=Qt.DotLine))
             break
         self.legger_depth_plot.setData(x=x, y=y)
+
+    def style_variant_line(self, item):
+        """Zet kleur, dikte en volgorde van de lijn van een profielvariant.
+
+        Het gekozen profiel krijgt een donkerdere tint, een dikkere lijn en
+        ligt boven de andere varianten, zodat het opvalt.
+
+        Parameters
+        ----------
+        item : ProfileModel row
+            Rij uit het variantmodel, met de lijn in ``item._plot``.
+        """
+        if item.active.value:
+            item._plot.setPen(color=darker_color(item.color.value), width=ACTIVE_LINE_WIDTH)
+            item._plot.setZValue(ACTIVE_Z_VALUE)
+        elif item.hover.value:
+            item._plot.setPen(color=item.color.value, width=HOVER_LINE_WIDTH)
+            item._plot.setZValue(HOVER_Z_VALUE)
+        else:
+            item._plot.setPen(color=item.color.value, width=DEFAULT_LINE_WIDTH)
+            item._plot.setZValue(DEFAULT_Z_VALUE)
 
     def add_variant_lines(self, index, to_index=None):
 
@@ -120,19 +170,14 @@ class LeggerPlotWidget(pg.PlotWidget):
             width = [p[0] for p in item.points.value]
             height = [p[1] - self.reference_level for p in item.points.value]
 
-            if item.active.value:
-                line_width = 3
-            else:
-                line_width = 1
-
             plot_item = pg.PlotDataItem(
                 x=width,
                 y=height,
-                connect='finite',
-                pen=pg.mkPen(color=item.color.value, width=line_width))
+                connect='finite')
 
             # keep reference
             item._plot = plot_item
+            self.style_variant_line(item)
             self.addItem(item._plot)
 
         self.draw_legger_depth_line()
@@ -146,15 +191,7 @@ class LeggerPlotWidget(pg.PlotWidget):
         model = self.variant_model
         if model.columns[index.column()].name in ['color', 'active']:
             item = model.rows[index.row()]
-            if item.active.value:
-                item._plot.setPen(color=item.color.value,
-                                  width=3)
-            elif item.hover.value:
-                item._plot.setPen(color=item.color.value,
-                                  width=3)
-            else:
-                item._plot.setPen(color=item.color.value,
-                                  width=1)
+            self.style_variant_line(item)
             self.draw_legger_depth_line()
 
     def clear_measured_plots(self):
