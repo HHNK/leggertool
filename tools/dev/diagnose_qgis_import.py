@@ -40,6 +40,38 @@ def probeer(label, functie):
     return True
 
 
+def geladen_modules():
+    """Geef de DLL's die in dit proces zijn geladen (alleen Windows).
+
+    Returns
+    -------
+    list of pathlib.Path
+        Pad van elke geladen module.
+    """
+    from ctypes import wintypes
+
+    psapi = ctypes.WinDLL("psapi")
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    process = kernel32.GetCurrentProcess()
+    modules = (wintypes.HMODULE * 4096)()
+    needed = wintypes.DWORD()
+    psapi.EnumProcessModules.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    psapi.GetModuleFileNameExW.argtypes = [wintypes.HANDLE, wintypes.HMODULE, wintypes.LPWSTR, wintypes.DWORD]
+    psapi.EnumProcessModules(process, modules, ctypes.sizeof(modules), ctypes.byref(needed))
+    paths = []
+    for module in modules[: needed.value // ctypes.sizeof(wintypes.HMODULE)]:
+        name = ctypes.create_unicode_buffer(1024)
+        psapi.GetModuleFileNameExW(process, module, name, 1024)
+        paths.append(Path(name.value))
+    return paths
+
+
 def main():
     """Druk de diagnose af."""
     prefix = Path(sys.prefix)
@@ -71,14 +103,33 @@ def main():
 
     if os.name == "nt":
         bin_dir = prefix / "Library" / "bin"
-        for name in ("qgis_core.dll", "qgis_analysis.dll", "qgis_gui.dll"):
-            probeer(f"laad {name}", lambda name=name: ctypes.WinDLL(str(bin_dir / name)))
+        eigen = {path.name.lower() for path in bin_dir.glob("*.dll")} | {
+            path.name.lower() for path in prefix.glob("*.dll")
+        }
+
+        # een DLL die al van buiten de omgeving is geladen, wint van de gelijknamige DLL in de omgeving
+        for path in geladen_modules():
+            if path.name.lower() in eigen and prefix not in path.parents:
+                print(f"al geladen van buiten de omgeving: {path}")
 
         # gelijknamige DLL's buiten de omgeving kunnen een andere versie zijn
-        eigen = {path.name.lower() for path in bin_dir.glob("*.dll")}
-        for folder in (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32",):
-            dubbel = sorted(path.name for path in folder.glob("*.dll") if path.name.lower() in eigen)
-            print(f"ook in {folder}: {dubbel}")
+        system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        print(
+            f"ook in {system32}: {sorted(path.name for path in system32.glob('*.dll') if path.name.lower() in eigen)}"
+        )
+
+        # laad elke DLL van de omgeving apart: wat hier als eerste faalt, is de oorzaak
+        mislukt = []
+        for path in sorted(bin_dir.glob("*.dll")):
+            try:
+                ctypes.WinDLL(str(path))
+            except OSError as error:
+                mislukt.append(f"{path.name} ({error.winerror})")
+        print(f"DLL's in Library/bin die niet laden ({len(mislukt)}): {mislukt}")
+
+        for path in geladen_modules():
+            if path.name.lower() in eigen and prefix not in path.parents:
+                print(f"na het laden van buiten de omgeving: {path}")
 
     probeer("import qgis._core", lambda: importlib.import_module("qgis._core"))
     probeer("import qgis.core", lambda: importlib.import_module("qgis.core"))
