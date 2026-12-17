@@ -41,6 +41,14 @@ pre-commit = ">=4.3"
 # tests draaien zonder beeldscherm
 QT_QPA_PLATFORM = "offscreen"
 
+# QGIS 3.44.14 voor Windows (build py312h0374717_2) is gebouwd tegen abseil 20260526, maar laat
+# ook een nieuwere abseil toe. Met libprotobuf dat tegen de nieuwere abseil is gebouwd mislukt
+# `import qgis.core` met "DLL load failed ... The specified procedure could not be found".
+# Vastgesteld met tools/dev/diagnose_qgis_import.py. Kan weg zodra een nieuwere build van QGIS
+# zonder deze regel laadt.
+[feature.dev.target.win-64.dependencies]
+libabseil = "20260526.*"
+
 [feature.dev.tasks]
 postinstall = "pre-commit install --install-hooks"
 
