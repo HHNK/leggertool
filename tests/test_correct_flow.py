@@ -1,25 +1,54 @@
-import os
-import shutil
-import tempfile
 import unittest
 from copy import deepcopy
 from random import shuffle
 
-from legger.utils.network import Network, Node, Line, Graph
+from legger.tests.volledig import volledig_bestand, werkkopie
+from legger.utils.network import Graph, Network
+from legger.utils.network import Line as NetworkLine
+from legger.utils.network import Node as NetworkNode
 
 
-# lokale testdatabase (staat niet in git); zonder dit bestand wordt de test overgeslagen
-CASTRICUM_SQLITE = os.path.join(os.path.dirname(__file__), 'data', 'legger_castricum.sqlite')
+def Node(oid):
+    """Maak een knoop zonder locatie.
+
+    Parameters
+    ----------
+    oid : int
+        Id van de knoop.
+
+    Returns
+    -------
+    legger.utils.network.Node
+    """
+    return NetworkNode(oid=oid, point=None)
+
+
+def Line(**kwargs):
+    """Maak een lijn met alleen de voor de test relevante eigenschappen.
+
+    De overige verplichte eigenschappen van een lijn (debiet uit de database,
+    streefpeil, soort vak, aantal duikers, verhang) krijgen de waarde None.
+
+    Parameters
+    ----------
+    **kwargs
+        Eigenschappen van de lijn, zoals oid, startnode_id, endnode_id,
+        category, length, debiet_3di en debiet_modified.
+
+    Returns
+    -------
+    legger.utils.network.Line
+    """
+    defaults = {'debiet': None, 'target_level': None, 'soort_vak': None, 'duiker_count': None, 'verhang': None}
+    return NetworkLine(**{**defaults, **kwargs})
 
 
 class TestRealNetwork(unittest.TestCase):
 
-    @unittest.skipUnless(os.path.exists(CASTRICUM_SQLITE), 'testdatabase legger_castricum.sqlite ontbreekt')
+    @volledig_bestand('legger_castricum.sqlite')
     def test_reflow_castricum(self):
         # de test schrijft naar de database: werk op een kopie
-        test_dir = tempfile.mkdtemp(prefix='legger_test_')
-        self.addCleanup(shutil.rmtree, test_dir, ignore_errors=True)
-        test_sqlite = shutil.copy(CASTRICUM_SQLITE, test_dir)
+        test_sqlite = werkkopie(self, 'legger_castricum.sqlite')
 
         network = Network(test_sqlite)
         network.build_graph_tables()
@@ -74,11 +103,11 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             lines=self.lines,
             nodes=self.nodes
         ))
-        self.assertListEqual([100], sorted([n.id for n in network.get_startnodes()]))
+        self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
         # reverse have no effect (because also debiet is switched)
         self.lines[4].reverse()
-        self.assertListEqual([100], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([104, 105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
         self.assertEqual(103, self.lines[4].outflow_node().id)
         self.assertEqual(104, self.lines[4].inflow_node().id)
@@ -102,8 +131,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             lines=lines,
             nodes=nodes
         ))
-        self.assertListEqual([100, 104], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([103, 105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100, 104], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([103, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
         self.assertEqual(104, lines[4].outflow_node().id)
         self.assertEqual(103, lines[4].inflow_node().id)
@@ -119,8 +148,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             nodes=nodes
         ))
 
-        self.assertListEqual([100, 104], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([103, 105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100, 104], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([103, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
         self.assertEqual(104, lines[4].outflow_node().id)
         self.assertEqual(103, lines[4].inflow_node().id)
@@ -140,8 +169,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             lines=self.lines,
             nodes=self.nodes
         ))
-        self.assertListEqual([101], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([100, 104, 105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([101], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([100, 104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
     def test_startnrs_splitted_stream(self):
         """ test get start nrs with one simple network with 2 end points
@@ -157,8 +186,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             lines=self.lines,
             nodes=self.nodes
         ))
-        self.assertListEqual([100, 105], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([104], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100, 105], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([104], sorted([n.id for n in network.graph.get_endnodes()]))
 
     def test_startnrs_shuffled_input(self):
         """ test with network of test 'test_startnrs_one_shared_startpoint', with different
@@ -175,8 +204,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
 
             graph = Graph(lines=lines, nodes=nodes)
             network = Network("", graph=graph)
-            self.assertListEqual([101], sorted([n.id for n in network.get_startnodes()]))
-            self.assertListEqual([100, 104, 105], sorted([n.id for n in network.get_endnodes()]))
+            self.assertListEqual([101], sorted([n.id for n in network.graph.get_startnodes()]))
+            self.assertListEqual([100, 104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
 
     def test_build_tree_small_bidirectional(self):
@@ -193,8 +222,8 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             lines=self.lines,
             nodes=self.nodes
         ))
-        self.assertListEqual([100], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([104, 105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
 
 class TestTheoreticalComplexerNetwork(unittest.TestCase):
@@ -251,8 +280,8 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
             lines=self.lines,
             nodes=self.nodes
         ))
-        self.assertListEqual([100], sorted([n.id for n in network.get_startnodes()]))
-        self.assertListEqual([105], sorted([n.id for n in network.get_endnodes()]))
+        self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
+        self.assertListEqual([105], sorted([n.id for n in network.graph.get_endnodes()]))
 
     # def test_fill_bidirectional_gaps(self):
     #     """

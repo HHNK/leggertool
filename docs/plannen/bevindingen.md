@@ -7,11 +7,11 @@ startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitH
 
 | Nr | Waar | Wat | Vermoedelijk gevolg |
 |---|---|---|---|
-| 6 | hele repo | 23 van de bestaande tests falen al vóór de refactor (verouderde aanroepen, ontbrekend testbestand). | Wordt in stap 2 onderzocht; verwachte uitkomsten wijzigen alleen na overleg. |
 | 7 | hele repo | 4 keer een niet-bestaande naam (ruff `F821`). | Vermoedelijk een fout zodra die regel wordt uitgevoerd. Locaties volgen bij de lint-nulmeting (stap 4). |
-| 8 | `tests/test_correct_flow.py`, `test_reflow_castricum` | De lokale testdatabase `tests/data/legger_castricum.sqlite` (2021) heeft de kolom `kenmerken.soort_vak` niet; de test faalt op `no such column: kn.soort_vak`. | De test draait pas weer met een bijgewerkte database. Hoort bij punt 6. |
-| 9 | `tests/test_profile_match.py` | De test laat een leeg bestand `tests/data/test_spatialite_with_matchprof.sqlite` achter als het bronbestand ontbreekt. | Vervuilt de testdata-map (staat buiten git). Hoort bij punt 6. |
+| 8 | `tests/test_correct_flow.py`, `test_reflow_castricum` | De lokale testdatabase `legger_castricum.sqlite` (2021) heeft de kolom `kenmerken.soort_vak` niet; de test faalt op `no such column: kn.soort_vak`. | De test draait pas weer met een bijgewerkte database in `tests/data_lokaal/`. |
 | 10 | `tests/utilities.py`, `get_qgis_app` | Een `ImportError` wordt ingeslikt en de functie geeft dan vier keer `None` terug. Daardoor viel jarenlang niet op dat de tests zonder QGIS-applicatie draaiden (zie opgelost punt 2). | Een kapotte testopzet blijft onzichtbaar. |
+| 11 | `utils/network.py`, `Network.force_direction` | Startknopen krijgen in de boom lijnnummer `-1`. Verderop wordt dat nummer gebruikt als index (`self.graph.line(line_nr)`), en `-1` is in Python de laatste lijn van de lijst. Die laatste lijn wordt daardoor behandeld als de lijn van elke startknoop en kan worden omgekeerd en op "richting geforceerd" gezet. | De uitkomst van het herverdelen hangt af van de volgorde van de lijnen. In het testnetwerk met lus krijgt de uitstroomlijn 0,0000001 in plaats van 2,6 m³/s (verwachting van de oude test). Het huidige gedrag is vastgelegd in `tests/test_gradient_graph.py`, voor twee volgordes. |
+| 12 | `tests/test_network.py` | De oude tests op de boomopbouw (`cum_weight`, `min_category_in_path`, `upstream_arcs`) zijn niet overgenomen: de boom heeft in de huidige code een andere opbouw en deze uitkomsten bestaan daar niet in die vorm. | De boomopbouw wordt vastgelegd met de referentie-uitkomsten op de kleine testset. |
 
 ## Opgelost op 17 december 2026
 
@@ -22,3 +22,5 @@ startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitH
 | 3 | `sql_models/sqlalchemy_add_columns.py:83` en `:84` | Reguliere expressie met `\d` in een gewone string. | Raw string. |
 | 4 | `sql_models/legger.py` | `declarative_base()` uit de oude plek in SQLAlchemy. | Import uit `sqlalchemy.orm`. |
 | 5 | `tests/test_network.py`, `tests/test_gradient.py`, `utils/legger_map_manager.py`, `utils/export_to_demo_gpkg.py` | `QgsField(..., QVariant.Double)` is verouderd in QGIS 3.44. | Vervangen door `QMetaType.Type.…`; gecontroleerd dat type, lengte en precisie van de velden gelijk blijven. |
+| 6 | `tests/` | 23 tests faalden al vóór de refactor. | De 7 tests op theoretische netwerken draaien weer met ongewijzigde verwachte uitkomsten (alleen de aanroepen zijn bijgewerkt). De 13 tests op de verdwenen netwerkklasse worden overgeslagen; de netwerken en de verwachte uitkomsten voor het verhang zijn overgenomen in `tests/test_gradient_graph.py` en kloppen ongewijzigd. De 3 tests op een databasebestand horen nu bij `pixi run test-volledig` en worden overgeslagen als het bestand in `tests/data_lokaal/` ontbreekt. Zie ook open punt 11 en 12. |
+| 9 | `tests/test_profile_match.py`, `tests/test_db_definition.py` | Er bleef een leeg bestand `tests/data/test_spatialite_with_matchprof.sqlite` achter als het bronbestand ontbrak. | De tests worden overgeslagen als het bestand ontbreekt en werken anders op een kopie in een tijdelijke map. |

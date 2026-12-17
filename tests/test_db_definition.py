@@ -1,18 +1,15 @@
-import os.path
 import unittest
 
 from legger.sql_models.legger import HydroObject
 from legger.sql_models.legger_database import LeggerDatabase
+from legger.tests.volledig import DATA_LOKAAL, volledig_bestand
 
 
 class TestReadTdiResults(unittest.TestCase):
     def setUp(self):
-        self.legger_db = os.path.join(
-            os.path.dirname(__file__),
-            'data',
-            'test_spatialite_with_matchprof.sqlite'
-        )
+        self.legger_db = str(DATA_LOKAAL / 'test_spatialite_with_matchprof.sqlite')
 
+    @volledig_bestand('test_spatialite_with_matchprof.sqlite')
     def test_with_query(self):
         db = LeggerDatabase(self.legger_db)
         session = db.get_session()

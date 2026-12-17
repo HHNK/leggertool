@@ -13,6 +13,7 @@ Installeer [pixi](https://pixi.sh) en draai vanuit de map van de plugin:
 
     pixi install            # eenmalig, haalt QGIS en de tools op
     pixi run test           # de tests
+    pixi run test-volledig  # tests op volledige bestanden in tests/data_lokaal/ (buiten git)
     pixi run style-check    # opmaak en volgorde van imports
     pixi run lint           # lintcontrole
     pixi run external       # vult external/ met de pakketten die de plugin meebrengt

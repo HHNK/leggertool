@@ -14,9 +14,13 @@ from qgis.analysis import QgsVectorLayerDirector
 from legger.utils.network import Network
 
 
-# todo: rewrite for Network class (instead of new Network class))
+OUDE_NETWERKKLASSE = (
+    "geschreven voor de netwerkklasse op basis van de QGIS-netwerkanalyse, die niet meer bestaat; "
+    "de netwerken en verwachte uitkomsten zijn overgenomen in tests/test_gradient_graph.py (zie docs/plannen/bevindingen.md, punt 6)"
+)
 
-# @unittest.skipIf()
+
+@unittest.skip(OUDE_NETWERKKLASSE)
 class TestGradientCalculationNetwork(unittest.TestCase):
 
     def setUp(self):
