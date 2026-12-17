@@ -1,0 +1,65 @@
+[workspace]
+name = "leggertool"
+channels = ["conda-forge"]
+# De sleutel `subdir` in de platformlijst bestaat sinds pixi 0.85.
+requires-pixi = ">=0.85"
+platforms = [
+    # QGIS van conda-forge vraagt op de Mac minimaal macOS 13.3
+    { subdir = "osx-arm64", macos = "13.3" },
+    "win-64",
+    "linux-64",
+]
+
+# De pakketten die de plugin zelf meebrengt in `external/`. Python staat op 3.12:
+# de versie die QGIS 3.44 op Windows meelevert en daarmee de ondergrens.
+[feature.plugin.dependencies]
+python = "3.12.*"
+pip = "*"
+
+[feature.plugin.pypi-dependencies]
+sqlalchemy = ">=2.0.59,<2.1"
+geoalchemy2 = ">=0.18.4,<0.19"
+typing-extensions = ">=4.6"
+pyqtgraph = ">=0.13.7,<0.14"
+
+[feature.plugin.tasks]
+# vult external/ met de versies uit pixi.lock; zie docs en tools/dev/vul_external.py
+external = "python tools/dev/vul_external.py"
+
+# Ontwikkelomgeving: QGIS zelf, de tests en de opmaak- en lintcontrole.
+[feature.dev.dependencies]
+qgis = "3.44.*"
+# levert de QGIS-installatie op Windows en de Mac zelf mee; het conda-pakket niet
+matplotlib-base = "*"
+pandas = "*"
+shapely = "*"
+pytest = ">=8.4"
+ruff = ">=0.14"
+pre-commit = ">=4.3"
+
+[feature.dev.activation.env]
+# tests draaien zonder beeldscherm
+QT_QPA_PLATFORM = "offscreen"
+
+[feature.dev.tasks]
+postinstall = "pre-commit install --install-hooks"
+
+# python -m pytest, zoals in de andere HHNK-repo's
+test = "python -m pytest"
+
+_sort_imports-check = "ruff check . --select I --force-exclude"
+_fmt-check = "ruff format . --check --force-exclude"
+style-check = { depends-on = ["_sort_imports-check", "_fmt-check"] }
+
+_sort_imports = "ruff check . --select I --fix --force-exclude"
+_fmt = "ruff format . --force-exclude"
+style = { depends-on = ["_sort_imports", "_fmt"] }
+
+lint = "ruff check . --force-exclude"
+
+pre-commit-run = "pre-commit run --all-files"
+
+[environments]
+# dezelfde solve-group: de omgeving `plugin` is een deel van `default`, met dezelfde versies
+default = { features = ["plugin", "dev"], solve-group = "default" }
+plugin = { features = ["plugin"], no-default-feature = true, solve-group = "default" }

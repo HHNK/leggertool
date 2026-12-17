@@ -6,6 +6,20 @@ the water gradiant calculated with 3di model results
 
 Current version is tested for QGIS version 3.4 and 3.12 and ThreeDiToolbox version 1.13
 
+## Ontwikkelen
+
+De ontwikkelomgeving staat in `pixi.toml`: QGIS 3.44 met Python 3.12, pytest, ruff en pre-commit.
+Installeer [pixi](https://pixi.sh) en draai vanuit de map van de plugin:
+
+    pixi install            # eenmalig, haalt QGIS en de tools op
+    pixi run test           # de tests
+    pixi run style-check    # opmaak en volgorde van imports
+    pixi run lint           # lintcontrole
+    pixi run external       # vult external/ met de pakketten die de plugin meebrengt
+
+Een losse QGIS-installatie is voor de tests niet nodig. De regels voor opmaak en lint staan in
+`ruff.toml` en zijn gelijk aan die van de andere HHNK-repo's.
+
 ## Installation
 
 Steps for installation of this QGIS plugin:

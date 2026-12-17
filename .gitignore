@@ -108,3 +108,6 @@ tests/data/
 remote_debugger_settings.py
 layer_styles/generated/
 .DS_Store
+
+# pixi
+.pixi/

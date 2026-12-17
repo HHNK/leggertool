@@ -1,0 +1,2 @@
+# pixi.lock is gegenereerd; toon het niet in diffs en voeg het niet regel voor regel samen
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true
