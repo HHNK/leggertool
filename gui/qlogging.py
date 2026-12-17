@@ -1,16 +1,14 @@
-"""Module for setting up both python and qgis logging.
+"""Instellen van de logging van Python en van QGIS.
 
-In our plugin code, we just want to use ``logger.info()`` and so. This ought
-to end up in a logfile we can look at for debug purposes. Ideally, customers
-can mail it to us.
+In de code van de plugin wordt gewoon ``logger.info()`` en dergelijke gebruikt. Dat komt in
+een logbestand dat te bekijken is bij het zoeken naar fouten en dat gebruikers kunnen
+opsturen.
 
-Log messages also ought to end up in qgis's ``QgsMessageLog`` at the bottom of
-the screen (if you've enabled it). We should set this up only for our own
-messages, btw.
+De meldingen komen ook in de ``QgsMessageLog`` van QGIS onderaan het scherm (als die
+aanstaat); alleen de meldingen van deze plugin.
 
-TODO: there probably needs to be some tweaking of log levels. Perhaps the
-verbosity ought to be made configurable.
-
+TODO uit de oorspronkelijke code: de logniveaus vragen waarschijnlijk nog afstelling;
+misschien moet de uitgebreidheid instelbaar worden.
 """
 
 import logging
@@ -28,22 +26,21 @@ logger = logging.getLogger(__name__)
 
 
 class QgisLogHandler(logging.Handler):
-    """logging handler to get python log messages into the qgis MessageLog."""
+    """Loghandler die logmeldingen van Python in de ``QgsMessageLog`` van QGIS zet."""
 
     def emit(self, record):
-        """Show log message in the message area
+        """Toon een logmelding in het meldingenpaneel van QGIS.
 
-        We map the python log level to qgis' levels. Note: qgis doesn't
-        distinguish between ERROR and WARNING. Normally, we use WARNING for
-        stuff that might be wrong and ERROR for stuff that really is wrong. We
-        hardly use CRITICAL. So it is best to treat python's ERROR level as
-        ``qgis.Critical``, as that's the most useful distinction.
+        Het logniveau van Python wordt omgezet naar dat van QGIS: ``ERROR`` en hoger wordt
+        ``Qgis.Critical``, ``WARNING`` wordt ``Qgis.Warning`` en de rest ``Qgis.Info``.
 
-        We don't do popups or messagebar stuff: that kind of UI decisions is
-        best left to the actual UI code. Some logger.error() messages should
-        be shown to the user in the message bar, but others not. We cannnot
-        make a generic decision here.
+        Er komen hier geen pop-ups of meldingen in de meldingenbalk: dat soort keuzes hoort bij de
+        code van de schermen, omdat niet elke foutmelding aan de gebruiker getoond hoeft te worden.
 
+        Parameters
+        ----------
+        record : logging.LogRecord
+            De logmelding.
         """
         msg = self.format(record)
 
@@ -58,31 +55,27 @@ class QgisLogHandler(logging.Handler):
 
 
 def logfile_path():
-    """Return logfile location
+    """Geef de plek van het logbestand.
 
-    We place the logfile (called :py:data:`LOGFILE_NAME`) inside our qgis
-    profile's directory.
+    Het logbestand (``LOGFILE_NAME``) staat in de map van het QGIS-profiel.
 
-    returns:
-        full path (str) to our logfile
-
+    Returns
+    -------
+    str
+        Volledig pad naar het logbestand.
     """
     return os.path.join(QgsApplication.qgisSettingsDirPath(), LOGFILE_NAME)
 
 
 def setup_logging():
-    """Set up python and qgis logging.
+    """Stel de logging van Python en van QGIS in.
 
-    We are called (once) from :py:func:`legger.classFactory`, which
-    qgis calls when loading our plugin.
+    Wordt één keer aangeroepen vanuit ``legger.classFactory``, die QGIS aanroept bij het laden
+    van de plugin.
 
-    All python logging should go to the console and to a log file. Every time
-    we start, we start the file anew.
-
-    The qgis logging inside the interface should only be what we ourselves
-    want to log, to prevent us from adding messages from other plugins
-    multiple times.
-
+    Alle logging van Python gaat naar de console en naar een logbestand; bij elke start begint
+    het bestand opnieuw. In het meldingenpaneel van QGIS komen alleen de meldingen van deze
+    plugin (vanaf niveau ``INFO``), zodat meldingen van andere plugins niet dubbel verschijnen.
     """
     root_logger = logging.getLogger("")
     our_plugin_logger = logging.getLogger("legger")

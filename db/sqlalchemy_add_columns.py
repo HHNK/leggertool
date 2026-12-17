@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""function for adding fields ot tables based on sqlalchmy orm definitions.
-Copied from stackoverflow:
-https://stackoverflow.com/questions/2103274/sqlalchemy-add-new-field-to-class-and-create-corresponding-column-in-table  # noqa
+"""Tabellen en kolommen aan een database toevoegen op basis van de modellen van SQLAlchemy.
+
+Overgenomen van Stack Overflow:
+https://stackoverflow.com/questions/2103274/sqlalchemy-add-new-field-to-class-and-create-corresponding-column-in-table
 """
 
 import logging
@@ -16,9 +17,27 @@ log = logging.getLogger(__name__)
 
 
 def create_and_upgrade(engine, metadata):
-    """For each table in metadata, if it is not in the database then create it.
-    If it is in the database then add any missing columns and warn about any
-    columns whose spec has changed"""
+    """Breng de database in lijn met de modellen, voor zover dat zonder verlies kan.
+
+    Een tabel die nog niet bestaat wordt aangemaakt. Bij een bestaande tabel worden ontbrekende
+    kolommen toegevoegd met ``ALTER TABLE``. Kolommen waarvan de specificatie in de database afwijkt
+    van het model en kolommen die wel in de database maar niet in het model staan, worden alleen als
+    waarschuwing gelogd.
+
+    Parameters
+    ----------
+    engine : sqlalchemy.engine.Engine
+        Engine van de database die wordt bijgewerkt.
+    metadata : sqlalchemy.MetaData
+        Metadata met de tabellen zoals ze volgens de modellen horen te zijn.
+
+    Notes
+    -----
+    Lukt het toevoegen van een kolom niet, om welke reden ook, dan wordt dat alleen als waarschuwing
+    gelogd. Een kolom met een constraint wordt daardoor niet toegevoegd.
+    Na een ``CompileError`` bij het vergelijken van een kolom gaat de vergelijking verder met de
+    specificaties die nog van een eerdere kolom over zijn.
+    """
     db_metadata = MetaData()
     db_metadata.bind = engine
 
@@ -94,6 +113,18 @@ def create_and_upgrade(engine, metadata):
 
 
 def _column_names(table):
+    """Geef de kolomnamen van een tabel.
+
+    Parameters
+    ----------
+    table : sqlalchemy.Table
+        Tabel uit het model of uit de database.
+
+    Returns
+    -------
+    set of str
+        De namen van de kolommen.
+    """
     # Autoloaded columns return unicode column names - make sure we treat all
     # are equal
     return set((i.name for i in table.c))

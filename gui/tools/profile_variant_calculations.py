@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # (c) Nelen & Schuurmans, see LICENSE.rst.
 # bewerking threedi_result_selection.py van de ThreeDiToolbox QGis plugin
+"""Knop in de werkbalk die het scherm opent waarmee de profielvarianten worden berekend.
+
+Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
+"""
 
 import logging
 import os
@@ -14,19 +18,30 @@ log = logging.getLogger(__name__)
 
 
 class ProfileCalculations(QObject):
-    """QGIS Plugin Implementation."""
+    """Onderdeel van de plugin dat het scherm voor het berekenen van profielvarianten opent.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS, waarmee de plugin de applicatie kan aansturen.
+    root_tool : object
+        Hoofdobject van de plugin, waar de verwijzingen naar databases en bestanden staan.
+
+    Attributes
+    ----------
+    icon_path : str
+        Pad van het pictogram voor de werkbalk.
+    menu_text : str
+        Tekst bij de knop.
+    is_active : bool
+        Of het scherm open is.
+    dialog : ProfileCalculationWidget or None
+        Het geopende scherm.
+    """
 
     tool_name = "profile_variant_calculations"
 
     def __init__(self, iface, root_tool):
-        """Constructor.
-
-        :param iface: An interface instance that will be passed to this class
-            which provides the hook by which you can manipulate the QGIS
-            application at run time.
-        :param root_tool: A reference to the parent window where the reference to databases and files are declared.
-        :type iface: QgsInterface
-        """
         # Save reference to the QGIS interface
         QObject.__init__(self)
         self.iface = iface
@@ -42,23 +57,27 @@ class ProfileCalculations(QObject):
         self.dialog = None
 
     def on_unload(self):
-        """Cleanup necessary items here when dialog is closed"""
-
+        """Sluit het scherm als de plugin wordt uitgeladen."""
         # disconnects
         if self.dialog:
             self.dialog.close()
 
     def on_close_dialog(self):
-        """Cleanup necessary items here when dialog is closed"""
-
+        """Ruim op als het scherm wordt gesloten: koppel het signaal los en laat het scherm los."""
         self.dialog.closingDialog.disconnect(self.on_close_dialog)
 
         self.dialog = None
         self.is_active = False
 
     def run(self):
-        """Run method that loads and starts the plugin"""
+        """Open het scherm voor het berekenen van profielvarianten, of haal het naar voren als het al open is.
 
+        Notes
+        -----
+        De 3Di-gegevensbron komt uit de plugin ThreeDiToolbox. Lukt dat niet, om welke reden ook
+        (kale ``except``), dan gaat in plaats van de gegevensbron een tekst met een aanwijzing voor
+        de gebruiker als ``ts_datasource`` naar het scherm.
+        """
         try:
             tdi_plugin = plugins["ThreeDiToolbox"]
             ts_datasource = tdi_plugin.ts_datasource

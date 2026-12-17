@@ -1,4 +1,9 @@
-"""Beschikbare profielvarianten en de keuze daaruit in het hoofdvenster."""
+"""Beschikbare profielvarianten en de keuze daaruit in het hoofdvenster.
+
+Vult de tabel met profielvarianten van het geselecteerde hydrovak, slaat een
+handmatig ingevoerd profiel op als variant en verwerkt het aanvinken en
+aanwijzen van een variant in de tabel.
+"""
 
 import logging
 
@@ -27,9 +32,61 @@ log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
 
 
 class LeggerWidgetVariants:
-    """Deel van ``LeggerWidget``: beschikbare profielvarianten en de keuze daaruit in het hoofdvenster."""
+    """Deel van ``LeggerWidget``: beschikbare profielvarianten en de keuze daaruit in het hoofdvenster.
+
+    De klasse is een mixin en werkt alleen als deel van ``LeggerWidget``. Ze
+    gebruikt van die klasse onder meer ``self.variant_model`` (de tabel met
+    varianten), ``self.legger_model`` (de leggerboom), ``self.session``,
+    ``self.selected_hydrovak`` en de keuzelijsten voor het begroeiingsfilter
+    en de strategieen.
+    """
 
     def update_available_variants(self):
+        """Vul de tabel met profielvarianten van het geselecteerde hydrovak opnieuw.
+
+        De tabel wordt eerst geleegd. Is er geen hydrovak geselecteerd
+        (``self.selected_hydrovak_db`` is None), dan blijft de tabel leeg.
+        Anders worden de varianten van het hydrovak opgehaald, gesorteerd op
+        diepte, en gefilterd op ``self.active_begroeiings_variant``:
+
+        - ``"alle"``: alle varianten;
+        - ``"opgegeven"``: de varianten met de begroeiingsvariant van het
+          hydrovak, plus de gekozen variant;
+        - ``"standaard"``: alleen de varianten met een standaardprofielcode;
+        - naam van een begroeiingsvariant: de varianten met die
+          begroeiingsvariant, plus de gekozen variant.
+
+        Per variant komt er een rij in ``self.variant_model`` met de maten, de
+        overdiepte en overbreedte ten opzichte van de gemeten maten (eerste
+        rij van ``kenmerken``), het verhang met kleur en de vier punten van
+        het dwarsprofiel. De knop om de keuze te wissen staat alleen aan als
+        een van de rijen de gekozen variant is.
+
+        Notes
+        -----
+        - De kolom met de begroeiingsvariant toont de standaardprofielcode
+          (grijs) als de variant die heeft, anders de naam van de
+          begroeiingsvariant; bij een handmatig profiel (id begint met
+          ``m_``) staat er ``(hand)`` achter en is de cel groen.
+        - De kleur van de rij volgt uit het grootste van ``verhang`` en
+          ``verhang_inlaat``, geinterpoleerd tussen de kleuren voor 1,0, 3,0
+          en 4,0 (``LOW_COLOR``, ``OK_COLOR``, ``HIGH_COLOR`` uit de
+          instellingen). De gekozen variant is dekkend, de andere zijn
+          grotendeels doorzichtig.
+        - De overbreedte is rood als de variant breder is dan de gemeten
+          breedte en grijs als ze niet te bepalen is.
+        - Zonder streefpeil worden de punten van het profiel getekend ten
+          opzichte van de waterlijn (peil 0,0).
+
+        Opvallend in de code:
+
+        - ``over_width`` komt alleen in de rij als ``over_depth`` bekend is
+          (de voorwaarde kijkt naar ``over_depth``, niet naar ``over_width``).
+        - Bij het filter ``"standaard"`` wordt de gekozen variant niet
+          toegevoegd als die geen standaardprofielcode heeft; bij de andere
+          filters wel.
+        - De lokale variabele ``verhang`` wordt gezet maar niet gebruikt.
+        """
         item = self.selected_hydrovak
         hydro_object = self.selected_hydrovak_db
 
@@ -167,8 +224,38 @@ class LeggerWidgetVariants:
         self.clear_variant_button.setDisabled(not has_active_variant)
 
     def update_available_profiles(self, item, calc_out):
-        """
-        used for updating ranges after adding a profile manually
+        """Sla een handmatig ingevoerd profiel op als variant en kies het.
+
+        Wordt aangeroepen bij het opslaan in het venster voor handmatige
+        invoer. De opmerking wordt samengevoegd met de opmerkingen van het
+        hydrovak, de variant wordt opgeslagen en gecommit, de tabel met
+        varianten wordt opnieuw gevuld, de kleinste en grootste diepte van het
+        hydrovak in de boom worden zo nodig verruimd en de nieuwe variant
+        wordt in de tabel aangevinkt. Dat aanvinken zet de keuze door via
+        ``data_changed_variant``.
+
+        Parameters
+        ----------
+        item : LeggerTreeItem
+            Item van het hydrovak in de leggerboom.
+        calc_out : dict
+            Uitkomst van de handmatige invoer, met onder meer ``water_depth``,
+            ``water_width``, ``bottom_width``, ``talud``, ``hydraulic_depth``,
+            ``hydraulic_bottom_width``, ``gradient``, ``gradient_inlet``,
+            ``begroeiingsvariant_id`` en ``opmerking``.
+
+        Notes
+        -----
+        Zonder ``water_depth`` of ``water_width`` gebeurt er niets.
+
+        Het id van de variant is ``m_<hydro_id>_<diepte>_<begroeiingsvariant_id>``,
+        met de diepte afgerond op twee decimalen. Bestaat dat id al, dan komt
+        er een volgnummer achter (``_1``, ``_2``, ...). ``afvoer_leidend`` is
+        True als het verhang bij inlaat groter is dan het verhang.
+
+        De naam wijkt af van wat de methode doet: er wordt een variant
+        opgeslagen en gekozen, niet alleen een bereik bijgewerkt. De controle
+        ``if item is not None`` staat na regels die ``item`` al gebruiken.
         """
         # first save
         if not calc_out.get("water_depth") or not calc_out.get("water_width"):
@@ -256,10 +343,52 @@ class LeggerWidgetVariants:
         self.variant_model.setData(index, True, Qt.CheckStateRole)
 
     def data_changed_variant(self, index):
-        """
-        changes during selection and hover of variant table
+        """Verwerk het aanvinken of aanwijzen van een variant in de tabel.
 
-        index (QIndex): index of changed field
+        Is gekoppeld aan ``dataChanged`` van ``self.variant_model``. Alleen
+        wijzigingen in de kolommen ``active`` en ``hover`` doen iets.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de gewijzigde cel in de tabel met varianten.
+
+        Notes
+        -----
+        Kolom ``active``, aangevinkt:
+
+        1. De andere rijen worden uitgevinkt (er is hoogstens een variant
+           gekozen) en de knoppen voor bewerken en wissen gaan aan.
+        2. Het traject wordt bepaald: is er een eindpunt (``ep``), dan zijn
+           dat de items van het geselecteerde hydrovak tot en met het
+           eindpunt, zonder het geselecteerde hydrovak zelf. Is er geen
+           eindpunt en vraagt de strategie om een traject
+           (``selected_branch_...``), dan volgt een melding en wordt alleen
+           het geselecteerde hydrovak gewijzigd.
+        3. ``loop_tree`` trekt de variant door volgens de gekozen strategieen
+           en de sessie wordt gecommit. De wijzigingen komen als een stap op
+           de undo-stapel.
+        4. Mislukt het opslaan, dan volgt een rollback, worden de al
+           bijgewerkte hydrovakken in de boom teruggezet naar hun oude keuze
+           en volgt een melding. Er komt dan geen stap op de undo-stapel.
+        5. Het lengteprofiel wordt opnieuw getekend en de knoppen voor
+           ongedaan maken worden bijgewerkt.
+
+        Kolom ``active``, uitgevinkt: de kleur van de rij wordt doorzichtig
+        gemaakt en het lengteprofiel opnieuw getekend. De opgeslagen keuze
+        verandert daarbij niet.
+
+        Kolom ``hover``, aan: de andere rijen gaan uit de hover en de
+        voorbeelddiepte (``selected_depth_tmp``) in de boom wordt gewist.
+        Zonder eindpunt volgt een melding en stopt de verwerking, ook bij een
+        strategie die geen traject nodig heeft. Met eindpunt loopt
+        ``loop_tree`` met ``hover=True`` door de boom: er wordt niets
+        opgeslagen, de hydrovakken die de variant zouden krijgen worden op de
+        kaart getoond (filter op de laag van de boom) en het lengteprofiel
+        wordt opnieuw getekend.
+
+        Kolom ``hover``, uit: de voorbeelddiepte en het filter op de kaartlaag
+        worden gewist en het lengteprofiel wordt opnieuw getekend.
         """
         item = self.variant_model.rows[index.row()]
         if self.variant_model.columns[index.column()].name == "active":
@@ -394,14 +523,37 @@ class LeggerWidgetVariants:
                 self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
 
     def onSelectBegroeiingsVariant(self):
+        """Neem de keuze uit het begroeiingsfilter over en vul de tabel met varianten opnieuw."""
         self.active_begroeiings_variant = self.begroeiings_combo.currentText()
         self.update_available_variants()
 
     def get_begroeiings_variant(self):
+        """Geef de waarde die bij de keuze in het begroeiingsfilter hoort.
+
+        Returns
+        -------
+        BegroeiingsVariant or str
+            De gekozen begroeiingsvariant, of ``"all"``, ``"standard"`` of
+            ``"pre_selected"`` bij de vaste opties.
+        """
         return self.begroeiings_varianten[self.begroeiings_combo.currentText()]
 
     def get_begroeiings_strategy(self):
+        """Geef de gekozen strategie voor de begroeiingsvariant bij het doortrekken.
+
+        Returns
+        -------
+        str
+            ``"all_upstream"`` of ``"only_this_hydrovak"``.
+        """
         return self.begroeiings_variant_strategies[self.begroeiings_strategy_combo.currentText()]
 
     def get_child_selection_strategy(self):
+        """Geef de gekozen strategie voor welke hydrovakken bij het doortrekken meegaan.
+
+        Returns
+        -------
+        str
+            Een van de waarden van ``child_strategy`` van ``loop_tree``.
+        """
         return self.child_selection_strategies[self.child_selection_strategy_combo.currentText()]

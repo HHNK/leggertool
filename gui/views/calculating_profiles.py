@@ -1,3 +1,9 @@
+"""Rekenvenster met de stappen van de berekening voor een leggerdatabase.
+
+Elke stap heeft een knop die de bijbehorende rekenfunctie uit ``legger.core`` start en een knop met
+uitleg. Onderaan staat een tekstvak met de terugkoppeling van de laatst uitgevoerde stap.
+"""
+
 import datetime
 import logging
 import time
@@ -25,21 +31,42 @@ log = logging.getLogger(__name__)
 
 
 class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
-    """Dialog for making the pre-process steps for the Legger"""
+    """Venster met de stappen om de leggerdatabase van een polder door te rekenen.
+
+    De stappen zijn: hydro-objecten snappen, debieten herverdelen, profielvarianten berekenen,
+    standaardprofielen toevoegen, de data controleren, standaardprofielen invullen waar mogelijk, de fit
+    van de varianten bepalen, de totale opstuwing berekenen en de legger exporteren.
+
+    Parameters
+    ----------
+    parent : QWidget
+        Bovenliggend venster.
+    iface : QgisInterface
+        Interface van QGIS.
+    polder_datasource : str
+        Pad van de leggerdatabase (spatialite) van de polder.
+    ts_datasource : TimeseriesDatasourceModel
+        Databron met 3Di-resultaten; hieruit worden de paden van model, gridadmin en netCDF gelezen.
+    parent_class : object
+        De tool die dit venster heeft gemaakt.
+
+    Attributes
+    ----------
+    closingDialog : pyqtSignal
+        Wordt afgegeven als het venster sluit.
+    feedbacktext : QTextEdit
+        Tekstvak met de terugkoppeling van de laatst uitgevoerde stap.
+
+    Notes
+    -----
+    De paden ``path_model_db``, ``path_result_db`` en ``path_result_nc`` worden bij het openen bepaald; lukt
+    dat niet, dan bevatten ze een foutmelding als tekst. Ze worden in deze klasse verder niet gebruikt, net
+    als ``timestep``, ``surge_selection``, ``timestamps``, ``last_timestep_text`` en ``last_surge_text``.
+    """
 
     closingDialog = pyqtSignal()
 
     def __init__(self, parent, iface, polder_datasource, ts_datasource, parent_class):
-        """Constructor
-
-        parent (QtWidget): Qt parent Widget
-        iface (QgisInterface: QGiS interface
-        polder_datasource (str): Path to the 'legger' spatialite of a polder
-        ts_datasource (TimeseriesDatasourceModel): 3di datasource of results
-        parent_class: the tool class which instantiated this widget. Is used
-             here for storing volatile information
-        returns: None
-        """
         super(ProfileCalculationWidget, self).__init__(parent)
 
         self.parent_class = parent_class
@@ -81,6 +108,13 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.last_surge_text = "kies opstuwingsnorm"
 
     def setup_ui(self):
+        """Bouw het venster op: per stap een groep met een knop en een uitlegknop, daaronder de terugkoppeling.
+
+        Notes
+        -----
+        ``form_row`` wordt aangemaakt met het venster als ouder terwijl het venster al een layout heeft, en
+        blijft leeg. Ook ``bottom_row`` blijft leeg.
+        """
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
         self.verticalLayout.setObjectName("verticalLayout")
 
@@ -352,7 +386,17 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
+        """Zet de venstertitel en de teksten op de knoppen.
 
+        Parameters
+        ----------
+        Dialog : QWidget
+            Venster waarvan de titel wordt gezet; in de praktijk dit venster zelf.
+
+        Returns
+        -------
+        None
+        """
         Dialog.setWindowTitle("Bereken de profielvarianten van de polder")
         self.save_button.setText("Opslaan en sluiten")
         self.step_redirect_flow_button.setText("Kies eerst eindpunten, dan herverdeel debieten")
@@ -376,26 +420,40 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.cancel_button.setText("Cancel")
 
     def closeEvent(self, event):
-        """
-        event (QtEvent): event triggering close
-        returns: None
-        """
+        """Geef ``closingDialog`` af en accepteer het sluiten.
 
+        Parameters
+        ----------
+        event : QCloseEvent
+            Gebeurtenis die het sluiten in gang zet.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Roept binnen de afhandeling zelf nogmaals ``self.close()`` aan.
+        """
         self.closingDialog.emit()
         self.close()
         event.accept()
 
     def save_spatialite(self):
-        """Change active modelsource. Called by combobox when selected
-        spatialite changed
-        returns: None
-        """
+        """Sluit het venster; gekoppeld aan de knop "Opslaan en sluiten".
 
+        Notes
+        -----
+        Er wordt hier niets opgeslagen; de stappen schrijven zelf naar de database.
+        """
         self.close()
 
     def explain_step_old_3di(self):
-        """
-        Uitleg van stap 3si
+        """Toon uitleg over het kiezen van een tijdstap uit de 3Di-resultaten.
+
+        Notes
+        -----
+        Wordt nergens aangeroepen en verwijst naar ``self.box_step3diold``, dat niet bestaat.
         """
         # detailed information on UPPER ROW groupbox
         self.msg_upper_row = QtWidgets.QMessageBox(self)
@@ -419,12 +477,28 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.box_step3diold.addWidget(self.msg_upper_row)
 
     def execute_redirect_flows(self):
+        """Herverdeel de debieten naar het primaire watersysteem (stap 2).
+
+        Het vinkje "stroomrichting aanpasbaar" bepaalt of de stroomrichting daarbij mag worden omgekeerd.
+        """
         change_flow_direction = self.change_flow_direction_checkbox.isChecked()
         redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
         self.feedbacktext.setText("Debieten zijn aangepast.")
 
     def show_step_help(self, title, explanation):
-        """Display a short explanation for a step."""
+        """Toon de uitleg van een stap in een berichtvenster.
+
+        Parameters
+        ----------
+        title : str
+            Titel van het berichtvenster, ook vet als kop boven de uitleg.
+        explanation : str
+            Uitleg van de stap.
+
+        Returns
+        -------
+        None
+        """
         msg = QtWidgets.QMessageBox(self)
         msg.setIcon(QtWidgets.QMessageBox.Information)
         msg.setWindowTitle(title)
@@ -433,8 +507,11 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         msg.exec_()
 
     def explain_step3(self):
-        """
-        Uitleg van stap 3
+        """Voeg een berichtvenster met uitleg over het berekenen van de profielvarianten toe aan de groep van stap 3.
+
+        Notes
+        -----
+        Wordt nergens aangeroepen; de uitlegknop van stap 3 gebruikt ``show_step_help``.
         """
         # detailed information on UPPER ROW groupbox
         self.msg_middle_row = QtWidgets.QMessageBox(self)
@@ -456,7 +533,15 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.box_step3.addWidget(self.msg_middle_row)
 
     def execute_step3_calculate_variants(self):
+        """Bereken de profielvarianten van alle hydrovakken (stap 3).
 
+        Begin en einde van de berekening komen met tijdstip in het tekstvak met terugkoppeling. Gaat de
+        berekening fout, dan wordt de fout gelogd en komt de melding met traceback in het tekstvak.
+
+        Notes
+        -----
+        Er wordt een ``LeggerDatabase`` aangemaakt die verder niet wordt gebruikt.
+        """
         db = LeggerDatabase(self.polder_datasource)
         # do one query, don't know what the reason was for this...
 
@@ -483,6 +568,10 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
             self.feedbacktext.setText(self.feedbackmessage)
 
     def execute_add_standard_profiles(self):
+        """Voeg de standaardprofielen toe als varianten, zonder ze in te vullen (stap 4).
+
+        Een fout wordt gelogd en als korte melding in het tekstvak met terugkoppeling gezet.
+        """
         try:
             automatic_fill_legger(self.polder_datasource, add_only=True)
         except Exception as e:
@@ -492,11 +581,11 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
             self.feedbacktext.setText("standaard profielen toegevoegd")
 
     def execute_validate_data(self):
-        """Controleer of de data goed klaarstaat en vul ontbrekende peilen aan.
+        """Voer de controle van de data uit en vul ontbrekende peilen aan.
 
-        Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende
-        hydrovakken en gemarkeerd in de kolom ``waarschuwing``. De bevindingen
-        worden in een apart venster getoond.
+        Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende hydrovakken en gemarkeerd in de
+        kolom ``waarschuwing``. De bevindingen worden in een apart venster getoond; in het tekstvak met
+        terugkoppeling komt of er fouten of waarschuwingen zijn gevonden.
         """
         try:
             findings = run_validation(self.polder_datasource)
@@ -517,6 +606,10 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.validation_dialog.show()
 
     def execute_fill_standard_profiles(self):
+        """Vul standaardprofielen in als gekozen profiel waar dat mogelijk is (optionele stap).
+
+        Een fout wordt gelogd en als korte melding in het tekstvak met terugkoppeling gezet.
+        """
         try:
             automatic_fill_legger(self.polder_datasource, fill_where_possible=True)
         except Exception as e:
@@ -526,7 +619,15 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
             self.feedbacktext.setText("standaard profielen zijn ingevuld waar mogelijk")
 
     def execute_step5(self):
+        """Bepaal per profielvariant de fit met de gemeten profielen (stap 5).
 
+        Maakt eerst de benodigde tabellen aan en berekent daarna de fit.
+
+        Notes
+        -----
+        De resultaattekst van de berekening wordt in het tekstvak gezet en direct daarna overschreven door
+        een vaste melding. De databaseverbinding wordt niet gesloten.
+        """
         con_legger = load_spatialite(self.polder_datasource)
 
         maaktabellen(con_legger.cursor())
@@ -537,6 +638,13 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.feedbacktext.setText("De fit % zijn berekend.")
 
     def execute_snap_points(self):
+        """Snap de uiteinden van de hydro-objecten op elkaar (stap 1).
+
+        Notes
+        -----
+        Op de verbinding die hier wordt geopend, wordt in deze methode geen ``commit`` gedaan en ze wordt
+        niet gesloten.
+        """
         con_legger = load_spatialite(self.polder_datasource)
 
         snap_points(con_legger.cursor())
@@ -544,10 +652,18 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.feedbacktext.setText("De punten zijn gesnapt.")
 
     def post_process(self):
+        """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger."""
         calc_gradient(self.polder_datasource)
         self.feedbacktext.setText("Totaal gradient berekend")
 
     def export_to_gdb(self):
+        """Schrijf de legger naar een GeoPackage dat de gebruiker in een dialoog kiest.
+
+        Notes
+        -----
+        De naam verwijst naar een geodatabase (gdb), maar de export gaat naar een GeoPackage. De melding
+        "Export gelukt." wordt altijd gezet nadat de exportfunctie terugkeert.
+        """
         from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
 
         export_sqlite_view_to_geopackage(self.polder_datasource, self)

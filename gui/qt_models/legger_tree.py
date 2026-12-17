@@ -1,6 +1,7 @@
-"""
-specific implementation of QgsTreeModel for hydrovakken, used for the hydrovakken tree.
-to change visible data in tree, modify the HORIZONTAL_HEADERS config
+"""Boommodel voor de hydrovakken van de legger.
+
+De zichtbare gegevens in de boom zijn aan te passen via de kolomdefinities in
+``HORIZONTAL_HEADERS``.
 """
 
 from PyQt5.QtGui import QFont
@@ -14,6 +15,19 @@ from .tree import CHECKBOX_FIELD, INDICATION_HOVER, INDICATION_HOVER_FUNCTION, B
 
 
 def to_string(value):
+    """Zet een getal om naar tekst met twee decimalen.
+
+    Parameters
+    ----------
+    value : float or None
+        Het getal.
+
+    Returns
+    -------
+    str
+        Het getal met twee decimalen, of ``"-"`` bij ``None`` of als het opmaken een
+        ``ValueError`` geeft.
+    """
     if value is None:
         return "-"
     try:
@@ -23,6 +37,18 @@ def to_string(value):
 
 
 def try_float(value):
+    """Zet een waarde om naar een kommagetal.
+
+    Parameters
+    ----------
+    value : object
+        De waarde.
+
+    Returns
+    -------
+    float or None
+        Het kommagetal, of ``None`` als omzetten niet lukt.
+    """
     try:
         return float(value)
     except Exception:
@@ -30,6 +56,20 @@ def try_float(value):
 
 
 def kijkprofiel_function(item, column_index):
+    """Maak de tooltiptekst met het kijkprofiel van een hydrovak.
+
+    Parameters
+    ----------
+    item : LeggerTreeItem
+        Knoop van het hydrovak.
+    column_index : int
+        Kolomnummer; niet gebruikt.
+
+    Returns
+    -------
+    str
+        Tekst met diepte, waterbreedte, talud en reden van het kijkprofiel.
+    """
     return "diepte: {} m\nwaterbreedte: {} m\ntalud: {}\nreden: {}".format(
         to_string(item.hydrovak.get("kijkp_diepte")),
         to_string(item.hydrovak.get("kijkp_breedte")),
@@ -172,17 +212,26 @@ HORIZONTAL_HEADERS = (
 
 
 class hydrovak_class(object):
-    """
-    a trivial custom data object for 'hydrovakken'
-    gets information from feature or own data dict (extra fields)
+    """Gegevensobject van een hydrovak voor de boom.
+
+    Haalt waarden uit de feature van het hydrovak of, voor de extra velden, uit de eigen
+    dictionary. Velden uit ``HORIZONTAL_HEADERS`` met een ``default`` krijgen die waarde als ze
+    nog leeg zijn.
+
+    Parameters
+    ----------
+    data_dict : dict
+        Begingegevens voor de velden die niet in de feature staan.
+    feature : QgsFeature
+        Feature van het hydrovak.
+
+    Attributes
+    ----------
+    field_mapping : dict
+        Van veldnaam in de boom naar attribuutnaam van de feature.
     """
 
     def __init__(self, data_dict, feature):
-        """
-
-        data_dict (dict): initial data
-        feature (QgsFeature): QGis feature of hydrovak
-        """
         self.feature = feature
 
         self.feature_keys = [field.name() for field in feature.fields()]
@@ -224,23 +273,87 @@ class hydrovak_class(object):
                 self[field["field"]] = field["default"]
 
     def __repr__(self):
+        """Geef een korte omschrijving met de code van het hydrovak.
+
+        Returns
+        -------
+        str
+            De omschrijving.
+        """
         return "hydrovak - %s" % (self.get("code"))
 
     def __getitem__(self, key, default_value=None):
+        """Geef de waarde van een veld; gelijk aan ``get``.
+
+        Parameters
+        ----------
+        key : str
+            Veldnaam.
+        default_value : object, optional
+            Waarde als het veld ontbreekt.
+
+        Returns
+        -------
+        object
+            De waarde.
+        """
         return self.get(key, default_value)
 
     def __setitem__(self, key, value):
+        """Zet de waarde van een veld; gelijk aan ``set``.
+
+        Parameters
+        ----------
+        key : str
+            Veldnaam.
+        value : object
+            Nieuwe waarde.
+
+        Returns
+        -------
+        hydrovak_class
+            Het object zelf.
+        """
         self.set(key, value)
         return self
 
     def update(self, update_dict):
-        """same as dict.update. set mulitple values at once"""
+        """Zet meerdere waarden tegelijk, zoals ``dict.update``.
+
+        Parameters
+        ----------
+        update_dict : dict
+            Van veldnaam naar nieuwe waarde.
+
+        Returns
+        -------
+        hydrovak_class
+            Het object zelf.
+        """
         for key, value in update_dict.items():
             self.set(key, value)
         return self
 
     def data(self, column_nr, qvalue=False):
-        """get function used by QtModel"""
+        """Geef de waarde van een kolom; gebruikt door het Qt-model.
+
+        Parameters
+        ----------
+        column_nr : int
+            Kolomnummer (positie in ``HORIZONTAL_HEADERS``).
+        qvalue : bool, optional
+            Bij ``True`` komt voor een aanvinkveld ``Qt.Checked`` of ``Qt.Unchecked`` terug.
+
+        Returns
+        -------
+        object
+            De waarde van het veld.
+
+        Notes
+        -----
+        De grenscontrole gebruikt ``<=``; een kolomnummer gelijk aan het aantal kolommen geeft
+        daardoor een ``IndexError`` en niet ``None``.
+        """
         if column_nr <= len(HORIZONTAL_HEADERS):
             if qvalue:
                 if HORIZONTAL_HEADERS[column_nr].get("field_type") == CHECKBOX_FIELD:
@@ -253,14 +366,23 @@ class hydrovak_class(object):
             return None
 
     def setData(self, column, value, role=Qt.DisplayRole):
-        """
-        set function used by QtModel
+        """Zet de waarde van een kolom; gebruikt door het Qt-model.
 
-        column (int): column number (item number in list HORIZONTAL_HEADERS)
-        value (any): value to set on item
-        role (int): not used QtRole (implemented to be equal to Qt implementation)
+        Bij een aanvinkveld worden ``Qt.Checked`` en ``Qt.Unchecked`` omgezet naar ``True`` en ``False``.
 
-        return (bool): data changed
+        Parameters
+        ----------
+        column : int
+            Kolomnummer (positie in ``HORIZONTAL_HEADERS``).
+        value : object
+            Nieuwe waarde.
+        role : Qt.ItemDataRole, optional
+            Niet gebruikt; aanwezig om gelijk te zijn aan de Qt-functie.
+
+        Returns
+        -------
+        bool
+            Of de waarde is veranderd.
         """
         if HORIZONTAL_HEADERS[column].get("field_type") == CHECKBOX_FIELD:
             if type(value) == bool:
@@ -278,6 +400,25 @@ class hydrovak_class(object):
             return True
 
     def get(self, key, default_value=None):
+        """Geef de waarde van een veld.
+
+        De sleutel ``feature`` geeft de feature zelf, ``icon`` een pictogram op basis van
+        ``end_arc_type`` (blauw rondje bij ``target``, wit rondje bij ``end``, anders leeg). Velden
+        uit ``field_mapping`` die in de feature staan komen uit de feature, met Qt ``NULL`` omgezet
+        naar ``None``. De rest komt uit de eigen dictionary.
+
+        Parameters
+        ----------
+        key : str
+            Veldnaam.
+        default_value : object, optional
+            Waarde als het veld niet in de eigen dictionary staat.
+
+        Returns
+        -------
+        object
+            De waarde.
+        """
         if key == "feature":
             return self.feature
         elif key == "icon":
@@ -295,6 +436,23 @@ class hydrovak_class(object):
             return self.data_dict.get(key, default_value)
 
     def set(self, key, value):
+        """Zet de waarde van een veld.
+
+        Velden uit ``field_mapping`` die in de feature staan worden op de feature gezet, de rest in
+        de eigen dictionary. De sleutel ``icon`` wordt genegeerd.
+
+        Parameters
+        ----------
+        key : str
+            Veldnaam.
+        value : object
+            Nieuwe waarde.
+
+        Returns
+        -------
+        hydrovak_class
+            Het object zelf.
+        """
         if key == "feature":
             self.feature = value
         elif key == "icon":
@@ -307,9 +465,18 @@ class hydrovak_class(object):
 
 
 class LeggerTreeItem(BaseTreeItem):
-    """
-    TreeItem implementation for 'legger' (each item is a 'hydrovak').
-    implements the parent and child relations
+    """Knoop in de boom van de legger; elke knoop is een hydrovak.
+
+    Legt de relaties tussen ouder en kinderen vast.
+
+    Parameters
+    ----------
+    data_item : hydrovak_class or None
+        Het hydrovak; ``None`` voor de wortel.
+    parent : LeggerTreeItem or None
+        Ouder van de knoop.
+    headers : sequence of dict, optional
+        Kolomdefinities; standaard ``HORIZONTAL_HEADERS``.
     """
 
     def __init__(self, data_item, parent, headers=HORIZONTAL_HEADERS):
@@ -317,18 +484,35 @@ class LeggerTreeItem(BaseTreeItem):
 
     @property
     def hydrovak(self):
-        """access to hydrovak class object"""
+        """Geef het hydrovak van deze knoop.
+
+        Returns
+        -------
+        hydrovak_class or None
+            Het gegevensobject van het hydrovak.
+        """
         return self.data_item
 
     def up(self, end=None, include_point=False):
-        """
-        get list of path of hydrovakken downstream hydrovak (following the mainstream) till end hydrovak or
-        till there are no downstream hydrovakken anymore
+        """Geef het pad van deze knoop terug door de boom, tot aan een eindknoop.
 
-        end (LeggerTreeItem): node where to stop
-        returns (list): list of TreeItems
-        """
+        Vanaf elke knoop gaat het pad naar de vorige rij onder dezelfde ouder, of vanaf de eerste rij
+        naar de ouder. Volgens de opbouw van de boom is dat het benedenstroomse hydrovak, waarbij de
+        hoofdtak wordt gevolgd.
 
+        Parameters
+        ----------
+        end : LeggerTreeItem, optional
+            Knoop waar het pad stopt.
+        include_point : bool, optional
+            Niet gebruikt.
+
+        Returns
+        -------
+        list of LeggerTreeItem
+            De knopen van het pad, te beginnen bij deze knoop. De laatste is ``end`` of, als die niet
+            wordt bereikt, de wortel (een knoop zonder hydrovak).
+        """
         up_list = []
         node = self
         while node != end and node is not None and node.hydrovak is not None:
@@ -343,8 +527,14 @@ class LeggerTreeItem(BaseTreeItem):
         return up_list
 
     def younger(self):
-        """go from hydrovak to upstream hydrovakken"""
+        """Geef de knopen direct na deze knoop: volgens de opbouw van de boom de bovenstroomse hydrovakken.
 
+        Returns
+        -------
+        list of LeggerTreeItem
+            De volgende rij onder dezelfde ouder (als die er is), gevolgd door het eerste kind (als
+            dat er is).
+        """
         nodes = []
         if self.row() < self.parent().childCount() - 1:
             nodes.append(self.parent().child(self.row() + 1))
@@ -353,8 +543,13 @@ class LeggerTreeItem(BaseTreeItem):
         return nodes
 
     def older(self):
-        """go from hydrovak to downstream hydrovak"""
+        """Geef de knoop direct voor deze knoop: volgens de opbouw van de boom het benedenstroomse hydrovak.
 
+        Returns
+        -------
+        LeggerTreeItem
+            De vorige rij onder dezelfde ouder, of de ouder als dit de eerste rij is.
+        """
         if self.row() == 0:
             return self.parent()
         else:
@@ -362,9 +557,30 @@ class LeggerTreeItem(BaseTreeItem):
 
 
 class LeggerTreeModel(BaseTreeModel):
-    """
-    TreeModel implementation for legger (hydrovakken). Specific function are added
-    to work with the flattend tree structure (main branch stays on same level).
+    """Boommodel voor de legger (hydrovakken).
+
+    Bevat functies voor de afgevlakte boomstructuur, waarin de hoofdtak op hetzelfde niveau
+    blijft.
+
+    Parameters
+    ----------
+    parent : QObject, optional
+        Ouder voor Qt.
+    root_item : LeggerTreeItem, optional
+        Wortel van de boom.
+    item_class : type, optional
+        Klasse van de knopen.
+    headers : sequence of dict, optional
+        Kolomdefinities; standaard ``HORIZONTAL_HEADERS``.
+
+    Attributes
+    ----------
+    sp, ep : LeggerTreeItem or None
+        Startpunt en eindpunt van het geselecteerde traject.
+    hover, selected : LeggerTreeItem or None
+        De knoop onder de muisaanwijzer en de geselecteerde knoop.
+    allCollapsed : bool
+        Bepaalt het voorvoegsel (``"- "`` of ``"+ "``) in de kop van de eerste kolom.
     """
 
     def __init__(self, parent=None, root_item=None, item_class=LeggerTreeItem, headers=HORIZONTAL_HEADERS):
@@ -380,12 +596,30 @@ class LeggerTreeModel(BaseTreeModel):
         self.allCollapsed = False
 
     def data(self, index, role):
-        """
-        get data of field (required QAbstractItemModel function)
+        """Geef de gegevens van een veld (verplichte functie van ``QAbstractItemModel``).
 
-        index (QIndex): Index of row and field
-        role (QtRole): type of data returned (value or style attribute)
-        return (could be everything): value or None of role is not supported
+        Naast de waarde levert deze methode de opmaak: tekstkleur en cursief lettertype voor
+        kunstwerk- en pseudovakken (``soort_vak`` 3 en 4), en een achtergrondkleur voor geselecteerd,
+        muisaanwijzer, kunstwerkvak en de mate waarin het hydrovak is ingevuld (op basis van
+        ``selected_depth``, ``verhang``, ``verhang_inlaat`` en ``score``).
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van rij en veld.
+        role : Qt.ItemDataRole
+            Soort gegevens dat gevraagd wordt (waarde of opmaak).
+
+        Returns
+        -------
+        object
+            De waarde voor de rol, of ``None`` als de rol niet wordt ondersteund.
+
+        Notes
+        -----
+        De tak voor ``DecorationRole`` met het veld ``add`` wordt niet bereikt zolang
+        ``HORIZONTAL_HEADERS`` geen veld ``add`` heeft. De controle op ``INDICATION_HOVER`` staat bij
+        ``DisplayRole`` twee keer genest.
         """
         if not index.isValid():
             return None
@@ -484,20 +718,38 @@ class LeggerTreeModel(BaseTreeModel):
         return None
 
     def find_younger(self, start_index, key, value):
-        """
-        Get all downstream nodes till field name (key) is equal to value
+        """Zoek vanaf een knoop de eerste jongere knoop waarvan een veld een bepaalde waarde heeft.
 
-        start_index (QModelIndex): index of startpoint
-        key (str): field name of seach value
-        value (...): search value
-        return (QModelIndex): index where younger item is equal to value
+        Er wordt gezocht in de volgende rijen onder dezelfde ouder en in de kinderen, zoals bij
+        ``LeggerTreeItem.younger``; de startknoop zelf telt niet mee.
+
+        Parameters
+        ----------
+        start_index : QModelIndex
+            Index van het startpunt.
+        key : str
+            Veldnaam waarop gezocht wordt.
+        value : object
+            Gezochte waarde.
+
+        Returns
+        -------
+        QModelIndex or None
+            Index van de gevonden knoop, of ``None`` als er geen is.
         """
 
         def search(node):
-            """
-            recursive function checking siblings
-            index:
-            return:
+            """Zoek recursief in de volgende rij en het eerste kind van ``node``.
+
+            Parameters
+            ----------
+            node : LeggerTreeItem
+                Knoop van waaruit gezocht wordt.
+
+            Returns
+            -------
+            QModelIndex or None
+                Index van de gevonden knoop, of ``None``.
             """
             if node.row() < node.parent().childCount() - 1:
                 young = node.parent().child(node.row() + 1)
@@ -523,18 +775,38 @@ class LeggerTreeModel(BaseTreeModel):
         return result
 
     def find_older(self, start_index, key, value):
-        """
-        get all upstream nodes  till field name (key) is equal to value
+        """Zoek vanaf een knoop de eerste oudere knoop waarvan een veld een bepaalde waarde heeft.
 
-        start_index (QModelIndex): index of startpoint
-        key (str): field name of seach value
-        value (...): search value
-        return (QModelIndex): index where older item is equal to value
+        Er wordt gezocht via de vorige rij of de ouder, zoals bij ``LeggerTreeItem.older``; de
+        startknoop zelf wordt als eerste bekeken.
+
+        Parameters
+        ----------
+        start_index : QModelIndex
+            Index van het startpunt.
+        key : str
+            Veldnaam waarop gezocht wordt.
+        value : object
+            Gezochte waarde.
+
+        Returns
+        -------
+        QModelIndex or None
+            Index van de gevonden knoop, of ``None`` als er geen is.
         """
 
         def search(node):
-            """
-            recursive function checking parents
+            """Bekijk ``node`` en zoek daarna recursief via de vorige rij of de ouder.
+
+            Parameters
+            ----------
+            node : LeggerTreeItem or None
+                Knoop die bekeken wordt.
+
+            Returns
+            -------
+            QModelIndex or None
+                Index van de gevonden knoop, of ``None``.
             """
             if node is None or node.hydrovak is None:
                 return None
@@ -555,16 +827,35 @@ class LeggerTreeModel(BaseTreeModel):
         return result
 
     def get_open_endleaf(self, tree_widget=None):
-        """
-        get endpoint following all 'open' branches
+        """Geef het eindpunt dat bereikt wordt door alle opengeklapte takken te volgen.
 
-        tree_widget (QTreeWidget): tree widget to be searched. Overwrites the widget set with the function .setTreeWidget
-        return (ModelItem): Model item
+        Parameters
+        ----------
+        tree_widget : QTreeView, optional
+            Boomweergave waarin gekeken wordt; standaard de weergave die met ``setTreeWidget`` is gezet.
+
+        Returns
+        -------
+        LeggerTreeItem
+            De gevonden eindknoop.
         """
         if tree_widget is None:
             tree_widget = self.tree_widget
 
         def loop(node):
+            """Volg het eerste kind als de knoop is opengeklapt en anders de volgende rij.
+
+            Parameters
+            ----------
+            node : LeggerTreeItem
+                Knoop van waaruit verder wordt gegaan.
+
+            Returns
+            -------
+            LeggerTreeItem
+                De eerste knoop op dit pad die de laatste rij onder zijn ouder is en die niet is
+                opengeklapt of geen kinderen heeft.
+            """
             index = self.createIndex(node.row(), 0, node)
             if len(node.childs) > 0 and tree_widget and tree_widget.isExpanded(index):  # node.childCount() > 0 and :
                 result = loop(node.child(0))
@@ -580,17 +871,42 @@ class LeggerTreeModel(BaseTreeModel):
         return result
 
     def find_endpoint_traject_without_legger_profile(self, sp):
-        """
-        find traject from startpoint with missing selected_variant_id
-        used for find next endpoint button
+        """Zoek vanaf een startpunt een traject waarin nog een profielvariant gekozen moet worden.
 
-        sp (LeggerTreeItem): startpoint for search
-        returns Tuple(bool, LeggerTreeItem):
+        Gebruikt voor de knop die het volgende eindpunt zoekt. Een hydrovak telt als nog in te vullen
+        als ``selected_variant_id`` leeg is, ``variant_min_depth`` gevuld is en ``soort_vak`` niet 3
+        of 4 is.
+
+        Parameters
+        ----------
+        sp : LeggerTreeItem
+            Startpunt van de zoektocht.
+
+        Returns
+        -------
+        tuple of (bool, LeggerTreeItem)
+            Of er een nog in te vullen hydrovak is gevonden, en de bijbehorende eindknoop.
         """
 
         def loop(node):
-            """recursive function to find endpoint of traject with missing selected_variant_id"""
+            """Zoek recursief het eindpunt van een traject zonder gekozen profielvariant.
 
+            Parameters
+            ----------
+            node : LeggerTreeItem
+                Knoop van waaruit gezocht wordt.
+
+            Returns
+            -------
+            tuple of (bool, LeggerTreeItem)
+                Of er een nog in te vullen hydrovak is gevonden, en de eindknoop.
+
+            Notes
+            -----
+            ``end_point`` begint als ``node`` maar wordt in de lus overschreven door de uitkomst van elk
+            bekeken kind; ook als die kinderen niets opleveren komt daarna die laatste waarde terug en
+            niet ``node`` zelf.
+            """
             end_point = node
             if node.parent().childCount() - 1 == node.row():
                 childs = node.childs
@@ -611,14 +927,22 @@ class LeggerTreeModel(BaseTreeModel):
         return loop(sp)
 
     def open_till_endpoint(self, endpoint, close_other=False, tree_widget=None):
-        """
+        """Klap de boom open tot aan een eindpunt.
 
-        endpoint (LeggerTreeItem): endpoint to open to
-        close_other (bool): close other branches
-        tree_widget (QTreeWidget): tree widget to be searched. Overwrites the widget set with the function .setTreeWidget
-        return: -
-        """
+        Parameters
+        ----------
+        endpoint : LeggerTreeItem
+            Knoop tot waar wordt opengeklapt.
+        close_other : bool, optional
+            Bedoeld om andere takken dicht te klappen; heeft nu geen effect.
+        tree_widget : QTreeView, optional
+            Boomweergave die wordt aangepast; standaard de weergave die met ``setTreeWidget`` is gezet.
 
+        Raises
+        ------
+        KeyError
+            Als er geen boomweergave is meegegeven of gezet.
+        """
         tw = tree_widget if tree_widget is not None else self.tree_widget
         if tw is None:
             raise KeyError("missing 'treewidget' as argument or set on class")
@@ -627,6 +951,13 @@ class LeggerTreeModel(BaseTreeModel):
             pass
 
         def loop(node):
+            """Klap de ouder open als ``node`` de eerste rij is en ga verder met de vorige knoop.
+
+            Parameters
+            ----------
+            node : LeggerTreeItem
+                Knoop van waaruit terug wordt gelopen.
+            """
             if transform_none(node) is None or transform_none(node.parent()) is None:
                 return
 
@@ -642,13 +973,24 @@ class LeggerTreeModel(BaseTreeModel):
         loop(endpoint)
 
     def headerData(self, column, orientation, role):
-        """
-        get header data. Currently only column titles for horizontal headers.
+        """Geef de koptekst of de tooltip van een kolom; alleen voor horizontale koppen.
 
-        column (int): column number
-        orientation (Qt orientation): Qt orientation (Qt.Horizontal or Qt.Vertical)
-        role (Qt role): type of data returned (value or style attribute)
-        return:
+        De kop van de eerste kolom krijgt het voorvoegsel ``"- "`` als ``allCollapsed`` aanstaat en
+        anders ``"+ "``.
+
+        Parameters
+        ----------
+        column : int
+            Kolomnummer.
+        orientation : Qt.Orientation
+            ``Qt.Horizontal`` of ``Qt.Vertical``.
+        role : Qt.ItemDataRole
+            Soort gegevens dat gevraagd wordt.
+
+        Returns
+        -------
+        str or None
+            De koptekst (``DisplayRole``) of de ``header_tooltip`` (``ToolTipRole``); anders ``None``.
         """
         if orientation == Qt.Horizontal:
             if role == Qt.DisplayRole:
@@ -671,13 +1013,20 @@ class LeggerTreeModel(BaseTreeModel):
         return None
 
     def data_change_post_process(self, index, to_index):
-        """
-        stores direct links to hovered and selected rows and to
-        start and endpoint of selected traject
+        """Werk de snelkoppelingen bij na een wijziging.
 
-        index (QModelIndex): start index (row)
-        to_index (QModelIndex): end index (row) - not supported
-        return: None
+        Bewaart de knopen onder de muisaanwijzer en de geselecteerde knoop, en het start- en eindpunt
+        van het geselecteerde traject. Wordt een startpunt gezet terwijl er geen eindpunt verderop
+        is, dan wordt het eindpunt van de opengeklapte takken aangevinkt; wordt een eindpunt gezet
+        zonder startpunt ervoor, dan wordt de eerste knoop van de boom het startpunt. Bij ``hover``,
+        ``selected`` en ``selected_depth`` worden alle cellen van de rij opnieuw getekend.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het gewijzigde veld.
+        to_index : QModelIndex
+            Eindindex van het bereik; niet gebruikt.
         """
         col = self.column(index.column())
 

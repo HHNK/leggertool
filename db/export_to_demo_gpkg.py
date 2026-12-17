@@ -1,3 +1,5 @@
+"""Export van de gekozen leggerprofielen (view voor DAMO) naar een GeoPackage."""
+
 import os
 
 from PyQt5.QtCore import QMetaType, QSettings
@@ -20,7 +22,10 @@ VIEW_NAME = "hydroobj_sel_export_damo"
 
 
 def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
-    """Exporteer de DAMO-view naar een GeoPackage dat de gebruiker in een dialoog kiest.
+    """Laat de gebruiker een GeoPackage kiezen en schrijf de DAMO-view daarheen.
+
+    De map van het gekozen bestand wordt onthouden voor de volgende keer. Kiest de gebruiker niets,
+    dan gebeurt er verder niets.
 
     Parameters
     ----------
@@ -28,6 +33,11 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
         Pad van de leggerdatabase.
     parent : QWidget, optional
         Venster waar de bestandsdialoog bij hoort.
+
+    Notes
+    -----
+    Er wordt een verbinding met de database geopend die verder niet wordt gebruikt of gesloten; de
+    view zelf wordt hier niet aangemaakt of bijgewerkt.
     """
     # 1. Controleer of de SQLite database bestaat
 
@@ -61,6 +71,9 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
 def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
     """Schrijf een view uit de leggerdatabase naar een GeoPackage.
 
+    De view wordt als laag geladen, naar een laag in het geheugen met vaste veldtypen gekopieerd en
+    daarna weggeschreven. Het resultaat of de fout wordt gemeld in het log en in de berichtenbalk.
+
     Parameters
     ----------
     sqlite_path : str
@@ -69,6 +82,11 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
         Pad van het GeoPackage; een bestaand bestand wordt overschreven.
     view_name : str, optional
         Naam van de view; standaard de view voor de DAMO-export.
+
+    Notes
+    -----
+    De lijst met velden staat vast in de code. De kolom ``waarschuwing`` van de view komt niet in het
+    GeoPackage.
     """
     if os.path.exists(output_path):
         os.remove(output_path)
@@ -190,6 +208,19 @@ if __name__ == "__main__":
 
     # Define a simple callback
     def my_callback(item, variant):
+        """Print een regel met het hydrovak en de variant.
+
+        Parameters
+        ----------
+        item : object
+            Object met een ``hydrovak`` waarin ``hydro_id`` staat.
+        variant : object
+            Object met een ``id``.
+
+        Notes
+        -----
+        Wordt nergens aangeroepen.
+        """
         print(f"Callback executed for item {item.hydrovak['hydro_id']} with variant {variant.id}")
 
     # Controleer of de SQLite database bestaat

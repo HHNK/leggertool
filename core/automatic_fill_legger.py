@@ -1,3 +1,11 @@
+"""Standaardprofielen toevoegen als profielvariant en automatisch invullen in de legger.
+
+De standaardprofielen staan in ``standaard_profielen.csv``, per grondsoort en debietklasse. Per
+hydrovak worden ze als variant toegevoegd, met het verhang dat bij het debiet van het hydrovak
+hoort. Daarna kan per hydrovak het standaardprofiel worden gekozen dat past bij het debiet en
+binnen de gemeten breedte en diepte van de watergang valt.
+"""
+
 import csv
 import os.path
 from copy import deepcopy
@@ -7,6 +15,23 @@ from legger.db.spatialite import load_spatialite
 
 
 class AutomaticFillLegger(object):
+    """Voegt standaardprofielen toe aan hydrovakken en kiest waar mogelijk een profiel.
+
+    De tabel met standaardprofielen is een csv-bestand met de kolommen ``grondsoort``, ``debiet``,
+    ``variant``, ``prioriteit``, ``begroeiingsgraad`` (``kwart``, ``half`` of ``vol``), ``profiel_code``
+    en de maten van het profiel. Maten met een ``l`` ervoor horen bij het leggerprofiel (``ldiepte``,
+    ``lwbreedte``, ``lbbreedte``, ``ltalud``), maten met een ``h`` bij het hydraulische profiel
+    (``hdiepte``, ``hwbreedte``, ``hbbreedte``, ``htalud``).
+
+    Parameters
+    ----------
+    spatialite_path : str
+        Pad naar de leggerdatabase.
+    legger_table : str, optional
+        Pad naar het csv-bestand met standaardprofielen. Standaard ``standaard_profielen.csv`` in de
+        map van deze module.
+    """
+
     def __init__(self, spatialite_path, legger_table=None):
         self.spatialite_path = spatialite_path
         self.legger_table = (
@@ -20,16 +45,26 @@ class AutomaticFillLegger(object):
 
     @property
     def _db_cursor(self):
+        """Cursor (sqlite3.Cursor) op de leggerdatabase; de verbinding wordt bij het eerste gebruik geopend."""
         if not self._cursor:
             con_legger = load_spatialite(self.spatialite_path)
             self._cursor = con_legger.cursor()
         return self._cursor
 
     def get_table(self):
-        """Load the standaard_profielen.csv file and return as a nested dictionary.
-        The first level is grondsoort, the second level is debiet, then a dictionary with
-        the debiet and a list of variants for this debiet."""
+        """Lees het csv-bestand met standaardprofielen in.
 
+        Returns
+        -------
+        dict
+            Geneste dict ``{grondsoort: {debiet: {"debiet": float, "varianten": [dict, ...]}}}``.
+            De sleutel ``debiet`` is de tekst uit het bestand; elke variant is een regel uit het
+            bestand als dict, met alle waarden als tekst.
+
+        Notes
+        -----
+        Het bestand wordt bij elke aanroep opnieuw gelezen en niet expliciet gesloten.
+        """
         settings = csv.DictReader(open(self.legger_table, "r"))
 
         tmp = {}
@@ -51,14 +86,21 @@ class AutomaticFillLegger(object):
         return out
 
     def filter_table_on_talud(self, table, taludvoorkeur):
-        """Filter the profile table on taludvoorkeur value.
+        """Houd alleen de standaardprofielen over met het gevraagde talud.
 
-        Params:
-            table: nested dictionary as returned by get_table() on 'grondsoort' level, so
-                {[debiet]: {debiet: float, varianten: [variant_dicts]}}
-            taludvoorkeur: float value of taludvoorkeur to filter on
-        Returns:
-            filtered nested dictionary
+        Parameters
+        ----------
+        table : dict
+            Standaardprofielen van één grondsoort, zoals ``get_table`` ze teruggeeft:
+            ``{debiet: {"debiet": float, "varianten": [dict, ...]}}``.
+        taludvoorkeur : float
+            Voorkeurstalud (1:x). Een profiel blijft over als ``ltalud`` minder dan 0,00001 afwijkt.
+
+        Returns
+        -------
+        dict
+            Dezelfde opbouw als ``table``, met alleen de passende varianten. Debietklassen zonder
+            passende variant vervallen.
         """
         out = {}
         for debiet, vars in table.items():
@@ -72,6 +114,17 @@ class AutomaticFillLegger(object):
         return out
 
     def get_hydrovakken(self):
+        """Haal de hydrovakken op waarvoor standaardprofielen worden bepaald.
+
+        Alleen hydrovakken met een rij in ``kenmerken`` waarvan ``soort_vak`` leeg is.
+
+        Returns
+        -------
+        list of dict
+            Per hydrovak de sleutels ``id``, ``code``, ``debiet``, ``diepte``, ``breedte``, ``lengte``,
+            ``grondsoort``, ``zpeil_diff`` (zomerpeil min streefpeil), ``debiet_inlaat`` en
+            ``taludvoorkeur``.
+        """
         self._db_cursor.execute("""
             SELECT 
                 ho.id, 
@@ -109,6 +162,12 @@ class AutomaticFillLegger(object):
 
     @property
     def begroeiingsvariant_mapping(self):
+        """Id van de begroeiingsvariant per naam (dict), gelezen uit de tabel ``begroeiingsvariant``.
+
+        Staat de naam ``basis`` in de tabel, dan worden de namen uit het csv-bestand toegevoegd:
+        ``kwart`` voor ``basis``, ``half`` voor ``half vol`` en ``vol`` voor ``volledig begroeid``.
+        De uitkomst wordt onthouden.
+        """
         # (3, 'vol', 1, 34, 65, 0.9),
         # (2, 'half', 0, 34, 30, 0.5),
         # (1, 'kwart', 0, 34, 30, 0.25)
@@ -127,7 +186,12 @@ class AutomaticFillLegger(object):
 
     @property
     def begroeiingsvarianten(self):
+        """Ruwheden per begroeiingsgraad (dict), gelezen uit de tabel ``begroeiingsvariant``.
 
+        De sleutels zijn ``kwart``, ``half`` en ``vol``; elke waarde is een dict met
+        ``friction_manning``, ``friction_begroeiing`` en ``begroeiingsdeel``. De uitkomst wordt
+        onthouden.
+        """
         if self._begroeiingsvariant is None:
             self._db_cursor.execute("""
                 SELECT id, friction_manning, friction_begroeiing, begroeiingsdeel
@@ -156,7 +220,42 @@ class AutomaticFillLegger(object):
         return self._begroeiingsvariant
 
     def add_default_variants(self, hydro_id, hydro_code, flow_profile_options, debiet, debiet_inlaat, zpeil_diff=0.0):
+        """Schrijf de standaardprofielen van een hydrovak als varianten naar de database.
 
+        Voor elk standaardprofiel (van alle debietklassen) wordt het verhang berekend met
+        ``calc_pitlo_griffioen``, op het hydraulische profiel (``hbbreedte``, ``hdiepte``, ``htalud``)
+        en met de ruwheden van de begroeiingsgraad van het profiel. Daarna worden de profielen
+        opgeslagen in de tabel ``varianten`` met id ``<hydro_code>_stand_<profiel_code>``.
+
+        Parameters
+        ----------
+        hydro_id : int
+            Id van het hydrovak.
+        hydro_code : str
+            Code van het hydrovak; wordt gebruikt in het id van de variant.
+        flow_profile_options : dict
+            Standaardprofielen per debietklasse, zie ``get_profile_options_for_hydrovak``. De dicts
+            van de varianten worden aangevuld met ``verhang``, ``verhang_inlaat``, ``afvoer_leidend``
+            en ``variant_id``.
+        debiet : float
+            Debiet bij afvoer [m3/s]; er wordt met de absolute waarde gerekend.
+        debiet_inlaat : float or None
+            Debiet bij inlaat [m3/s]. Bij None wordt geen verhang voor inlaat berekend.
+        zpeil_diff : float, optional
+            Zomerpeil min streefpeil [m]; wordt voor de inlaat bij de hydraulische diepte opgeteld.
+
+        Notes
+        -----
+        ``afvoer_leidend`` is 0 als het verhang bij inlaat groter is dan dat bij afvoer, anders 1.
+
+        Bestaat de variant al, dan worden de maten en verhangen bijgewerkt. ``hydraulische_talud``,
+        ``hydro_id`` en ``standaard_profiel_code`` blijven dan zoals ze waren. De wijzigingen worden
+        direct gecommit.
+
+        Een ``debiet`` van None geeft een ``TypeError`` (``abs(None)``); daar wordt niet op
+        gecontroleerd. Bij de inlaat is er geen ondergrens voor de diepte, anders dan in
+        ``theoretical_profiles.create_variants``.
+        """
         options = [
             opt for profile_options in flow_profile_options.values() for opt in profile_options.get("varianten")
         ]
@@ -255,7 +354,23 @@ class AutomaticFillLegger(object):
             option["variant_id"] = available.get(option.get("profiel_code"))
 
     def save_to_database(self, selected_variants):
+        """Leg de gekozen varianten vast in de tabel ``geselecteerd``.
 
+        Parameters
+        ----------
+        selected_variants : dict
+            Per code van een hydrovak de keuze: een dict met ``hydrovak`` (dict met ``id``) en
+            ``option`` (dict met ``variant_id``), of None als er niets gekozen is.
+
+        Notes
+        -----
+        Een bestaande keuze voor het hydrovak wordt overschreven; ``selected_on`` krijgt het
+        tijdstip van nu. De wijzigingen worden direct gecommit.
+
+        Een keuze wordt alleen overgeslagen als ``option["variant"]`` ontbreekt. Dat is de kolom
+        ``variant`` uit het csv-bestand en niet ``variant_id``; een keuze zonder ``variant_id``
+        wordt dus niet uitgefilterd.
+        """
         items = [
             (selected["hydrovak"].get("id"), selected["option"].get("variant_id"))
             for code, selected in selected_variants.items()
@@ -280,9 +395,32 @@ class AutomaticFillLegger(object):
         # hydrovak = begroeiingsvariant_id
 
     def get_network(self):
+        """Doet niets; lege methode."""
         pass
 
     def get_profile_options_for_hydrovak(self, grondsoort, taludvoorkeur):
+        """Geef de standaardprofielen die bij de grondsoort en het voorkeurstalud van een hydrovak horen.
+
+        Parameters
+        ----------
+        grondsoort : str or None
+            Grondsoort van het hydrovak. Komt die niet letterlijk voor in het csv-bestand, dan
+            gelden de profielen van ``overig``.
+        taludvoorkeur : float or None
+            Voorkeurstalud (1:x). Als dit is ingevuld blijven alleen profielen met dat talud over.
+
+        Returns
+        -------
+        dict
+            Kopie van de standaardprofielen per debietklasse:
+            ``{debiet: {"debiet": float, "varianten": [dict, ...]}}``. Kan leeg zijn als geen
+            profiel het voorkeurstalud heeft.
+
+        Notes
+        -----
+        De grondsoort wordt hoofdlettergevoelig vergeleken; in het meegeleverde csv-bestand staan
+        ``overig`` en ``Veen``.
+        """
         prof_table = self.get_table()
 
         if grondsoort in prof_table:
@@ -298,6 +436,17 @@ class AutomaticFillLegger(object):
         return options
 
     def add_default_profiles(self):
+        """Voeg voor alle hydrovakken de standaardprofielen toe als variant.
+
+        Per hydrovak worden alle standaardprofielen van de grondsoort (en het voorkeurstalud)
+        toegevoegd, voor alle debietklassen. Er wordt nog geen profiel gekozen.
+
+        Notes
+        -----
+        De controle op ``soort_vak`` 3 of 4 heeft geen effect: ``get_hydrovakken`` geeft die sleutel
+        niet terug en selecteert al alleen hydrovakken zonder ``soort_vak``. Ook de controle op None
+        na ``get_profile_options_for_hydrovak`` heeft geen effect; die methode geeft altijd een dict.
+        """
         hydrovakken = self.get_hydrovakken()
 
         for hydrovak in hydrovakken:
@@ -319,12 +468,64 @@ class AutomaticFillLegger(object):
             self.add_default_variants(hydro_id, code, profile_options_grondsoort, debiet, debiet_inlaat, zpeil_diff)
 
     def fill_default_profiles(self):
+        """Kies per hydrovak een standaardprofiel en leg dat vast in de legger.
 
+        Werkwijze per hydrovak:
+
+        1. De standaardprofielen van de grondsoort (en het voorkeurstalud) worden als variant
+           toegevoegd, zoals in ``add_default_profiles``.
+        2. De debietklasse wordt gekozen met het grootste van het debiet bij afvoer en het debiet
+           bij inlaat (absolute waarden): de kleinste klasse waarvan het debiet groter dan of
+           gelijk aan dit debiet is. Is het debiet groter dan de grootste klasse, dan wordt er
+           niets gekozen.
+        3. Uit die klasse komen de profielen in aanmerking waarvan de waterbreedte (``lwbreedte``)
+           en de diepte (``ldiepte``) kleiner dan of gelijk aan de gemeten breedte en diepte van
+           het hydrovak zijn. Dat vraagt dat breedte en diepte allebei bekend zijn.
+        4. Is er zo niets gevonden en zijn debiet en inlaatdebiet allebei hoogstens 0,042 m3/s
+           (ongeveer 25 ha), dan wordt alleen op de breedte getoetst. Het inlaatdebiet moet
+           daarvoor zijn ingevuld.
+        5. Van de profielen die in aanmerking komen wordt het eerste gekozen waarvan het verhang
+           bij inlaat aan de norm voldoet (``get_gradient_norm``), of waarvoor geen verhang bij
+           inlaat is berekend. De volgorde is die van het csv-bestand, omgekeerd.
+
+        De keuzes worden opgeslagen met ``save_to_database``.
+
+        Notes
+        -----
+        Het verhang bij afvoer wordt bij de keuze niet aan de norm getoetst; de kolom ``prioriteit``
+        uit het csv-bestand wordt niet gebruikt.
+
+        In stap 4 worden de debieten met teken vergeleken (niet de absolute waarde), anders dan in
+        stap 2.
+
+        De keuzes worden bijgehouden per code van het hydrovak; hydrovakken met dezelfde code
+        overschrijven elkaar.
+
+        Een hydrovak zonder debiet of zonder grondsoort geeft een fout (``abs(None)`` in
+        ``add_default_variants``, ``None.lower()`` in ``get_gradient_norm``); daar wordt niet op
+        gecontroleerd. Voor de controles op ``soort_vak`` en op None geldt hetzelfde als bij
+        ``add_default_profiles``.
+        """
         hydrovak_selected = {}
         hydrovakken = self.get_hydrovakken()
 
         def filter_options_on_debiet(options, debiet):
+            """Kies de debietklasse die bij een debiet hoort.
 
+            Parameters
+            ----------
+            options : dict
+                Standaardprofielen per debietklasse.
+            debiet : float
+                Debiet van het hydrovak [m3/s]; er wordt met de absolute waarde gerekend.
+
+            Returns
+            -------
+            dict or None
+                De kleinste debietklasse waarvan het debiet groter dan of gelijk aan ``debiet`` is
+                (``{"debiet": float, "varianten": [...]}``), of None als het debiet groter is dan
+                de grootste klasse.
+            """
             debieten = list(options.keys())
             debieten.sort(key=lambda op: float(op), reverse=True)
 
@@ -422,10 +623,38 @@ class AutomaticFillLegger(object):
         self.save_to_database(hydrovak_selected)
 
     def run(self):
+        """Voeg de standaardprofielen toe en kies daarna per hydrovak een profiel.
+
+        Notes
+        -----
+        ``fill_default_profiles`` voegt de standaardprofielen zelf ook toe; dat gebeurt hier dus
+        twee keer.
+        """
         self.add_default_profiles()
         self.fill_default_profiles()
 
     def get_profile_options(self, debiet, grondsoort):
+        """Zoek de standaardprofielen bij een debiet en een grondsoort.
+
+        Parameters
+        ----------
+        debiet : float
+            Debiet [m3/s].
+        grondsoort : str
+            Grondsoort.
+
+        Returns
+        -------
+        object or None
+            Zoals de code er staat: ``debiet_settings[grondsoort]`` van het eerste element uit
+            ``get_table`` waarvan ``debiet`` kleiner dan of gelijk aan het gevraagde debiet is;
+            None als er geen is.
+
+        Notes
+        -----
+        Wordt nergens aangeroepen en past niet meer bij de opbouw van ``get_table``: de lus loopt
+        over de namen van de grondsoorten (tekst), waarop ``.get`` niet bestaat.
+        """
         prof_table = self.get_table()
 
         for debiet_settings in prof_table:
@@ -436,6 +665,23 @@ class AutomaticFillLegger(object):
 
 
 def automatic_fill_legger(polder_sqlite_path, add_only=False, fill_where_possible=False):
+    """Voeg standaardprofielen toe aan de leggerdatabase en vul de legger waar mogelijk in.
+
+    Parameters
+    ----------
+    polder_sqlite_path : str
+        Pad naar de leggerdatabase.
+    add_only : bool, optional
+        Voeg alleen de standaardprofielen toe als variant (``add_default_profiles``). Gaat voor
+        ``fill_where_possible``.
+    fill_where_possible : bool, optional
+        Kies alleen per hydrovak een profiel (``fill_default_profiles``).
+
+    Notes
+    -----
+    Zonder een van beide opties wordt ``AutomaticFillLegger.run`` uitgevoerd: toevoegen en daarna
+    invullen.
+    """
     af = AutomaticFillLegger(polder_sqlite_path, None)
     if add_only:
         af.add_default_profiles()

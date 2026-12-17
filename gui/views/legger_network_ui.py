@@ -38,14 +38,31 @@ log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
 
 
 class LeggerWidgetUi:
-    """Deel van ``LeggerWidget``: opbouw van het hoofdvenster: widgets, indeling en het los- en vastzetten van de deelvensters."""
+    """Deel van ``LeggerWidget``: opbouw van het hoofdvenster.
+
+    Maakt de widgets en de indeling en regelt het los- en vastzetten van de
+    deelvensters met de grafieken en de varianten. De klasse is een mixin en
+    werkt alleen als deel van ``LeggerWidget``. Ze gebruikt van die klasse
+    onder meer ``self.session``, ``self.iface``, ``self.subwindows_docked`` en
+    de modellen ``area_model``, ``legger_model`` en ``variant_model``; die
+    moeten bestaan voordat ``setup_ui`` wordt aangeroepen.
+    """
 
     def setup_ui(self, dock_widget):
-        """
-        initiate main Qt building blocks of interface
-        :param dock_widget: QDockWidget instance
-        """
+        """Maak de widgets van het hoofdvenster en zet ze in de indeling.
 
+        Bouwt de knoppenbalk, de tabbladen met de gebiedenboom (startpunten)
+        en de leggerboom (hydrovakken), de grafieken met het dwarsprofiel en
+        het lengteprofiel, en het deel met het begroeiingsfilter, de tabel met
+        varianten, het opmerkingenveld en de knop voor het kijkprofiel. Alle
+        widgets worden als attribuut op ``self`` gezet.
+
+        Parameters
+        ----------
+        dock_widget : QDockWidget
+            Het venster waarin de inhoud geplaatst wordt; in de praktijk
+            ``self``.
+        """
         dock_widget.setObjectName("dock_widget")
         dock_widget.setAttribute(Qt.WA_DeleteOnClose)
 
@@ -218,6 +235,13 @@ class LeggerWidgetUi:
         QMetaObject.connectSlotsByName(dock_widget)
 
     def retranslate_ui(self, dock_widget):
+        """Zet de titel van het venster en de teksten op de knoppen.
+
+        Parameters
+        ----------
+        dock_widget : QDockWidget
+            Het venster dat de titel krijgt.
+        """
         dock_widget.setWindowTitle(_translate("DockWidget", "Legger", None))
         self.show_manual_input_button.setText(_translate("DockWidget", "Voeg profiel toe", None))
         self.show_edit_manual_input_button.setText(_translate("DockWidget", "Bewerk profiel", None))
@@ -230,9 +254,35 @@ class LeggerWidgetUi:
         self.map_search_button.setText(_translate("DockWidget", "selecteer op kaart", None))
 
     def on_toggle_dockable(self, *args, **kwargs):
+        """Wissel tussen losse en vaste deelvensters na een klik op de knop.
+
+        Parameters
+        ----------
+        *args
+            Argumenten van het signaal; worden niet gebruikt.
+        **kwargs
+            Argumenten van het signaal; worden niet gebruikt.
+        """
         self.toggle_dockable()
 
     def toggle_dockable(self, force_docked=None):
+        """Zet de grafieken en de varianten in het hoofdvenster of in eigen deelvensters.
+
+        Parameters
+        ----------
+        force_docked : bool, optional
+            True om de onderdelen in eigen deelvensters (``QDockWidget``) te
+            zetten, False om ze in het hoofdvenster te zetten. Zonder waarde
+            wordt gewisseld ten opzichte van ``self.subwindows_docked``.
+
+        Notes
+        -----
+        ``self.subwindows_docked`` is True als de onderdelen in eigen
+        deelvensters staan. Die deelvensters komen onderaan in QGIS. Sluit de
+        gebruiker een deelvenster, dan gaat het onderdeel terug naar het
+        hoofdvenster; ``self.subwindows_docked`` en de tekst op de knop
+        veranderen daarbij niet.
+        """
         if (force_docked is not None and not force_docked) or (force_docked is None and self.subwindows_docked):
             self.hydrovak_graphSplitter.addWidget(self.graph_widget)
             self.contentLayout.addWidget(self.variantWidget)
@@ -256,6 +306,13 @@ class LeggerWidgetUi:
             self.variantDockWidget.setWindowTitle(_translate("DockWidget", "Varianten", None))
 
             def onGraphClose(e):
+                """Zet de grafieken terug in het hoofdvenster als het deelvenster sluit.
+
+                Parameters
+                ----------
+                e : QCloseEvent
+                    De sluitgebeurtenis van het deelvenster.
+                """
                 self.hydrovak_graphSplitter.addWidget(self.graph_widget)
                 self.hydrovak_graphSplitter.setStretchFactor(0, 1)
                 self.hydrovak_graphSplitter.setStretchFactor(1, 1)
@@ -265,6 +322,13 @@ class LeggerWidgetUi:
             self.graphDockWidget.closeEvent = onGraphClose
 
             def onVariantClose(e):
+                """Zet de varianten terug in het hoofdvenster als het deelvenster sluit.
+
+                Parameters
+                ----------
+                e : QCloseEvent
+                    De sluitgebeurtenis van het deelvenster.
+                """
                 self.contentLayout.addWidget(self.variantWidget)
                 self.variantDockWidget = None
                 e.accept()
@@ -280,7 +344,23 @@ class LeggerWidgetUi:
             self.subwindows_docked = True
 
     def on_variantdockwidget_close(self):
+        """Zet het deel met de varianten terug in de indeling van het hoofdvenster.
+
+        Notes
+        -----
+        Wordt nergens in de plugin aangeroepen; ``toggle_dockable`` gebruikt
+        een eigen functie voor het sluiten van het deelvenster.
+        """
         self.contentLayout.addWidget(self.variantWidget)
 
     def on_graph_dockwidget_close(self):
+        """Zet de grafieken terug in de indeling van het hoofdvenster.
+
+        Notes
+        -----
+        Wordt nergens in de plugin aangeroepen; ``toggle_dockable`` gebruikt
+        een eigen functie voor het sluiten van het deelvenster. Anders dan
+        daar komen de grafieken hier in ``contentLayout`` en niet in de
+        splitter naast de boom.
+        """
         self.contentLayout.addWidget(self.graph_widget)

@@ -1,3 +1,5 @@
+"""Herverdelen van de debieten over het netwerk van hydrovakken."""
+
 import logging
 
 from qgis.core import Qgis
@@ -18,6 +20,30 @@ log = logging.getLogger(__name__)
 
 
 def redirect_flows(path_legger_db, change_flow_direction=True):
+    """Herverdeel de debieten over het netwerk en sla de uitkomst op in de database.
+
+    Het netwerk wordt opgebouwd (``Network.build_graph_tables``), de debieten worden herverdeeld
+    (``Network.re_distribute_flow``) en de uitkomst wordt opgeslagen (``Network.save_network_values``).
+
+    Parameters
+    ----------
+    path_legger_db : str
+        Pad naar de leggerdatabase.
+    change_flow_direction : bool, optional
+        Bij True wordt eerst de stroomrichting van alle hydrovakken geforceerd
+        (``Network.force_direction``) en daarna herverdeeld. Bij False wordt eerst herverdeeld met de
+        bestaande stroomrichtingen. Lukt dat niet, dan wordt alleen voor hydrovakken zonder debiet
+        de richting geforceerd en wordt het nog een keer geprobeerd.
+
+    Notes
+    -----
+    Lukt de herverdeling bij ``change_flow_direction=False`` ook de tweede keer niet, dan krijgt de
+    gebruiker een waarschuwing in de meldingenbalk met de ids van de hydrovakken rond de delen
+    zonder oplossing. De uitkomst wordt ook dan opgeslagen.
+
+    Aan het eind wordt nog een verbinding met de database geopend (``con_legger``) die niet wordt
+    gebruikt.
+    """
     network = Network(path_legger_db)
     network.build_graph_tables()
     if change_flow_direction:

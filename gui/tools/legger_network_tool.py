@@ -1,3 +1,5 @@
+"""Knop in de werkbalk die het scherm opent waarin de legger per hydrovak wordt gekozen."""
+
 import logging
 import os.path
 
@@ -11,15 +13,27 @@ log = logging.getLogger(__name__)
 
 
 class LeggerNetworkTool:
-    """QGIS Plugin Implementation."""
+    """Onderdeel van de plugin dat het leggerscherm (``LeggerWidget``) als dockvenster opent.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS, waarmee de plugin de applicatie kan aansturen.
+    root_tool : object
+        Hoofdobject van de plugin; levert het pad naar de leggerdatabase (``polder_datasource``)
+        en het onderdeel ``read_database``.
+
+    Attributes
+    ----------
+    icon_path : str
+        Pad van het pictogram voor de werkbalk.
+    menu_text : str
+        Tekst bij de knop.
+    dock_widget : LeggerWidget or None
+        Het geopende dockvenster.
+    """
 
     def __init__(self, iface, root_tool):
-        """Constructor.
-
-        iface (QgsInterface): An interface instance that will be passed to this class
-            which provides the hook by which you can manipulate the QGIS
-            application at run time.
-        """
         # Save reference to the QGIS interface
         self.iface = iface
         self.root_tool = root_tool
@@ -33,23 +47,25 @@ class LeggerNetworkTool:
         self.dock_widget = None
 
     def on_unload(self):
-        """
-        on close of graph plugin
-        """
+        """Sluit het dockvenster als de plugin wordt uitgeladen."""
         if self.dock_widget is not None:
             self.dock_widget.close()
 
     def on_close_widget(self):
-        """Cleanup necessary items here when plugin dockwidget is closed"""
-
+        """Ruim op als het dockvenster wordt gesloten: koppel het signaal los en laat het venster los."""
         # close widget
         self.dock_widget.closingWidget.disconnect(self.on_close_widget)
 
         self.dock_widget = None
 
     def run(self):
-        """
-        Run method that loads and starts the plugin (docked graph widget)
+        """Open het leggerscherm als dockvenster onderaan.
+
+        Is er geen leggerdatabase opgegeven, dan volgt een melding en opent het scherm om een database
+        te kiezen. Voordat het scherm de eerste keer opent draait de validatie van de database, die
+        ontbrekende peilen aanvult; voor hydrovakken waarvan het streefpeil niet af te leiden is
+        volgt een melding ter informatie. Een fout in de validatie wordt gelogd en houdt het openen
+        niet tegen.
         """
         # create the dockwidget
 

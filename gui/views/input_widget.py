@@ -1,7 +1,8 @@
-"""
-Interface for adding profiles manually via a dialog window.
-This widget allows users to define ditch dimensions, select vegetation type,
-calculate hydraulic properties, visualize the profile, and save it.
+"""Venster "Aangepast profiel" waarmee de gebruiker handmatig een profielvariant voor een hydrovak opgeeft.
+
+De gebruiker kiest grondsoort, begroeiingsgraad, talud, waterbreedte en onderhoudsdiepte. Het venster
+berekent daaruit de bodembreedte, de leggerdiepte en het verhang, tekent de dwarsdoorsnede en geeft de
+uitkomst bij opslaan door aan de aanroeper.
 """
 
 import os.path
@@ -25,18 +26,29 @@ from legger.gui.formats import try_round
 
 
 class LeggerPlotWidget(pg.PlotWidget):
-    """
-    A custom PlotWidget using pyqtgraph to display the ditch cross-section.
+    """Grafiek met de dwarsdoorsnede van het aangepaste profiel.
+
+    Tekent drie lijnen ten opzichte van de waterlijn: het onderhoudsprofiel als trapezium (groen), de
+    hydraulische bodem (oranje) en, als het inlaatpeil boven de waterlijn ligt, het inlaatpeil (blauw).
+
+    Parameters
+    ----------
+    parent : QWidget, optional
+        Bovenliggend venster.
+    name : str, optional
+        Naam van de grafiek; wordt alleen bewaard in ``self.name``.
+
+    Attributes
+    ----------
+    profile_plot : pyqtgraph.PlotDataItem
+        Lijn van het onderhoudsprofiel.
+    hydraulic_plot : pyqtgraph.PlotDataItem
+        Lijn van de hydraulische bodem.
+    inlet_plot : pyqtgraph.PlotDataItem
+        Lijn van het inlaatpeil.
     """
 
     def __init__(self, parent=None, name=""):
-        """
-        Initialize the plot widget.
-
-        Args:
-            parent: The parent widget.
-            name (str): An optional name for the plot widget.
-        """
         super(LeggerPlotWidget, self).__init__(parent)
         self.name = name
         self.showGrid(True, True, 1)
@@ -91,9 +103,34 @@ class LeggerPlotWidget(pg.PlotWidget):
     def set_data(
         self, water_width, water_depth, talud, bottom_width, hydraulic_depth, hydraulic_bottom_width, inlet_offset
     ):
-        """
-        Set the ditch dimension data and trigger a redraw.
+        """Neem de maten van het profiel over en teken de lijnen opnieuw.
 
+        Alle waarden worden omgezet naar ``float``.
+
+        Parameters
+        ----------
+        water_width : float or Decimal
+            Waterbreedte in meters.
+        water_depth : float or Decimal
+            Diepte van het onderhoudsprofiel in meters onder de waterlijn.
+        talud : float or Decimal
+            Talud in meters breedte per meter hoogteverschil.
+        bottom_width : float or Decimal
+            Bodembreedte van het onderhoudsprofiel in meters.
+        hydraulic_depth : float or Decimal
+            Hydraulische diepte (leggerdiepte) in meters onder de waterlijn.
+        hydraulic_bottom_width : float or Decimal
+            Bodembreedte van het hydraulische profiel in meters.
+        inlet_offset : float or Decimal
+            Hoogte van het inlaatpeil boven de waterlijn in meters.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        ``talud`` wordt bewaard, maar bij het tekenen niet gebruikt.
         """
         self.water_width = float(water_width)
         self.water_depth = float(water_depth)
@@ -106,8 +143,11 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.draw_lines()
 
     def draw_lines(self):
-        """
-        Clear the existing plot and draw the trapezoidal ditch profile.
+        """Zet de lijnen van het profiel op de bewaarde maten en schaal de assen.
+
+        Het onderhoudsprofiel loopt van de waterlijn via de bodem terug naar de waterlijn. De hydraulische
+        bodem is een horizontale lijn op de hydraulische diepte. De lijn van het inlaatpeil wordt alleen
+        getekend als ``inlet_offset`` groter is dan nul en anders leeggemaakt.
         """
         # self.clear()
 
@@ -163,6 +203,22 @@ def to_decimal(value):
 
 
 def first(iterable, condition, default=None):
+    """Geef het eerste element dat aan een voorwaarde voldoet.
+
+    Parameters
+    ----------
+    iterable : iterable
+        Te doorzoeken elementen.
+    condition : callable
+        Krijgt een element en geeft een waarheidswaarde terug.
+    default : object, optional
+        Waarde als geen enkel element voldoet.
+
+    Returns
+    -------
+    object
+        Het eerste element waarvoor ``condition`` waar is, anders ``default``.
+    """
     for el in iterable:
         if condition(el):
             return el
@@ -170,22 +226,48 @@ def first(iterable, condition, default=None):
 
 
 class NewWindow(QtWidgets.QWidget):
-    """
-    Dialog window for manually defining, calculating, and saving a new ditch profile variant.
+    """Venster "Aangepast profiel" voor het handmatig opgeven van een profielvariant bij een hydrovak.
+
+    Bij het openen worden het hydrovak met zijn kenmerken en de begroeiingsvarianten uit de leggerdatabase
+    gelezen. De invoervelden worden gevuld met de maten van de bestaande variant (``variant_id``) of anders
+    met de laatst gebruikte waarden uit ``QSettings("leggertool", "new_profile")``. Bij elke wijziging van
+    een invoerveld worden profiel en verhang opnieuw berekend.
+
+    Parameters
+    ----------
+    hydro_id : int
+        Id van het hydrovak (``hydroobject.id``) waarvoor het profiel wordt opgegeven.
+    legger_db_filepath : str
+        Pad van de leggerdatabase.
+    callback_on_save : callable, optional
+        Wordt bij "Opslaan en sluiten" aangeroepen met één argument: de dict van
+        ``calculate_and_set_values``, aangevuld met de sleutel ``opmerking``.
+    variant_id : int, optional
+        Id van een bestaande variant (``varianten.id``) waarvan de maten als beginwaarden worden gebruikt.
+
+    Attributes
+    ----------
+    closeSignal : pyqtSignal
+        Wordt afgegeven bij het sluiten van het venster via ``close``.
+    hydro : legger.core.theoretical_profiles.HydroObject
+        Rekenobject van het hydrovak.
+    variant_mapping : dict
+        Begroeiingsvarianten uit de database, per naam een dict met de weerstandswaarden en het id.
+
+    Notes
+    -----
+    Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak not found..." en stopt
+    de opbouw. De invoervelden bestaan dan niet, terwijl ``close`` daar wel naar verwijst.
+
+    De databaseverbinding die bij het openen wordt gemaakt, wordt niet gesloten.
+
+    Als er geen begroeiingsvariant met ``is_default`` is, wordt de eerste variant (laagste
+    ``friction_manning``) als standaard genomen.
     """
 
     closeSignal = pyqtSignal()
 
     def __init__(self, hydro_id, legger_db_filepath, callback_on_save=None, variant_id=None):
-        """
-        Initialize the dialog window.
-
-        Args:
-            hydro_id: number
-            legger_db_filepath: path
-            callback_on_save (callable, optional): A function to call to save the new variant.
-            variant_id: Optional ID of an existing variant to edit.
-        """
 
         super(NewWindow, self).__init__()
 
@@ -341,6 +423,12 @@ class NewWindow(QtWidgets.QWidget):
         self.custom_talud.stateChanged.connect(self.change_custom_talud)
 
     def setup_ui(self):
+        """Bouw het venster op: invoervelden, uitkomsten, grafiek en knoppen.
+
+        Notes
+        -----
+        Het invoerveld voor het talud staat uit tot "Custom talud" is aangevinkt.
+        """
         # Hoofd layout definieren
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
         self.verticalLayout.setObjectName("verticalLayout")
@@ -539,7 +627,12 @@ class NewWindow(QtWidgets.QWidget):
         QtCore.QMetaObject.connectSlotsByName(self)
 
     def close(self):
+        """Koppel de signalen van de invoervelden los, geef ``closeSignal`` af en sluit het venster.
 
+        Notes
+        -----
+        Overschrijft ``QWidget.close``, maar geeft de returnwaarde daarvan niet door.
+        """
         self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
         self.input_ditch_width.valueChanged.disconnect(self.calculate_and_set_values)
         self.input_ditch_slope.valueChanged.disconnect(self.calculate_and_set_values)
@@ -553,7 +646,32 @@ class NewWindow(QtWidgets.QWidget):
         super(NewWindow, self).close()
 
     def calculate_and_set_values(self):
+        """Bereken profiel en verhang uit de invoervelden en toon de uitkomsten.
 
+        Leest de invoervelden, begrenst de marge onderhoud op de onderhoudsdiepte en bewaart begroeiingsgraad,
+        waterbreedte, waterdiepte en (bij een eigen talud) het talud in de instellingen. Daarna worden de
+        maten van het profiel bepaald en, als het hydraulische profiel bruikbaar is en er een debiet bekend
+        is, het verhang volgens Pitlo en Griffioen voor afvoer en inlaat. De uitkomsten komen in de labels en
+        de grafiek. Waarden die niet voldoen worden rood, waarschuwingen komen onder de uitkomsten.
+
+        De knop "Opslaan en sluiten" staat uit als de bodembreedte negatief is, de hydraulische bodembreedte
+        negatief is of de hydraulische diepte kleiner is dan 0,05 m.
+
+        Returns
+        -------
+        dict
+            Het berekende profiel, met de sleutels ``begroeiingsvariant`` (naam), ``begroeiingsvariant_id``,
+            ``water_width``, ``water_depth``, ``talud``, ``bottom_width``, ``hydraulic_depth``,
+            ``hydraulic_bottom_width``, ``inlet_offset`` (hydraulische diepte bij inlaat min die bij afvoer),
+            ``gradient`` en ``gradient_inlet`` (verhang, of ``None`` als het niet is berekend).
+
+        Notes
+        -----
+        Zonder eigen talud wordt het talud door het rekenobject bepaald en in het (uitgeschakelde) invoerveld
+        gezet.
+
+        Is het inlaatverhang niet berekend, dan blijft de kleur van dat label zoals die was.
+        """
         water_width = to_decimal(self.input_ditch_width.value())
         water_depth = to_decimal(self.input_waterdepth.value())
         # marge kan niet groter zijn dan de onderhoudsdiepte (minimum 0 staat op het invoerveld)
@@ -701,14 +819,20 @@ class NewWindow(QtWidgets.QWidget):
         }
 
     def change_custom_talud(self):
+        """Zet het invoerveld voor het talud aan of uit volgens het vinkje "Custom talud" en reken opnieuw."""
         self.input_ditch_slope.setEnabled(self.custom_talud.isChecked())
         self.calculate_and_set_values()
 
     def cancel_application(self):
+        """Sluit het venster zonder op te slaan."""
         self.close()
 
     def save_and_close(self):
+        """Reken het profiel nogmaals uit, geef het door aan ``callback_on_save`` en sluit het venster.
 
+        De uitkomst van ``calculate_and_set_values`` wordt aangevuld met de sleutel ``opmerking`` (de
+        ingevulde opmerking zonder spaties aan begin en eind).
+        """
         out = self.calculate_and_set_values()
         out["opmerking"] = self.input_remarks.text().strip()
 
@@ -730,6 +854,23 @@ if __name__ == "__main__":
 
     # Define a simple callback
     def my_callback(item, variant):
+        """Voorbeeld van een callback voor het los starten van dit venster.
+
+        Parameters
+        ----------
+        item : object
+            Rij van het hydrovak, met ``hydrovak['hydro_id']``.
+        variant : object
+            Opgeslagen variant, met ``id``.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        ``NewWindow`` roept ``callback_on_save`` aan met één argument (een dict); deze functie verwacht er twee.
+        """
         print(f"Callback executed for item {item.hydrovak['hydro_id']} with variant {variant.id}")
 
     # Create and show the window

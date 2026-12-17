@@ -1,3 +1,5 @@
+"""Velden (kolomdefinities) en veldwaarden voor ``BaseModel``."""
+
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
@@ -10,30 +12,39 @@ field_nr = 0
 
 
 def get_field_nr():
+    """Geef het volgende volgnummer voor een veld.
+
+    Het nummer loopt op per aanroep binnen de module en legt de volgorde vast waarin velden
+    zijn aangemaakt.
+
+    Returns
+    -------
+    int
+        Het volgnummer.
+    """
     global field_nr
     field_nr += 1
     return field_nr
 
 
 class RowFieldValue(object):
-    """Class holding the value for a column/field for a certain row.
+    """Waarde van één kolom (veld) in één rij.
 
-    The field is the BaseField instance (so: really a column).
+    Het veld is de ``BaseField`` (dus eigenlijk de kolom), de rij is een ``BaseModelRow``. De
+    waarde is op te vragen in een vorm die Qt begrijpt.
 
-    The value is mapped to something QT-friendly.
-
-    The "row" is a BaseModelRow instance.
-
+    Parameters
+    ----------
+    row : BaseModelRow
+        Rij waar deze veldwaarde bij hoort.
+    field : BaseField
+        Veld (kolomdefinitie).
+    value : object, optional
+        Beginwaarde. Bij ``None`` geldt de standaardwaarde van het veld; is die aanroepbaar, dan
+        wordt ze aangeroepen met deze veldwaarde als argument.
     """
 
     def __init__(self, row, field, value=None):
-        """Initialization.
-
-        :param row: BaseModelRow to which this ItemField belongs
-        :param field: ModelField
-        :param value: Initial value
-
-        """
         self.row = row
         self.field = field
         self._value = None
@@ -49,15 +60,32 @@ class RowFieldValue(object):
 
     @property
     def value(self):
-        """Return current value."""
+        """Geef de huidige waarde.
+
+        Returns
+        -------
+        object
+            De waarde.
+        """
         return self._value
 
     @value.setter
     def value(self, value):
-        """Set new value, possibly after some adjustments, and return it.
+        """Zet een nieuwe waarde.
 
-        :param value: value to be set for field row
-        :return: new value of field row
+        Bij een aanvinkveld worden ``Qt.Checked`` en ``Qt.Unchecked`` omgezet naar ``True`` en
+        ``False``; een waarde die geen bool en geen van die twee is, wordt genegeerd.
+
+        Parameters
+        ----------
+        value : object
+            Nieuwe waarde.
+
+        Returns
+        -------
+        object
+            De waarde na het zetten (de returnwaarde van een property-setter wordt door Python niet
+            doorgegeven).
         """
         if self.field.field_type == CHECKBOX_FIELD:
             if type(value) == bool:
@@ -72,15 +100,15 @@ class RowFieldValue(object):
         return self._value
 
     def _set_value(self, value, signal=True):
-        """Set value (if changed) and fire a signal.
+        """Zet de waarde als die verandert en verstuur ``dataChanged`` via het model.
 
-        Private function for setting value, including sending a signal if
-        value changed
-
-        :param value: new value
-        :param signal: bool, send dataChanged event through model on value
-                       change
-
+        Parameters
+        ----------
+        value : object
+            Nieuwe waarde.
+        signal : bool, optional
+            Bij ``True`` wordt ``dataChanged`` verstuurd als de waarde is veranderd en de rij een
+            model heeft.
         """
         if value == self._value:
             # No need to set it and fire a signal and so.
@@ -93,10 +121,13 @@ class RowFieldValue(object):
 
     @property
     def qvalue(self):
-        """Return current value as a Qt object
+        """Geef de huidige waarde in een vorm voor Qt.
 
-        :return: current value, adjusted for qt.
-
+        Returns
+        -------
+        object
+            ``Qt.Checked`` of ``Qt.Unchecked`` bij een aanvinkveld, een ``QColor`` bij een kleurveld
+            (``None`` als er geen kleur is) en anders de waarde zelf.
         """
         if self.field.field_type == CHECKBOX_FIELD:
             if self.value:
@@ -111,16 +142,25 @@ class RowFieldValue(object):
             return self._value
 
     def __getattr__(self, prop_name):
-        """Return property of related field, directly from this row field.
+        """Geef een eigenschap van het bijbehorende veld, rechtstreeks via deze veldwaarde.
 
-        :param prop_name: property name
-        :return: value of related Field property
+        Hiermee zijn bijvoorbeeld ``default_value``, ``column_width`` en ``column_name`` van de
+        ``BaseField`` op te vragen.
 
-        It is used to grab things like default_value, column_width,
-        column_name from the BaseField. See
-        ``tool_graph/test_graph_model.py``, the
-        ``item.active.default_value``call.
+        Parameters
+        ----------
+        prop_name : str
+            Naam van de eigenschap.
 
+        Returns
+        -------
+        object
+            Waarde van de eigenschap van het veld.
+
+        Raises
+        ------
+        AttributeError
+            Als het veld de eigenschap niet heeft.
         """
         if hasattr(self.field, prop_name):
             return getattr(self.field, prop_name)
@@ -129,11 +169,24 @@ class RowFieldValue(object):
 
 
 class BaseField(object):
-    """Configuration for a column: what kind of field are we?
+    """Instellingen van een kolom: wat voor soort veld is het.
 
-    Important is the ``.create_row_field()`` method that creates a
-    RowFieldValue, which is basically a row's value for this column.
+    Van belang is ``create_row_field()``, die een ``RowFieldValue`` maakt: de waarde van een rij
+    voor deze kolom.
 
+    Parameters
+    ----------
+    name : str, optional
+        Naam van het veld; wordt bij het koppelen aan een model overschreven door de naam van het
+        attribuut in ``Fields``.
+    column_name : str, optional
+        Tekst in de kolomkop; standaard de veldnaam.
+    default_value : object or callable, optional
+        Standaardwaarde, of een functie die de standaardwaarde levert.
+    show : bool, optional
+        Of de kolom getoond wordt.
+    column_width : int, optional
+        Kolombreedte in pixels; 0 is geen vaste breedte.
     """
 
     field_type = None
@@ -161,6 +214,17 @@ class BaseField(object):
         self.model = None
 
     def contribute_to_class(self, name, model, column_nr):
+        """Koppel het veld aan een model.
+
+        Parameters
+        ----------
+        name : str
+            Naam van het veld in het model.
+        model : BaseModel
+            Model waar het veld bij hoort.
+        column_nr : int
+            Kolomnummer van het veld in het model.
+        """
         self.name = name
         if self.column_name is None:
             self.column_name = name
@@ -168,23 +232,36 @@ class BaseField(object):
         self.column_nr = column_nr
 
     def create_row_field(self, row, value=None):
+        """Maak de veldwaarde van een rij voor deze kolom.
+
+        Parameters
+        ----------
+        row : BaseModelRow
+            Rij waar de veldwaarde bij hoort.
+        value : object, optional
+            Beginwaarde.
+
+        Returns
+        -------
+        RowFieldValue
+            De veldwaarde.
+        """
         return RowFieldValue(row, field=self, value=value)
 
 
 class ValueField(BaseField):
-    """Field implementation for Values, which (for now) can be everything
-    which can be showed in plain text (string, int, float)"""
+    """Veld voor waarden die als platte tekst getoond kunnen worden (tekst, geheel getal, kommagetal)."""
 
     field_type = VALUE_FIELD
 
 
 class ColorField(BaseField):
-    """Field implementation for Colors."""
+    """Veld voor kleuren."""
 
     field_type = COLOR_FIELD
 
 
 class CheckboxField(BaseField):
-    """Field implementation for booleans with checkboxes"""
+    """Veld voor booleans, getoond als aanvinkvakje."""
 
     field_type = CHECKBOX_FIELD

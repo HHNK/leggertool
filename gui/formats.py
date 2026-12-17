@@ -1,8 +1,27 @@
+"""Hulpfuncties om waarden af te ronden en om te zetten, ook de lege waarden (``NULL``) van Qt."""
+
 from qgis.core import NULL
 
 
 def try_round(value_or_function, decimals=0, default_value=None):
+    """Rond een waarde af en geef een standaardwaarde als dat niet lukt.
 
+    Parameters
+    ----------
+    value_or_function : object or callable
+        De waarde, of een functie zonder argumenten die de waarde levert. Een tekst wordt eerst
+        naar een kommagetal omgezet.
+    decimals : int, optional
+        Aantal decimalen.
+    default_value : object, optional
+        Waarde als de invoer ``None`` is, de functie een ``ValueError`` of ``TypeError`` geeft of
+        het afronden niet lukt.
+
+    Returns
+    -------
+    object
+        De afgeronde waarde of ``default_value``.
+    """
     if callable(value_or_function):
         try:
             value = value_or_function()
@@ -26,14 +45,23 @@ def try_round(value_or_function, decimals=0, default_value=None):
 
 
 def python_value(value, default_value=None, func=None):
-    """
-    help function for translating QVariant Null values into None
-    value: QVariant value or python value
-    default_value: value in case provided value is None
-    func (function): function for transforming value
-    :return: python value
-    """
+    """Zet een lege QVariant om naar een Python-waarde.
 
+    Parameters
+    ----------
+    value : object
+        QVariant of Python-waarde.
+    default_value : object, optional
+        Waarde als ``value`` een lege QVariant is, of als ``value`` ``None`` is en er een
+        standaardwaarde is opgegeven.
+    func : callable, optional
+        Functie waarmee de waarde wordt omgezet.
+
+    Returns
+    -------
+    object
+        De Python-waarde, omgezet met ``func`` als die is opgegeven.
+    """
     # check on QVariantNull... type
     if hasattr(value, "isNull") and value.isNull():
         return default_value
@@ -48,16 +76,33 @@ def python_value(value, default_value=None, func=None):
 
 
 def make_type(value, typ, default_value=None, round_digits=None, factor=1):
-    """transform value (also Qt NULL values) to specified type or default value if None.
-    Can also round value or multiply value
+    """Zet een waarde om naar een type, met een standaardwaarde voor ``None`` en Qt ``NULL``.
 
-    value (any type): input value to transform to other type
-    typ (python type): python type object like int, str or float
-    default_value (any): default value returned when value is None or NULL
-    round_digits (int): Number of digits to round value on.
-    factor (float or int): Multiplication factor
+    Getallen (``float`` en ``int``) worden vermenigvuldigd met ``factor`` en afgerond.
 
-    return (any): transformed value
+    Parameters
+    ----------
+    value : object
+        Waarde die wordt omgezet.
+    typ : type
+        Het type, bijvoorbeeld ``int``, ``str`` of ``float``.
+    default_value : object, optional
+        Waarde als ``value`` ``None`` of ``NULL`` is, of als omzetten niet lukt.
+    round_digits : int, optional
+        Aantal decimalen waarop wordt afgerond.
+    factor : float or int, optional
+        Vermenigvuldigingsfactor.
+
+    Returns
+    -------
+    object
+        De omgezette waarde of ``default_value``.
+
+    Notes
+    -----
+    De voorwaarde ``if round is not None`` test de ingebouwde functie ``round`` en niet
+    ``round_digits``; ze is altijd waar. Getallen worden dus altijd afgerond, en zonder
+    ``round_digits`` op een geheel getal.
     """
     if value is None or value == NULL:
         return default_value
@@ -79,10 +124,17 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
 
 
 def transform_none(value):
-    """Transform Qt NULL value to python None
+    """Zet de waarde ``NULL`` van Qt om naar ``None``.
 
-    value (any): input value
-    return (any): value or None when value is NULL
+    Parameters
+    ----------
+    value : object
+        Invoerwaarde.
+
+    Returns
+    -------
+    object
+        ``None`` als de waarde ``NULL`` is, anders de waarde zelf.
     """
     if value == NULL:
         return None

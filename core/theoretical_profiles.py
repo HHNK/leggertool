@@ -1,3 +1,13 @@
+"""Berekening van theoretische profielvarianten en het verhang per hydrovak.
+
+Per hydrovak wordt voor een reeks dieptes en voor elke begroeiingsvariant het smalste
+profiel gezocht waarvan het verhang binnen de norm blijft. Het verhang wordt berekend
+met de formule van Pitlo en Griffioen. Taluds en overdieptes volgen uit de grondsoort
+en de waterbreedte (zie ``HydroObject``). De uitkomsten komen in de tabel ``varianten``.
+
+Eenheden: breedtes en dieptes in m, debiet in m3/s, verhang in cm/km.
+"""
+
 import logging
 import os
 import sqlite3
@@ -26,6 +36,18 @@ DEFAULT_MINIMAL_BOTTOM_WIDTH = Decimal(0.2)  # (m) Ditch bottom width can not be
 
 
 def sorter_none_last(a):
+    """Geef een sorteersleutel waarbij None achteraan komt.
+
+    Parameters
+    ----------
+    a : float, Decimal or None
+        Te sorteren waarde.
+
+    Returns
+    -------
+    float or Decimal
+        De waarde zelf, of oneindig als de waarde None is.
+    """
     if a is None:
         return float("inf")
     return a
@@ -37,6 +59,23 @@ Slope functions
 
 
 def get_gradient_norm(grondsoort):
+    """Geef de norm voor het verhang bij een grondsoort.
+
+    Parameters
+    ----------
+    grondsoort : str
+        Naam van de grondsoort; hoofdletters maken niet uit.
+
+    Returns
+    -------
+    float
+        Maximaal toegestaan verhang [cm/km]: 2,0 voor veen en 3,0 voor alle andere grondsoorten
+        (``HydroObject.gradient_norm_table``).
+
+    Notes
+    -----
+    Een grondsoort None geeft een ``AttributeError``; daar wordt niet op gecontroleerd.
+    """
     if grondsoort.lower() == "veen":
         return HydroObject.gradient_norm_table["veen"]
     return HydroObject.gradient_norm_table["default"]
@@ -45,9 +84,54 @@ def get_gradient_norm(grondsoort):
 def calc_pitlo_griffioen(
     flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing, begroeiingsdeel
 ):
-    """
-    A calculation of the formula for gradient in the water level according to Pitlo and Griffioen.
-    Based on physical parameters like normative flow, ditch width, water depth and plant growth within the profile.
+    """Bereken het verhang van de waterspiegel volgens Pitlo en Griffioen.
+
+    Het profiel is een trapezium. Een deel van de natte doorsnede is begroeid; door het open deel
+    stroomt het water volgens Manning en door het begroeide deel evenredig met het verhang.
+
+    Parameters
+    ----------
+    flow : float or None
+        Debiet [m3/s]. Er wordt met de absolute waarde gerekend.
+    ditch_bottom_width : float or Decimal
+        Bodembreedte van het (hydraulische) profiel [m].
+    water_depth : float or Decimal
+        Waterdiepte van het (hydraulische) profiel [m].
+    slope : float or Decimal
+        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
+    friction_manning : float
+        Ruwheid volgens Manning (km) voor het open deel [m^(1/3)/s].
+    friction_begroeiing : float
+        Weerstandscoëfficiënt van het begroeide deel.
+    begroeiingsdeel : float
+        Deel van de natte doorsnede dat begroeid is (0 tot 1).
+
+    Returns
+    -------
+    float
+        Verhang [cm/km]. 0.0 als het debiet None is, 99999999 als er geen begroeid deel is
+        (``B == 0``) en 99999 als de berekening een ``TypeError`` geeft.
+
+    Notes
+    -----
+    De berekening zoals die in de code staat:
+
+    - waterbreedte ``W = b + 2 * d * talud``;
+    - natte doorsnede ``A = 0.5 * (W - b) * d + b * d``;
+    - open deel ``A1 = (1 - begroeiingsdeel) * A``, begroeid deel ``A2 = begroeiingsdeel * A``;
+    - omtrek ``P = W + 2 * (1 - begroeiingsdeel) * d`` (dus met de waterbreedte, niet met de
+      lengte van bodem en taluds);
+    - hydraulische straal ``R = A1 / P``;
+    - ``C = friction_manning * A1 * R^(2/3)`` en ``B = A2 * friction_begroeiing``.
+
+    Het debiet is ``Q = C * sqrt(i) + B * i``. Opgelost naar het verhang ``i`` [m/m]::
+
+        i = (2*B*Q + C^2 - C * sqrt(4*B*Q + C^2)) / (2 * B^2)
+
+    De uitkomst wordt met 100000 vermenigvuldigd om van m/m naar cm/km te gaan.
+
+    Bij ``begroeiingsdeel == 0`` of ``friction_begroeiing == 0`` is ``B`` nul en volgt de
+    vaste waarde 99999999; er wordt dan niet teruggevallen op de formule van Manning.
     """
     if flow is None:
         return 0.0
@@ -82,6 +166,27 @@ def calc_pitlo_griffioen(
 
 
 def calc_hydraulic_radius(ditch_bottom_width, water_depth, slope):
+    """Bereken natte omtrek, natte doorsnede en hydraulische straal van een trapeziumprofiel.
+
+    Parameters
+    ----------
+    ditch_bottom_width : float
+        Bodembreedte [m].
+    water_depth : float
+        Waterdiepte [m].
+    slope : float
+        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
+
+    Returns
+    -------
+    ditch_circumference : float
+        Natte omtrek [m]: bodembreedte plus de lengte van beide taluds,
+        ``b + 2 * sqrt(d^2 + (talud * d)^2)``.
+    ditch_cross_section_area : float
+        Natte doorsnede [m2]: ``b * d + talud * d^2``.
+    hydraulic_radius : float
+        Hydraulische straal [m]: natte doorsnede gedeeld door natte omtrek.
+    """
     ditch_circumference = (
         ditch_bottom_width
         + (sqrt(water_depth**2 + (slope * water_depth) ** 2))
@@ -100,10 +205,33 @@ def calc_hydraulic_radius(ditch_bottom_width, water_depth, slope):
 
 
 def calc_bos_bijkerk(normative_flow, ditch_bottom_width, water_depth, slope, friction_bos_bijkerk=Kb):
-    """
-    function not in use...
-    A calculation of the formula for gradient in the water level according to De Bos and Bijkerk.
-    Based on physical parameters like normative flow, ditch width, water depth and slope.
+    """Bereken het verhang van de waterspiegel volgens De Bos en Bijkerk.
+
+    Parameters
+    ----------
+    normative_flow : float
+        Maatgevend debiet [m3/s].
+    ditch_bottom_width : float
+        Bodembreedte [m].
+    water_depth : float
+        Waterdiepte [m].
+    slope : float
+        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
+    friction_bos_bijkerk : float, optional
+        Coëfficiënt van De Bos en Bijkerk [1/s]; standaard ``Kb`` (23).
+
+    Returns
+    -------
+    float
+        Verhang [cm/km].
+
+    Notes
+    -----
+    Formule, met ``A`` en ``R`` uit ``calc_hydraulic_radius``::
+
+        verhang = (Q / (A * Kb * d^(1/3) * R^(1/2)))^2 * 100000
+
+    Wordt nergens in de plugin aangeroepen.
     """
     ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
         ditch_bottom_width, water_depth, slope
@@ -122,7 +250,34 @@ def calc_bos_bijkerk(normative_flow, ditch_bottom_width, water_depth, slope, fri
 
 
 def calc_manning(normative_flow, ditch_bottom_width, water_depth, slope, friction_manning=Km):
-    """function not in use..."""
+    """Bereken het verhang van de waterspiegel volgens Manning.
+
+    Parameters
+    ----------
+    normative_flow : float
+        Maatgevend debiet [m3/s].
+    ditch_bottom_width : float
+        Bodembreedte [m].
+    water_depth : float
+        Waterdiepte [m].
+    slope : float
+        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
+    friction_manning : float, optional
+        Ruwheid volgens Manning [m^(1/3)/s]; standaard ``Km`` (25).
+
+    Returns
+    -------
+    float
+        Verhang [cm/km].
+
+    Notes
+    -----
+    Formule, met ``A`` en ``R`` uit ``calc_hydraulic_radius``::
+
+        verhang = (Q / (A * Km * R^(2/3)))^2 * 100000
+
+    Wordt nergens in de plugin aangeroepen.
+    """
     ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
         ditch_bottom_width, water_depth, slope
     )
@@ -173,6 +328,59 @@ def get_depth_list(from_depth, to_depth):
 
 
 class HydroObject(object):
+    """Hydrovak met de gegevens en rekenregels voor het bepalen van profielvarianten.
+
+    Legt de norm voor het verhang, het talud en de overdiepte vast per grondsoort en waterbreedte,
+    en rekent tussen waterbreedte, bodembreedte en diepte.
+
+    Rekenregels (klassevariabelen):
+
+    - ``gradient_norm_table``: norm voor het verhang, 2,0 cm/km voor veen en 3,0 cm/km voor de rest.
+    - ``slopes``: talud (1:x) per waterbreedte. Veen: tot en met 4 m 1:2, tot en met 10 m 1:3,
+      daarboven 1:4. Overige grondsoorten: tot en met 6 m 1:1,5, daarboven 1:2.
+    - ``over_depth``: overdiepte per waterbreedte. Veen: tot en met 2 m 0,25 m, daarboven 0,35 m.
+      Overige grondsoorten: tot en met 6 m 0,15 m, daarboven 0,20 m.
+
+    De diepte van een leggerprofiel is de hydraulische diepte plus de overdiepte. Het hydraulische
+    profiel heeft dezelfde waterbreedte en hetzelfde talud, maar is de overdiepte minder diep en
+    heeft dus een bredere bodem.
+
+    Parameters
+    ----------
+    object_id : int
+        Id van het hydrovak.
+    object_code : str
+        Code van het hydrovak.
+    ditch_depth : float or None
+        Gemeten diepte van de watergang [m].
+    zpeil_diff : float or None
+        Zomerpeil min streefpeil [m]; None wordt 0.
+    ditch_width : float or None
+        Gemeten waterbreedte [m]; geldt als maximale waterbreedte van een variant. None wordt 999.
+    category : int
+        Categorie van de watergang (``categorieoppwaterlichaam``).
+    slope_preference : float or None
+        Voorkeurstalud (1:x). Als dit is ingevuld gaat het boven de taludtabel.
+    grondsoort : str or None
+        Grondsoort; wordt omgezet naar kleine letters, None wordt een lege tekst.
+    length : float
+        Lengte van het hydrovak [m].
+    normative_flow : float or None
+        Maatgevend debiet voor afvoer [m3/s].
+    debiet_inlaat : float or None
+        Debiet bij inlaat [m3/s].
+
+    Attributes
+    ----------
+    check_water_widths : list
+        Oplopende grenzen van de waterbreedte [m] waarop talud of overdiepte verandert, met None
+        (geen bovengrens) als laatste.
+    gradient_norm : float
+        Norm voor het verhang bij afvoer [cm/km].
+    gradient_norm_inlaat : float
+        Norm voor het verhang bij inlaat [cm/km]; gelijk aan ``gradient_norm``.
+    """
+
     gradient_norm_table = {"veen": 2.0, "default": 3.0}
 
     """
@@ -244,7 +452,19 @@ class HydroObject(object):
         self.set_grondsoort(self.grondsoort)
 
     def set_grondsoort(self, grondsoort):
+        """Zet de grondsoort en de bijbehorende normen voor het verhang.
 
+        Parameters
+        ----------
+        grondsoort : str
+            Grondsoort in kleine letters. Een grondsoort die niet in ``gradient_norm_table`` staat
+            krijgt de norm van ``default``.
+
+        Notes
+        -----
+        ``check_water_widths`` wordt hier niet opnieuw bepaald; die blijft horen bij de grondsoort
+        waarmee het object is aangemaakt.
+        """
         self.grondsoort = grondsoort
         if self.grondsoort in self.gradient_norm_table:
             self.gradient_norm = self.gradient_norm_table[self.grondsoort]
@@ -255,9 +475,24 @@ class HydroObject(object):
 
     @property
     def slope_table(self):
+        """Taludtabel (list of dict) van de grondsoort, of die van ``default`` als de grondsoort ontbreekt."""
         return self.slopes[self.grondsoort] if self.grondsoort in self.slopes else self.slopes["default"]
 
     def get_slope(self, water_width):
+        """Geef het talud bij een waterbreedte.
+
+        Parameters
+        ----------
+        water_width : Decimal or None
+            Waterbreedte [m]. None wordt gelezen als 10000 m (de breedste klasse).
+
+        Returns
+        -------
+        Decimal
+            Talud (1:x). Het voorkeurstalud van het hydrovak als dat is ingevuld; anders het talud van
+            de eerste regel uit de taludtabel waarvan de maximale breedte groter dan of gelijk aan de
+            waterbreedte is.
+        """
         table = self.slope_table
         if self.slope_preference is not None:
             return Decimal(self.slope_preference)
@@ -270,9 +505,23 @@ class HydroObject(object):
 
     @property
     def over_depth_table(self):
+        """Overdieptetabel (list of dict) van de grondsoort, of die van ``default`` als de grondsoort ontbreekt."""
         return self.over_depth[self.grondsoort] if self.grondsoort in self.over_depth else self.over_depth["default"]
 
     def get_over_depth(self, water_width):
+        """Geef de overdiepte bij een waterbreedte.
+
+        Parameters
+        ----------
+        water_width : Decimal
+            Waterbreedte [m].
+
+        Returns
+        -------
+        Decimal
+            Overdiepte [m] van de eerste regel uit de overdieptetabel waarvan de maximale breedte
+            groter dan of gelijk aan de waterbreedte is.
+        """
         table = self.over_depth_table
         for row in table:
             if row.get("max_width_m") is None or row.get("max_width_m") >= water_width:
@@ -280,17 +529,91 @@ class HydroObject(object):
 
     @staticmethod
     def bottom_width_from_water_width(water_width, slope, depth):
+        """Bereken de bodembreedte uit de waterbreedte.
+
+        Parameters
+        ----------
+        water_width : Decimal
+            Waterbreedte [m].
+        slope : Decimal
+            Talud (1:x).
+        depth : Decimal
+            Diepte [m].
+
+        Returns
+        -------
+        Decimal
+            Bodembreedte [m]: ``water_width - 2 * slope * depth``. Kan negatief uitvallen.
+
+        Notes
+        -----
+        Deze methode staat twee keer in de klasse, met dezelfde inhoud; de tweede definitie
+        (verderop) is de definitie die geldt.
+        """
         return Decimal(water_width - Decimal(2) * slope * depth)
 
     @staticmethod
     def water_width_from_bottom_width(bottom_width, slope, depth):
+        """Bereken de waterbreedte uit de bodembreedte.
+
+        Parameters
+        ----------
+        bottom_width : Decimal
+            Bodembreedte [m].
+        slope : Decimal
+            Talud (1:x).
+        depth : Decimal
+            Diepte [m].
+
+        Returns
+        -------
+        Decimal
+            Waterbreedte [m]: ``bottom_width + 2 * slope * depth``.
+        """
         return Decimal(bottom_width + Decimal(2) * slope * depth)
 
     @staticmethod
     def bottom_width_from_water_width(water_width, slope, depth):
+        """Bereken de bodembreedte uit de waterbreedte.
+
+        Parameters
+        ----------
+        water_width : Decimal
+            Waterbreedte [m].
+        slope : Decimal
+            Talud (1:x).
+        depth : Decimal
+            Diepte [m].
+
+        Returns
+        -------
+        Decimal
+            Bodembreedte [m]: ``water_width - 2 * slope * depth``. Kan negatief uitvallen.
+        """
         return Decimal(water_width - Decimal(2) * slope * depth)
 
     def get_profile_size_from_bottom_width_and_hydraulic_depth(self, hydraulic_depth, bottom_width):
+        """Bepaal het leggerprofiel bij een bodembreedte en een hydraulische diepte.
+
+        Talud en overdiepte hangen af van de waterbreedte, die zelf nog onbekend is. Daarom worden de
+        breedteklassen (``check_water_widths``) van smal naar breed doorlopen: per klasse volgt de
+        waterbreedte uit ``bodembreedte + 2 * talud * (hydraulische diepte + overdiepte)``. De eerste
+        klasse waar die waterbreedte binnen past, wordt gebruikt.
+
+        Parameters
+        ----------
+        hydraulic_depth : Decimal
+            Hydraulische diepte [m], zonder overdiepte.
+        bottom_width : Decimal
+            Bodembreedte van het leggerprofiel [m], op de diepte inclusief overdiepte.
+
+        Returns
+        -------
+        dict
+            Met de sleutels ``water_width`` [m], ``slope`` (talud 1:x), ``over_depth`` [m],
+            ``bottom_width`` [m] en ``hydraulic_bottom_width`` (bodembreedte op de hydraulische
+            diepte [m]).
+        """
         slope = None
         over_depth = None
         water_width = None
@@ -318,6 +641,32 @@ class HydroObject(object):
         slope=None,
         extra_maintenance_depth=None,
     ):
+        """Bepaal de maten van het profiel bij een waterbreedte en een leggerdiepte.
+
+        Parameters
+        ----------
+        legger_depth : float or Decimal
+            Diepte van het leggerprofiel [m], inclusief overdiepte.
+        water_width : float or Decimal
+            Waterbreedte [m].
+        slope : Decimal, optional
+            Talud (1:x). Standaard het talud dat bij de waterbreedte hoort (``get_slope``).
+        extra_maintenance_depth : float or Decimal, optional
+            Overdiepte [m]. Standaard de overdiepte die bij de waterbreedte hoort (``get_over_depth``).
+            Een negatieve waarde wordt 0.
+
+        Returns
+        -------
+        dict
+            Met de sleutels ``slope``, ``over_depth`` [m], ``bottom_width`` (op leggerdiepte [m]),
+            ``hydraulic_depth`` (leggerdiepte min overdiepte, minimaal 0 [m]),
+            ``hydraulic_bottom_width`` (bodembreedte op de hydraulische diepte [m]) en
+            ``hydraulic_depth_inlet`` (hydraulische diepte plus ``zpeil_diff`` [m]).
+
+        Notes
+        -----
+        Anders dan de naam zegt wordt er geen verhang berekend.
+        """
         legger_depth = Decimal(legger_depth)
         water_width = Decimal(water_width)
 
@@ -340,6 +689,23 @@ class HydroObject(object):
         }
 
     def get_minimum_profile(self, hydraulic_depth):
+        """Bepaal het smalste profiel bij een hydraulische diepte.
+
+        Het smalste profiel heeft de minimale bodembreedte (``DEFAULT_MINIMAL_BOTTOM_WIDTH``, 0,2 m).
+        Talud, overdiepte en waterbreedte worden bepaald zoals in
+        ``get_profile_size_from_bottom_width_and_hydraulic_depth``.
+
+        Parameters
+        ----------
+        hydraulic_depth : Decimal
+            Hydraulische diepte [m], zonder overdiepte.
+
+        Returns
+        -------
+        dict
+            Met de sleutels ``water_width`` [m], ``slope`` (talud 1:x), ``over_depth`` [m],
+            ``bottom_width`` [m] en ``hydraulic_bottom_width`` [m].
+        """
         water_width = None
         slope = None
         over_depth = None
@@ -366,6 +732,29 @@ class HydroObject(object):
         }
 
     def get_minimum_and_maximum(self, hydraulic_depth):
+        """Bepaal het smalste en het breedste profiel bij een hydraulische diepte.
+
+        Het breedste profiel heeft de gemeten waterbreedte van de watergang (``ditch_width``), met het
+        talud en de overdiepte die bij die breedte horen. Komt de bodembreedte daarmee onder de
+        minimale bodembreedte (0,2 m), dan wordt de bodem op 0,2 m gezet en de waterbreedte daaruit
+        opnieuw berekend met hetzelfde talud; het breedste profiel is dan breder dan de watergang.
+        Is het smalste profiel al even breed als of breder dan de watergang, dan is het breedste
+        profiel gelijk aan het smalste.
+
+        Parameters
+        ----------
+        hydraulic_depth : Decimal
+            Hydraulische diepte [m], zonder overdiepte.
+
+        Returns
+        -------
+        minimum_profile : dict
+            Smalste profiel, zie ``get_minimum_profile``.
+        maximum_profile : dict
+            Breedste profiel, met dezelfde sleutels.
+        min_and_max_equal : bool
+            True als het breedste profiel gelijk is gesteld aan het smalste.
+        """
         # first try from max_width (ditch_width)
         minimum_profile = self.get_minimum_profile(hydraulic_depth)
 
@@ -407,8 +796,60 @@ General Definitions
 
 
 def create_variants(legger_db_filepath):
-    """
-    Main function for reading, calculating and writing the variants
+    """Bereken de profielvarianten van alle hydrovakken en schrijf ze naar de tabel ``varianten``.
+
+    Voor elk hydrovak zonder ``soort_vak``, voor elke hydraulische diepte en voor elke
+    begroeiingsvariant wordt één variant gemaakt: het smalste profiel waarvan het verhang aan de
+    norm voldoet, of het breedste profiel dat in de watergang past als de norm niet haalbaar is.
+
+    Parameters
+    ----------
+    legger_db_filepath : str
+        Pad naar de leggerdatabase.
+
+    Notes
+    -----
+    Bereik van de hydraulische dieptes per hydrovak (stappen volgens ``get_depth_list``):
+
+    - Ondergrens: ``categorie.variant_diepte_min`` van de categorie van het hydrovak, anders 0,3 m.
+    - Bovengrens: ``categorie.variant_diepte_max``. Zijn er in de categorie gemeten dieptes
+      (tussen 0 en 10 m), dan geldt het kleinste van deze instelling, 1,2 keer de grootste gemeten
+      diepte in de categorie en 15 m. Zonder instelling geldt de grootste gemeten diepte in de
+      categorie. Is er voor de categorie niets bekend, dan 8 m.
+    - Is 1,2 keer de gemeten diepte van het hydrovak zelf groter dan die bovengrens, dan geldt die
+      waarde als bovengrens.
+
+    Zoeken van het profiel per diepte en begroeiingsvariant:
+
+    - Begonnen wordt met de minimale bodembreedte (0,2 m). De begroeiingsvarianten worden doorlopen
+      van weinig naar veel begroeiing; elke volgende begroeiingsvariant begint met de bodembreedte
+      waar de vorige op uitkwam.
+    - Het verhang wordt berekend met ``calc_pitlo_griffioen`` op het hydraulische profiel: de
+      hydraulische diepte, de bodembreedte op die diepte en de absolute waarde van het debiet.
+    - Voldoet het verhang aan de norm (``HydroObject.gradient_norm``: 2,0 cm/km voor veen, anders
+      3,0 cm/km) en is er een debiet voor inlaat, dan wordt ook het verhang bij inlaat berekend.
+      Daarbij is de diepte de hydraulische diepte plus het verschil tussen zomerpeil en streefpeil.
+      Is die diepte kleiner dan 0,05 m, dan krijgt het verhang bij inlaat de waarde 999.
+    - Voldoen afvoer en inlaat aan de norm, of is de maximale waterbreedte bereikt, dan wordt de
+      variant vastgelegd. Anders wordt de bodem 0,1 m breder gemaakt (afgerond op één decimaal) en
+      wordt opnieuw gerekend, tot maximaal 1000 keer. Is er na 1000 keer geen uitkomst, dan komt
+      er voor die combinatie geen variant.
+    - ``afvoer_leidend`` is 0 als het verhang bij inlaat groter is dan dat bij afvoer, anders 1.
+    - ``opmerkingen`` meldt of afvoer of inlaat niet aan de norm voldoet.
+
+    De diepte van de variant is de hydraulische diepte plus de overdiepte. De hydraulische
+    waterbreedte en het hydraulische talud zijn gelijk aan die van het leggerprofiel. Het id van
+    een variant is ``<hydro_id>_<hydraulische diepte met twee decimalen>-<id begroeiingsvariant>``.
+
+    Hydrovakken zonder debiet (None of 0) worden overgeslagen; dat wordt gelogd.
+
+    Bestaande varianten met hetzelfde id worden bijgewerkt, nieuwe worden toegevoegd. Varianten die
+    niet meer worden berekend, blijven staan. De waarden worden met twee decimalen weggeschreven.
+
+    Als er geen enkele variant is berekend, bevat het INSERT-statement geen waarden; dat geval
+    wordt niet apart afgehandeld.
+
+    De variabelen ``last_slope`` en ``is_first_variant`` worden gezet maar nergens gebruikt.
     """
     conn = load_spatialite(legger_db_filepath)
 
@@ -668,18 +1109,56 @@ def create_variants(legger_db_filepath):
     log.info("All potential profiles are created\n")
 
     def parse_string(value):
+        """Zet een waarde om naar een tekstwaarde voor in het SQL-statement.
+
+        Parameters
+        ----------
+        value : object or None
+            Waarde om weg te schrijven.
+
+        Returns
+        -------
+        str
+            De waarde tussen enkele aanhalingstekens, of ``NULL`` voor None.
+        """
         if value is None:
             return "NULL"
         else:
             return "'{}'".format(value)
 
     def parse_float(value, decimals=2):
+        """Zet een getal om naar tekst voor in het SQL-statement.
+
+        Parameters
+        ----------
+        value : float, Decimal or None
+            Getal om weg te schrijven.
+        decimals : int, optional
+            Aantal decimalen.
+
+        Returns
+        -------
+        str
+            Het getal met het gevraagde aantal decimalen, of ``NULL`` voor None.
+        """
         if value is None:
             return "NULL"
         else:
             return "{0:.{1}f}".format(value, decimals)
 
     def parse_row(row_data):
+        """Zet een berekende variant om naar een rij voor de VALUES van het INSERT-statement.
+
+        Parameters
+        ----------
+        row_data : list
+            Waarden van de variant, in de volgorde van de kolommen van ``tmp_varianten``.
+
+        Returns
+        -------
+        str
+            De rij als tekst, tussen haakjes en gescheiden door komma's.
+        """
         return "( {} )".format(
             ", ".join(
                 [

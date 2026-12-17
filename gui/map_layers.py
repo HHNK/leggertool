@@ -1,3 +1,5 @@
+"""Laaggroepen en vaste kaartlagen van de legger in het QGIS-project."""
+
 import logging
 import os.path
 import tempfile
@@ -13,6 +15,25 @@ LayerDefinition = namedtuple(
 
 
 class LayerManager:
+    """Maakt de laaggroepen van de legger aan en zet de kaartlagen uit de leggerdatabase op de kaart.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS.
+    spatialite_path : str
+        Pad naar de leggerdatabase (spatialite).
+
+    Attributes
+    ----------
+    legger_root_name : str
+        Naam van de hoofdgroep ("legger").
+    legger_netwerktool_name : str
+        Naam van de groep voor het leggerscherm ("aanwijzen").
+    legger_maplayers_name : str
+        Naam van de groep met vaste kaartlagen ("kaartlagen").
+    """
+
     def __init__(self, iface, spatialite_path):
 
         self.iface = iface
@@ -23,6 +44,28 @@ class LayerManager:
         self.legger_maplayers_name = "kaartlagen"
 
     def _get_or_create_group(self, base_group, name, position=0, open_new=True, open_existing=True, clear=False):
+        """Geef een laaggroep met deze naam, en maak die aan als ze nog niet bestaat.
+
+        Parameters
+        ----------
+        base_group : QgsLayerTreeGroup
+            Groep waarin gezocht en aangemaakt wordt.
+        name : str
+            Naam van de groep.
+        position : int, optional
+            Positie van een nieuwe groep binnen ``base_group``.
+        open_new : bool, optional
+            Of een nieuwe groep opengeklapt wordt.
+        open_existing : bool, optional
+            Of een bestaande groep opengeklapt wordt.
+        clear : bool, optional
+            Bij ``True`` wordt een bestaande groep leeggemaakt.
+
+        Returns
+        -------
+        tuple of (QgsLayerTreeGroup, bool)
+            De groep, en of die nieuw is aangemaakt.
+        """
         new = False
         group = base_group.findGroup(name)
         if group is None:
@@ -36,6 +79,21 @@ class LayerManager:
         return group, new
 
     def add_layer_to_group(self, group, vector_layer, style_path, visible=True, position=0):
+        """Voeg een vectorlaag met stijl toe aan het project en zet die in een laaggroep.
+
+        Parameters
+        ----------
+        group : QgsLayerTreeGroup
+            Groep waarin de laag komt.
+        vector_layer : QgsVectorLayer
+            De laag.
+        style_path : str
+            Pad naar het stijlbestand (qml).
+        visible : bool, optional
+            Of de laag zichtbaar is.
+        position : int, optional
+            Positie van de laag binnen de groep.
+        """
         vector_layer.loadNamedStyle(style_path)
         QgsProject.instance().addMapLayer(vector_layer, False)
         group.insertLayer(position, vector_layer)
@@ -44,18 +102,67 @@ class LayerManager:
         # legend.setLayerVisible(vector_layer, visible)
 
     def get_or_create_legger_root(self, clear=False):
+        """Geef de hoofdgroep van de legger, en maak die aan als ze nog niet bestaat.
+
+        Parameters
+        ----------
+        clear : bool, optional
+            Bij ``True`` wordt een bestaande groep leeggemaakt.
+
+        Returns
+        -------
+        tuple of (QgsLayerTreeGroup, bool)
+            De groep, en of die nieuw is aangemaakt.
+        """
         root = QgsProject.instance().layerTreeRoot()
         return self._get_or_create_group(root, self.legger_root_name, clear=clear)
 
     def get_or_create_networktool_root(self, clear=False):
+        """Geef de groep voor het leggerscherm binnen de hoofdgroep, en maak die aan als ze nog niet bestaat.
+
+        Parameters
+        ----------
+        clear : bool, optional
+            Bij ``True`` wordt een bestaande groep leeggemaakt.
+
+        Returns
+        -------
+        tuple of (QgsLayerTreeGroup, bool)
+            De groep, en of die nieuw is aangemaakt.
+        """
         legger_root, new = self.get_or_create_legger_root()
         return self._get_or_create_group(legger_root, self.legger_netwerktool_name, clear=clear)
 
     def get_or_create_maplayers_root(self, clear=False):
+        """Geef de groep met vaste kaartlagen binnen de hoofdgroep, en maak die aan als ze nog niet bestaat.
+
+        Parameters
+        ----------
+        clear : bool, optional
+            Bij ``True`` wordt een bestaande groep leeggemaakt.
+
+        Returns
+        -------
+        tuple of (QgsLayerTreeGroup, bool)
+            De groep, en of die nieuw is aangemaakt.
+        """
         legger_root, new = self.get_or_create_legger_root()
         return self._get_or_create_group(legger_root, self.legger_maplayers_name, position=2, clear=clear)
 
     def add_layers_to_map(self):
+        """Zet de vaste kaartlagen van de legger per thema in de groep met kaartlagen.
+
+        De groep wordt eerst leeggemaakt. Per laag wordt het stijlbestand uit ``layer_styles/legger``
+        gelezen, wordt ``<<variable>>`` vervangen door de veldnaam en wordt het resultaat als nieuw
+        stijlbestand in de tijdelijke map gezet. Lagen die niet geldig zijn worden overgeslagen. De
+        lagen staan na het toevoegen uit en de themagroepen zijn dichtgeklapt.
+
+        Notes
+        -----
+        Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt. De eerste ``QgsDataSourceUri``
+        (voor de tabel ``legger_source``) wordt opgebouwd maar niet gebruikt; de code die daar een
+        laag van maakte staat in commentaar. Het gelezen stijlbestand wordt niet expliciet gesloten.
+        """
         # {layer_name: [(name, layer, field, style, geometry_field, range, is_view), ...], ... }
 
         styled_layers = OrderedDict(

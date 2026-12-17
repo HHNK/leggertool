@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+"""Kaartlagen voor het leggerscherm: de hydrovakken en de tijdelijke lagen voor selectie en muisaanwijzer."""
+
 import os
 
 from qgis.core import QgsDataSourceUri, QgsField, QgsProject, QgsVectorLayer
@@ -8,10 +10,30 @@ from legger.gui.map_layers import LayerManager
 
 
 class LeggerMapManager(object):
+    """Beheert de kaartlagen van het leggerscherm.
+
+    Bij het aanmaken worden de vaste kaartlagen van de legger aan de kaart toegevoegd en wordt de
+    laaggroep van het leggerscherm leeggemaakt. De tijdelijke lagen staan in het geheugen en
+    worden bij de eerste aanvraag gemaakt.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS.
+    path_legger_db : str
+        Pad naar de leggerdatabase (sqlite).
+
+    Attributes
+    ----------
+    map_manager : LayerManager
+        Beheer van de laaggroepen en vaste kaartlagen.
+    network_layer_group : QgsLayerTreeGroup
+        Laaggroep waarin de lagen van het leggerscherm komen.
+    style_path : str
+        Map met de stijlbestanden van de lagen.
+    """
+
     def __init__(self, iface, path_legger_db):
-        """
-        path_legger_db (str): path to legger sqlite
-        """
 
         self.path_legger_db = path_legger_db
         self.iface = iface
@@ -30,15 +52,41 @@ class LeggerMapManager(object):
         self._selected_layer = None
 
     def get_line_layer(self, add_to_map=False, geometry_col="GEOMETRY"):
-        """get QGis instance of hydrovak with kenmerken as layer
+        """Geef de tabel ``hydroobjects_kenmerken`` (hydrovakken met kenmerken) als vectorlaag.
 
-        add_to_map (bool): add layer to map, including default styling
-        geometry_col (str): column used as geometry
+        Elke aanroep maakt een nieuwe laag.
 
-        return (QgsVectorLayer): vector layer of hydrovak with kenmerken table
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met de standaardstijl in de laaggroep van het leggerscherm; de
+            tabel wordt dan als subquery geladen.
+        geometry_col : str, optional
+            Kolom die als geometrie wordt gebruikt.
+
+        Returns
+        -------
+        QgsVectorLayer
+            Vectorlaag van de tabel.
         """
 
         def get_layer(spatialite_path, table_name, geom_column=""):
+            """Maak een vectorlaag van een tabel in een spatialite-database.
+
+            Parameters
+            ----------
+            spatialite_path : str
+                Pad naar de database.
+            table_name : str
+                Naam van de tabel; ook de naam van de laag.
+            geom_column : str, optional
+                Naam van de geometriekolom.
+
+            Returns
+            -------
+            QgsVectorLayer
+                De vectorlaag.
+            """
             uri2 = QgsDataSourceUri()
             uri2.setDatabase(spatialite_path)
             uri2.setDataSource(
@@ -61,14 +109,22 @@ class LeggerMapManager(object):
         return layer
 
     def get_virtual_tree_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Verbonden hydrovakken" met de lijnen van de actieve boom.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met velden voor onder meer gewicht, hydrovak-id,
+        dieptes, streefpeil en categorie. Het vullen gebeurt elders, als de boom of het startpunt
+        wijzigt.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De lijnenlaag in het geheugen.
+        """
         if not self._virtual_tree_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
@@ -100,14 +156,21 @@ class LeggerMapManager(object):
         return self._virtual_tree_layer
 
     def get_endpoint_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Eindpunten" met de eindpunten van de boom.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met de velden ``id``, ``hydro_id``, ``typ`` en
+        ``vertex_id``.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De puntenlaag in het geheugen.
+        """
         if not self._endpoint_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
@@ -132,14 +195,20 @@ class LeggerMapManager(object):
         return self._endpoint_layer
 
     def get_track_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Geselecteerde traject" voor het traject tussen start- en eindpunt.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met het veld ``line_id``.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De lijnenlaag in het geheugen.
+        """
         if not self._track_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
@@ -157,14 +226,20 @@ class LeggerMapManager(object):
         return self._track_layer
 
     def get_hover_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Muisaanwijzer" voor het hydrovak onder de muisaanwijzer.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met het veld ``line_id``.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De lijnenlaag in het geheugen.
+        """
         if not self._hover_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
@@ -182,14 +257,20 @@ class LeggerMapManager(object):
         return self._hover_layer
 
     def get_selected_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Geselecteerd hydroobject" voor het geselecteerde hydrovak.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met het veld ``line_id``.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De lijnenlaag in het geheugen.
+        """
         if not self._selected_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()
@@ -209,14 +290,20 @@ class LeggerMapManager(object):
         return self._selected_layer
 
     def get_hover_startpoint_layer(self, add_to_map=False):
-        """
-        return a (link to) an in memory QgsVectorLayer of the current active
-        tree. The layer will be updated during when the tree (or tree start
-        point) changes
+        """Geef de geheugenlaag "Startpunt" voor het startpunt onder de muisaanwijzer.
 
-        return (QgsVectorLayer): QgsVectorLayer in memory.
-        """
+        De laag wordt bij de eerste aanroep gemaakt, met het veld ``line_id``.
 
+        Parameters
+        ----------
+        add_to_map : bool, optional
+            Bij ``True`` komt de laag met stijl in de laaggroep van het leggerscherm.
+
+        Returns
+        -------
+        QgsVectorLayer
+            De puntenlaag in het geheugen.
+        """
         if not self._hover_startpoint_layer:
             # create_layer
             crs = self.get_line_layer().crs().authid()

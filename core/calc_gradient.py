@@ -1,3 +1,5 @@
+"""Berekening van de totale opstuwing (``tot_verhang``) per hydrovak over het netwerk."""
+
 import logging
 import os
 import sys
@@ -15,6 +17,37 @@ log = logging.getLogger(__name__)
 
 
 def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=None):
+    """Bereken de totale opstuwing van een hydrovak en ga verder met de bovenstroomse hydrovakken.
+
+    De opstuwing wordt opgeteld vanaf het benedenstroomse eind. Per hydrovak komt erbij:
+    ``lengte [m] * verhang [cm/km] / 100000`` (in m), plus 0,01 m per duiker in het hydrovak.
+    Pseudovakken (``soort_vak`` 4), kunstwerkvakken (``soort_vak`` 3) en hydrovakken zonder verhang
+    tellen niet mee met hun lengte, wel met hun duikers. Heeft het hydrovak een ander streefpeil
+    dan het benedenstroomse hydrovak, dan begint de optelling opnieuw bij 0.
+
+    Parameters
+    ----------
+    network : Network
+        Netwerk van hydrovakken; wordt alleen doorgegeven.
+    line : Line
+        Hydrovak in het netwerk waarvoor de opstuwing wordt bepaald. De uitkomst komt in
+        ``line.tot_verhang``.
+    tot_verhang : float or None
+        Totale opstuwing [m] tot aan dit hydrovak.
+    target_level : float or None
+        Streefpeil van het benedenstroomse hydrovak.
+    category : int, optional
+        Wordt niet gebruikt.
+
+    Notes
+    -----
+    Heeft het hydrovak al een totale opstuwing die kleiner dan of gelijk aan de nieuwe waarde is,
+    dan blijft die staan en stopt de berekening voor deze tak. Bij meerdere routes blijft zo de
+    kleinste waarde over.
+
+    De bovenstroomse hydrovakken worden bepaald met de debieten uit de database (``DEBIET_DB``).
+    De functie roept zichzelf aan voor elk bovenstrooms hydrovak.
+    """
     line_target_level = line.target_level
     if target_level != line_target_level:
         tot_verhang = 0
@@ -48,6 +81,17 @@ def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=
 
 
 def calc_gradient_for_network(network: Network):
+    """Bereken de totale opstuwing voor alle hydrovakken in een netwerk.
+
+    Vanaf elk startpunt van het netwerk (``network.graph.get_startnodes``) wordt de opstuwing
+    stroomopwaarts opgeteld, te beginnen bij 0. De uitkomst komt in ``tot_verhang`` van de
+    hydrovakken in het netwerk.
+
+    Parameters
+    ----------
+    network : Network
+        Netwerk van hydrovakken.
+    """
     # todo: first primary lines, then secondary and tertaire lines??
     for start_node in network.graph.get_startnodes():
         for start_line in start_node.inflow(modus=start_node.DEBIET_DB):
@@ -55,6 +99,21 @@ def calc_gradient_for_network(network: Network):
 
 
 def calc_gradient(path_legger_db):
+    """Bereken de totale opstuwing per hydrovak en sla die op in de tabel ``geselecteerd``.
+
+    Eerst worden de duikers aan de hydrovakken gekoppeld (``link_duikers_to_hydrovakken``). Daarna
+    wordt het netwerk opgebouwd, de opstuwing berekend en ``geselecteerd.tot_verhang`` bijgewerkt
+    voor de hydrovakken met een uitkomst.
+
+    Parameters
+    ----------
+    path_legger_db : str
+        Pad naar de leggerdatabase.
+
+    Notes
+    -----
+    Vooraf krijgt ``tot_verhang`` in alle rijen de tekst ``'NULL'``, niet de lege waarde NULL.
+    """
     # step 1: get network
     link_duikers_to_hydrovakken(path_legger_db)
 

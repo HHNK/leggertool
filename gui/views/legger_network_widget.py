@@ -1,3 +1,11 @@
+"""Hoofdvenster van de legger: bomen met gebieden en hydrovakken, grafieken en de keuze van profielen.
+
+``LeggerWidget`` is opgebouwd uit vier delen (mixins) in de modules
+``legger_network_ui``, ``legger_network_undo``, ``legger_network_tree`` en
+``legger_network_variants``. Deze module bevat het opstarten, de selectie van
+hydrovakken, de koppeling met de kaart en het afsluiten.
+"""
+
 import logging
 from collections import OrderedDict
 
@@ -45,17 +53,72 @@ log = logging.getLogger("legger." + __name__)
 
 
 class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTree, LeggerWidgetVariants):
-    """Main Legger Network widget with:
-    - tree tables;
-    - crosssection;
-    - sideview; and
-    - legger profile selection
+    """Hoofdvenster van de legger.
+
+    Het venster bevat de gebiedenboom (startpunten), de leggerboom met
+    hydrovakken, het dwarsprofiel, het lengteprofiel en de tabel waarin per
+    hydrovak een profielvariant gekozen wordt. Bij het openen wordt de
+    leggerdatabase gelezen, worden de kaartlagen toegevoegd, wordt het netwerk
+    opgebouwd en wordt het eerste gebied geselecteerd.
+
+    De klasse erft van ``QDockWidget`` en van vier delen die samen een klasse
+    vormen en elkaars attributen via ``self`` gebruiken: ``LeggerWidgetUi``
+    (opbouw van de widgets), ``LeggerWidgetUndo`` (ongedaan maken, opnieuw en
+    wissen), ``LeggerWidgetTree`` (doorlopen en bijwerken van de boom) en
+    ``LeggerWidgetVariants`` (beschikbare varianten en de keuze daaruit).
+
+    Parameters
+    ----------
+    parent : QWidget, optional
+        Bovenliggend widget.
+    iface : QgisInterface, optional
+        Interface van QGIS.
+    path_legger_db : str, optional
+        Pad naar de leggerdatabase. Zonder pad wordt een fout gegeven.
+
+    Attributes
+    ----------
+    closingWidget : pyqtSignal
+        Wordt afgegeven als het venster sluit.
+    session : sqlalchemy.orm.Session
+        Sessie op de leggerdatabase.
+    network : TreeNetwork
+        Het netwerk van hydrovakken waaruit de bomen worden opgebouwd.
+    area_model : AreaTreeModel
+        Model van de gebiedenboom (startpunten).
+    legger_model : LeggerTreeModel
+        Model van de leggerboom met hydrovakken.
+    variant_model : ProfileModel
+        Model van de tabel met profielvarianten van het geselecteerde hydrovak.
+    selected_hydrovak : LeggerTreeItem or None
+        Item van het hydrovak waarvoor de varianten getoond worden.
+    selected_hydrovak_db : HydroObject or None
+        Het bijbehorende hydrovak uit de database.
+    current_area_line_nr : int or None
+        ``line_nr`` van de startlijn van het gebied dat in de leggerboom staat.
+    category_filter : int
+        Hoogste categorie van hydrovakken die in de leggerboom getoond wordt.
+    active_begroeiings_variant : str
+        Tekst van de keuze in het begroeiingsfilter.
+    change_cache : list of dict
+        Wijzigingen van de profielkeuze die op dat moment wordt doorgevoerd.
+    undo_stack : UndoStack
+        Stapel met profielkeuzes voor ongedaan maken en opnieuw uitvoeren.
+    track_nodes : list of LeggerTreeItem
+        Items van het traject tussen startpunt (``sp``) en eindpunt (``ep``).
+    init_width, init_depth, init_talud, init_reason : float, float, int, str
+        Laatst gebruikte invoer van het venster voor het kijkprofiel.
+
+    Raises
+    ------
+    Exception
+        Als er geen pad naar een leggerdatabase is opgegeven of als de
+        database geen hydrovakken bevat.
     """
 
     closingWidget = pyqtSignal()
 
     def __init__(self, parent=None, iface=None, path_legger_db=None):
-        """Constructor."""
         super(LeggerWidget, self).__init__(parent)
 
         log.warning("starting: init LeggerWidget")
@@ -208,6 +271,15 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
 
         # create and init startpoint (AreaTree) model
         def loop_over(parent, data):
+            """Zet de gebieden uit ``data`` als items onder ``parent``, met alle onderliggende gebieden.
+
+            Parameters
+            ----------
+            parent : AreaTreeItem
+                Item waaronder de gebieden komen.
+            data : dict
+                Gebied met onder ``"children"`` de onderliggende gebieden.
+            """
             for child in data["children"]:
                 area = area_class(child)
                 item = AreaTreeItem(area, parent)
@@ -248,13 +320,58 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         return
 
     def onMapClick(self, identifyFeatures):
+        """Verwerk een klik op de kaart: selecteer het aangeklikte hydrovak.
+
+        Parameters
+        ----------
+        identifyFeatures : list of QgsMapToolIdentify.IdentifyResult
+            Objecten onder de klik; alleen het eerste wordt gebruikt.
+        """
         if len(identifyFeatures):
             hydro_id = identifyFeatures[0].mFeature.attribute("id")
             log.info("click on hydro_id: {}".format(hydro_id))
             self.select_hydrovak(hydro_id)
 
     def select_hydrovak(self, hydro_id):
+        """Zoek een hydrovak op, selecteer het in de leggerboom en maak het zichtbaar.
+
+        Staat het hydrovak in de getoonde boom, dan worden de bovenliggende
+        takken opengeklapt, wordt het hydrovak geselecteerd en schuift de boom
+        ernaartoe. Staat het er niet in, dan wordt eerst het gebied gekozen
+        waarin het hydrovak ligt (dat bouwt de leggerboom opnieuw op) en wordt
+        daarna opnieuw gezocht. Na een geslaagde selectie gaat het
+        kaartgereedschap voor aanklikken uit als het aan stond.
+
+        Parameters
+        ----------
+        hydro_id : int
+            Id van het hydrovak.
+
+        Notes
+        -----
+        Wordt het hydrovak, de startlijn of het gebied niet gevonden, dan
+        gebeurt er niets en volgt er geen melding.
+        """
+
         def find_child(node, line_nr):
+            """Zoek in de gebiedenboom het item met de gegeven startlijn.
+
+            Parameters
+            ----------
+            node : AreaTreeItem
+                Item vanaf waar gezocht wordt.
+            line_nr : int
+                ``line_nr`` van de startlijn van het gebied.
+
+            Returns
+            -------
+            AreaTreeItem or None
+                Het gevonden item, of None.
+
+            Notes
+            -----
+            De variabele ``index`` wordt gemaakt maar niet gebruikt.
+            """
             if node.data_item and node.data_item.get("line_nr") == line_nr:
                 index = self.area_model.createIndex(node.row(), 0, node)
                 # self.startpoint_tree_widget.setExpanded(index, True)
@@ -307,6 +424,11 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
                     self.toggleMapTool()
 
     def toggleMapTool(self):
+        """Zet het kaartgereedschap voor het aanklikken van een hydrovak aan of uit.
+
+        Bij het aanzetten wordt het actieve kaartgereedschap onthouden; bij
+        het uitzetten wordt dat teruggezet.
+        """
         if self.click_tool_active:
             self.iface.mapCanvas().unsetMapTool(self.clickTool)
             self.click_tool_active = False
@@ -319,18 +441,36 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.click_tool_active = True
 
     def open_parents_recursive(self, index):
+        """Klap in de leggerboom het item en alle bovenliggende items open.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het item in de leggerboom.
+        """
         self.legger_tree_widget.setExpanded(index, True)
         parent = index.parent()
         if parent and parent.internalPointer():
             self.open_parents_recursive(parent)
 
     def open_parents_recursive_area(self, index):
+        """Klap in de gebiedenboom het item en alle bovenliggende items open.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het item in de gebiedenboom.
+        """
         self.startpoint_tree_widget.setExpanded(index, True)
         parent = index.parent()
         if parent and parent.internalPointer():
             self.open_parents_recursive_area(parent)
 
     def search_hydrovak_combo(self):
+        """Zoek het hydrovak met de code uit het zoekveld en selecteer het.
+
+        Wordt er geen hydrovak met die code gevonden, dan gebeurt er niets.
+        """
         code = self.search_hydrovak.currentText()
         arc = self.network.get_arc_by_hydro_id(code)
         log.info("search_hydrovak_combo: %s, %s", code, str(arc))
@@ -338,14 +478,22 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.select_hydrovak(arc["id"])
 
     def open_kijkprofiel_dialog(self):
+        """Open het venster om het kijkprofiel van het geselecteerde hydrovak vast te leggen."""
         self._kijkprofiel_popup = KijkProfielPopup(self, self.iface, self)
         self._kijkprofiel_popup.show()
 
     def category_change(self, nr):
-        """
-        filters the tree and re-initialize legger tree
-        nr: nr of selected option (hydrovak category) of combobox
-        return: -
+        """Bouw de leggerboom opnieuw op voor het gekozen categoriefilter.
+
+        De boom bevat de hydrovakken tot en met de gekozen categorie. Na het
+        opbouwen zet ``loop_tree`` met ``initial=True`` de opgeslagen
+        profielkeuzes in de boom.
+
+        Parameters
+        ----------
+        nr : int
+            Index van de gekozen optie in de keuzelijst. Wordt niet gebruikt;
+            de categorie wordt uit de tekst van de keuzelijst gelezen.
         """
         self.category_filter = int(self.category_combo.currentText())
         root = LeggerTreeItem(None, None)
@@ -357,6 +505,12 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.loop_tree(root.childs[0], initial=True)
 
     def show_edit_manual_input_window(self):
+        """Open het venster voor handmatige invoer met de gekozen variant van het hydrovak.
+
+        Staat het venster al open, dan wordt het naar voren gehaald. Bij
+        opslaan in het venster wordt ``update_available_profiles``
+        aangeroepen voor het geselecteerde hydrovak.
+        """
         if self._new_window:
             self._new_window.show()
             self._new_window.raise_()
@@ -373,6 +527,7 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         )
 
         def on_close():
+            """Laat de verwijzing naar het invoervenster los als het sluit."""
             self._new_window.closeSignal.disconnect(on_close)
             self._new_window = None
 
@@ -382,6 +537,12 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         self._new_window.show()
 
     def show_manual_input_window(self):
+        """Open het venster voor handmatige invoer van een nieuw profiel.
+
+        Staat het venster al open, dan wordt het naar voren gehaald. Bij
+        opslaan in het venster wordt ``update_available_profiles``
+        aangeroepen voor het geselecteerde hydrovak.
+        """
         if self._new_window:
             self._new_window.show()
             self._new_window.raise_()
@@ -394,6 +555,7 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         )
 
         def on_close():
+            """Laat de verwijzing naar het invoervenster los als het sluit."""
             self._new_window.closeSignal.disconnect(on_close)
             self._new_window = None
 
@@ -403,11 +565,13 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         self._new_window.show()
 
     def set_next_endpoint(self):
-        """
-        select the next endpoint in a traject with no selected variant
-        called by the next_endpoint_button
+        """Kies als eindpunt het eind van een traject waar nog een profielkeuze ontbreekt.
 
-        returns: -
+        Hoort bij de knop "Volgend eindpunt". Vanaf het startpunt (``sp``)
+        wordt een traject gezocht met hydrovakken zonder gekozen variant. De
+        boom wordt tot het gevonden eindpunt opengeklapt en het eindpunt
+        (``ep``) wordt gezet. Zonder startpunt, of als er geen traject met een
+        ontbrekende keuze is, volgt een melding.
         """
         sp = self.legger_model.sp
         if sp is None:
@@ -431,11 +595,61 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.legger_model.setDataItemKey(endpoint, "ep", True)
 
     def data_changed_legger_tree(self, index, to_index):
-        """
-        changes during selection and hover of hydrovak / legger tree
-        index (QIndex): index of changed field
-        """
+        """Verwerk een wijziging in de leggerboom: hover, selectie, startpunt of eindpunt.
 
+        Is gekoppeld aan ``dataChanged`` van ``self.legger_model``. Wat er
+        gebeurt hangt af van de kolom van ``index``; wijzigingen in andere
+        kolommen dan ``hover``, ``selected``, ``sp`` en ``ep`` doen niets.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de gewijzigde cel.
+        to_index : QModelIndex
+            Laatste index van het gewijzigde bereik. Wordt niet gebruikt.
+
+        Notes
+        -----
+        Kolom ``hover``: de kaartlaag voor de hover wordt geleegd. Staat de
+        hover aan, dan komt de geometrie van het hydrovak in die laag. Heeft
+        het object geen veld ``id`` (``KeyError``), dan wordt er niets
+        toegevoegd.
+
+        Kolom ``selected``:
+
+        - Uitgevinkt: de opmerking wordt opgeslagen (``save_remarks``). Gaat
+          het om het hydrovak dat geselecteerd was (vergeleken op
+          ``hydro_id``), dan worden ``selected_hydrovak`` en
+          ``selected_hydrovak_db`` leeggemaakt, zodat een latere
+          ``save_remarks`` de opmerking niet overschrijft met het lege
+          tekstveld. Het venster voor handmatige invoer sluit, het
+          opmerkingenveld en de knop voor het kijkprofiel gaan uit en de
+          kaartlaag met de selectie wordt geleegd.
+        - Aangevinkt op een tak (item met ``tak``): de selectie wordt
+          doorgezet naar het tweede item van ``node.younger()``.
+        - Aangevinkt op een hydrovak: de geometrie komt in de kaartlaag met de
+          selectie, ``on_select_edit_hydrovak`` vult het opmerkingenveld en de
+          tabel met varianten, en de knop voor een nieuw profiel gaat aan. De
+          knop voor bewerken gaat aan als het hydrovak een gekozen variant
+          heeft.
+        - Uitgevinkt en er is geen ander hydrovak geselecteerd: de tabel met
+          varianten wordt geleegd en de knoppen voor een nieuw profiel,
+          bewerken en wissen gaan uit.
+
+        Kolommen ``sp`` en ``ep``:
+
+        - Ontbreekt het startpunt of het eindpunt, dan worden het traject
+          (``self.track_nodes``) en de kaartlaag van het traject geleegd.
+        - Staat de wijziging op een tak, dan wordt het startpunt of eindpunt
+          doorgezet naar het tweede item van ``node.younger()``.
+        - Zijn beide gezet, dan wordt vanaf het eindpunt benedenstrooms tot en
+          met het startpunt gelopen. De hydrovakken komen in
+          ``self.track_nodes`` en hun geometrie in de kaartlaag van het
+          traject; takken worden overgeslagen. De laag wordt daarbij niet
+          eerst geleegd.
+
+        De knop "Volgend eindpunt" staat aan zolang er een startpunt is.
+        """
         # activate draw
         node = self.legger_model.data(index, role=Qt.UserRole)
 
@@ -540,6 +754,13 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
                 fields.append(QgsField("id", QVariant.Int))
 
                 def loop_rec(node):
+                    """Verzamel vanaf ``node`` benedenstrooms de hydrovakken tot en met het startpunt.
+
+                    Parameters
+                    ----------
+                    node : LeggerTreeItem
+                        Item vanaf waar gelopen wordt.
+                    """
                     if node.hydrovak.get("tak"):
                         node = node.older()
                     else:
@@ -568,12 +789,33 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
                 self.next_endpoint_button.setDisabled(True)
 
     def data_changed_area_model(self, index, to_index):
-        """
-        changes during selection and hover of area (start point) table
+        """Verwerk een wijziging in de gebiedenboom: keuze van een gebied of hover.
 
-        index (QIndex): index of changed field
-        """
+        Is gekoppeld aan ``dataChanged`` van ``self.area_model``.
 
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de gewijzigde cel.
+        to_index : QModelIndex
+            Laatste index van het gewijzigde bereik. Wordt niet gebruikt.
+
+        Notes
+        -----
+        Kolom ``selected``, aangevinkt: de tabel met varianten wordt geleegd,
+        en hover, selectie, startpunt en eindpunt in de leggerboom worden
+        gewist. Het venster voor handmatige invoer sluit. Daarna wordt het
+        gebied het startpunt van het netwerk, wordt de leggerboom opnieuw
+        opgebouwd met het huidige categoriefilter, zet ``loop_tree`` met
+        ``initial=True`` de opgeslagen profielkeuzes in de boom en zoomt de
+        kaart naar het gebied. Bij uitvinken gebeurt er niets.
+
+        Kolom ``hover``: de kaartlaag voor de hover van startpunten wordt
+        geleegd. Staat de hover aan, dan komt het punt van het gebied in die
+        laag.
+
+        De variabele ``value`` wordt gelezen maar niet gebruikt.
+        """
         if self.area_model.columns[index.column()].get("field") == "selected":
             # clear display elements
 
@@ -629,13 +871,21 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.vl_startpoint_hover_layer.triggerRepaint()
 
     def on_select_edit_hydrovak(self, item):
-        """
-        set elements after selection of a hydrovak for profile selection
+        """Maak een hydrovak het actieve hydrovak voor de profielkeuze.
 
-        item (LeggerTreeItem): selected hydrovak LeggerTreeItem
-        return: -
-        """
+        Het hydrovak wordt uit de database gelezen en vastgelegd in
+        ``selected_hydrovak`` en ``selected_hydrovak_db``. Het opmerkingenveld
+        krijgt de opmerking van het hydrovak, de knop voor het kijkprofiel
+        gaat aan en de tabel met varianten wordt gevuld. Zonder streefpeil
+        volgt een melding. Staat het hydrovak niet in de database, dan gaan
+        het opmerkingenveld en de knop voor het kijkprofiel uit en verandert
+        er verder niets.
 
+        Parameters
+        ----------
+        item : LeggerTreeItem
+            Item van het geselecteerde hydrovak in de leggerboom.
+        """
         hydro_object = self.session.query(HydroObject).filter_by(id=item.hydrovak.get("hydro_id")).first()
         if hydro_object is None:
             self.selected_variant_remark.setPlainText("")
@@ -662,6 +912,22 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         self.update_available_variants()
 
     def _merge_hydroobject_remarks(self, existing_text, new_text):
+        """Voeg een opmerking toe aan de bestaande opmerkingen van een hydrovak.
+
+        Parameters
+        ----------
+        existing_text : str or None
+            Bestaande opmerkingen, gescheiden door komma's.
+        new_text : str or None
+            Toe te voegen opmerking.
+
+        Returns
+        -------
+        str
+            De opmerkingen gescheiden door ``", "``. Een opmerking die er al
+            in staat wordt niet nogmaals toegevoegd. Is ``new_text`` leeg, dan
+            komt de bestaande tekst terug zonder witruimte aan de randen.
+        """
         current = (existing_text or "").strip()
         incoming = (new_text or "").strip()
 
@@ -676,6 +942,19 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
         return ", ".join(parts)
 
     def save_remarks(self):
+        """Sla de tekst uit het opmerkingenveld op bij het geselecteerde hydrovak.
+
+        De tekst vervangt de bestaande opmerkingen van het hydrovak in de
+        database en wordt direct gecommit. Staat het hydrovak in de getoonde
+        boom, dan wordt de kolom met opmerkingen daar bijgewerkt. Is er geen
+        hydrovak geselecteerd of staat het niet in de database, dan gebeurt er
+        niets.
+
+        Notes
+        -----
+        Het id van het hydrovak wordt hier gelezen uit de sleutel ``"id"``
+        van het item; op andere plekken in het venster is dat ``"hydro_id"``.
+        """
         if not self.selected_hydrovak:
             return
 
@@ -698,10 +977,23 @@ class LeggerWidget(QDockWidget, LeggerWidgetUi, LeggerWidgetUndo, LeggerWidgetTr
             self.legger_model.setDataItemKey(node, "opmerkingen", txt)
 
     def closeEvent(self, event):
-        """
-        close event for widget, including removal of layers and disconnection of listeners
-        event: close event
-        return: None
+        """Sluit het venster af.
+
+        Slaat de opmerking op, sluit het venster voor het kijkprofiel, het
+        venster voor handmatige invoer en de losse deelvensters, haalt de
+        kaartlagen van het venster uit het project, koppelt de signalen los,
+        zet het kaartgereedschap uit en geeft ``closingWidget`` af.
+
+        Parameters
+        ----------
+        event : QCloseEvent
+            De sluitgebeurtenis; wordt geaccepteerd.
+
+        Notes
+        -----
+        De signalen van de knoppen voor ongedaan maken, opnieuw uitvoeren,
+        wissen en het los- en vastzetten van de deelvensters worden niet
+        losgekoppeld.
         """
         self.save_remarks()
         if self._kijkprofiel_popup:

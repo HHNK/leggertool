@@ -1,3 +1,5 @@
+"""Koppelen van duikers, sifons en hevels aan het hydrovak waarin ze liggen."""
+
 try:
     from legger.db.legger_database import load_spatialite
 except ImportError:
@@ -10,6 +12,23 @@ except ImportError:
 
 
 def link_duikers_to_hydrovakken(path_legger_db):
+    """Koppel duikers aan hydrovakken en tel het aantal duikers per hydrovak.
+
+    Een duiker (tabel ``duikersifonhevel``) wordt gekoppeld aan een hydrovak als de geometrieën
+    elkaar snijden en zowel het begin- als het eindpunt van de duiker binnen 0,2 m van het hydrovak
+    ligt. Het id van het hydrovak komt in ``duikersifonhevel.hydro_id`` en het aantal gekoppelde
+    duikers in ``hydroobject.duiker_count``. Beide kolommen worden toegevoegd als ze ontbreken.
+
+    Parameters
+    ----------
+    path_legger_db : str
+        Pad naar de leggerdatabase.
+
+    Notes
+    -----
+    Een eerder gezette ``hydro_id`` van een duiker die nu aan geen enkel hydrovak voldoet, wordt
+    niet leeggemaakt. De verbinding met de database wordt niet gesloten.
+    """
     # Verkrijg de lagen door hun naam. Zorg ervoor dat de namen exact overeenkomen met wat je in je QGIS-project hebt.
 
     # first add column of not exists

@@ -8,6 +8,8 @@
 #  X geometry colom vastzetten (op 'geometry')
 #  - logging van ogr2ogr terugsluizen naar logging
 #  - melding of proces gelukt is en verwijzen naar logging indien mislukt
+"""Een nieuwe leggerdatabase aanmaken en vullen uit een export van DAMO (bestandsgeodatabase)."""
+
 import datetime
 import logging
 import os
@@ -24,6 +26,20 @@ log = logging.getLogger(__name__)
 
 
 def nonfloat(value, default_value=None):
+    """Zet een waarde om naar een kommagetal.
+
+    Parameters
+    ----------
+    value : object
+        De waarde die omgezet wordt.
+    default_value : object, optional
+        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
+
+    Returns
+    -------
+    float or object
+        Het getal, of ``default_value``.
+    """
     if value is None:
         return default_value
     try:
@@ -33,6 +49,20 @@ def nonfloat(value, default_value=None):
 
 
 def nonint(value, default_value=None):
+    """Zet een waarde om naar een geheel getal.
+
+    Parameters
+    ----------
+    value : object
+        De waarde die omgezet wordt.
+    default_value : object, optional
+        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
+
+    Returns
+    -------
+    int or object
+        Het getal, of ``default_value``.
+    """
     if value is None:
         return default_value
     try:
@@ -42,6 +72,20 @@ def nonint(value, default_value=None):
 
 
 def nonwkt(value, default_value=None):
+    """Zet een waarde om naar EWKT met SRID 28992.
+
+    Parameters
+    ----------
+    value : object
+        De waarde die omgezet wordt.
+    default_value : object, optional
+        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
+
+    Returns
+    -------
+    str or object
+        De tekst ``SRID=28992;`` gevolgd door ``value.wkt``, of ``default_value``.
+    """
     if value is None:
         return default_value
     try:
@@ -51,16 +95,25 @@ def nonwkt(value, default_value=None):
 
 
 class CreateLeggerSpatialite(object):
-    """
-    Select "dump" or "export" .gdb files that come from DAMO
-    This should be similar to the export that is send to the N&S datachecker and modelbuilder for this model revision,
-    except discharge in 'afvoer' and 'anvoer' have been added as well as waterleverlevels.
+    """Maakt een leggerdatabase (SpatiaLite) uit een export van DAMO in een bestandsgeodatabase.
 
-    The output of this step is a legger_{polder}_{datetime}.sqlite file with all the necessary tables and data.
-    Step 1: make empty legger database
-    Step 2: Read DAMO (geopandas)
-    Step 3: make dataframes from data according to right format
-    Step 4: write dataframes to legger database (sqlalchemy)
+    De export hoort gelijk te zijn aan wat naar de datachecker en modelbouwer van N&S gaat, aangevuld
+    met de debieten voor afvoer en aanvoer en de peilen. De stappen staan in ``full_import_ogr2ogr``:
+    lege database aanmaken, de brontabellen met ``ogr2ogr`` kopiëren naar tabellen ``imp_<naam>``, de
+    leggertabellen vullen met SQL, de ``imp``-tabellen verwijderen en de standaardinstellingen
+    toevoegen.
+
+    Parameters
+    ----------
+    filepath_DAMO : str
+        Pad van de bestandsgeodatabase (``.gdb``) met de export van DAMO.
+    database_path : str
+        Pad van de leggerdatabase die wordt aangemaakt.
+
+    Notes
+    -----
+    Het pad naar ``ogr2ogr.exe`` wordt afgeleid van de map van de Python-interpreter en gaat uit van
+    Windows.
     """
 
     def __init__(self, filepath_DAMO, database_path):
@@ -85,7 +138,7 @@ class CreateLeggerSpatialite(object):
         self.db = LeggerDatabase(self.database_path)
 
     def full_import_ogr2ogr(self):
-
+        """Voer de hele import uit: database aanmaken, brondata laden, tabellen vullen en opruimen."""
         # Volgende activiteiten:
         # stap 1: aanmaken lege sqlite met de juiste tabellen en de juiste kolommen in tabellen lukt niet in mijn testomgeving.
         self.create_spatialite()
@@ -103,6 +156,18 @@ class CreateLeggerSpatialite(object):
         self.add_default_settings()
 
     def create_spatialite(self, delete_existing=True):
+        """Maak een lege leggerdatabase aan.
+
+        Parameters
+        ----------
+        delete_existing : bool, optional
+            Als ``True`` wordt een bestaand bestand eerst verwijderd.
+
+        Raises
+        ------
+        Exception
+            Als het bestand al bestaat en ``delete_existing`` ``False`` is.
+        """
         # Step 1: make empty legger database
 
         if os.path.exists(self.database_path):
@@ -115,6 +180,13 @@ class CreateLeggerSpatialite(object):
         self.db.create_db()
 
     def dump_gdb_to_spatialite(self):
+        """Kopieer de brontabellen met ``ogr2ogr`` naar tabellen ``imp_<naam>`` in de leggerdatabase.
+
+        Notes
+        -----
+        Een foutcode van ``ogr2ogr`` wordt gelogd en in een lijst gezet, maar die lijst wordt niet
+        teruggegeven en de import gaat door.
+        """
         process_errors = []
 
         nr_tables = len(self.tables)
@@ -144,7 +216,19 @@ class CreateLeggerSpatialite(object):
                 log.error(msg)
 
     def vul_queries(self):
+        """Vul de leggertabellen uit de geïmporteerde ``imp``-tabellen.
 
+        Vult profielpunten, profielen, kenmerken, hydrovakken, waterdelen, peilen en duikers, en maakt de
+        tabel ``debiet_3di``. Koppelt daarna de 3Di-debieten aan de hydrovakken op basis van punten langs
+        het hydrovak (uitkomst in ``debiet_score_matched`` en ``score``), zet het debiet van het hydrovak
+        en neemt diepte en bodemhoogte over uit de gemeten profielen. Als laatste worden de punten
+        verwijderd van profielen waarvan een meting minder dan vier punten heeft.
+
+        Notes
+        -----
+        ``debiet_3di`` en ``debiet`` van het hydrovak worden gevuld met ``debiet_fme * richting_fme`` en
+        niet met het debiet uit de tabel ``debiet_3di``.
+        """
         # vullen profielpunten
         session = self.db.get_session()
         session.execute(
@@ -400,6 +484,7 @@ class CreateLeggerSpatialite(object):
         session.commit()
 
     def delete_imported_tables(self):
+        """Verwijder de ``imp``-tabellen met hun ruimtelijke index en verklein het bestand met ``VACUUM``."""
         session = self.db.get_session()
         for table in self.tables:
             session.execute(text("DROP TABLE IF EXISTS imp_{0} ;".format(table.lower())))
@@ -415,6 +500,7 @@ class CreateLeggerSpatialite(object):
         session.commit()
 
     def add_default_settings(self):
+        """Voeg de standaardrijen toe aan de tabellen ``begroeiingsvariant`` en ``categorie``."""
         session = self.db.get_session()
 
         session.execute(
@@ -442,6 +528,7 @@ class CreateLeggerSpatialite(object):
 
 
 def main():
+    """Maak een testdatabase uit ``tests/data/DAMO.gdb`` en koppel de duikers aan de hydrovakken."""
     test_data_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, "tests", "data"))
 
     database_path = os.path.join(

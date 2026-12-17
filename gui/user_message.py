@@ -1,3 +1,5 @@
+"""Meldingen aan de gebruiker in de meldingenbalk van QGIS."""
+
 try:
     from qgis.utils import iface
 except Exception:
@@ -5,13 +7,23 @@ except Exception:
 
 
 def messagebar_message(title, msg, level=None, duration=0, prevent_duplicates=True):
-    """Show message in the message bar (just above the map)
-    args:
-        title: (str) title of messages, showed bold in the start of the message
-        msg: (str) message
-        level: (int) INFO = 0, WARNING = 1, CRITICAL = 2, SUCCESS = 3. It is
-            possible to use QgsMessage.INFO, etc
-        duration: (int) how long this the message displays in seconds
+    """Toon een melding in de meldingenbalk, net boven de kaart.
+
+    Zonder ``iface`` (buiten QGIS) gebeurt er niets.
+
+    Parameters
+    ----------
+    title : str
+        Titel van de melding; staat vet aan het begin.
+    msg : str
+        De melding.
+    level : int, optional
+        Niveau: 0 is info, 1 waarschuwing, 2 kritiek, 3 gelukt. Zonder opgave 0.
+    duration : int, optional
+        Hoe lang de melding blijft staan, in seconden.
+    prevent_duplicates : bool, optional
+        Bij ``True`` wordt de melding niet getoond als de melding die nu in de balk staat
+        dezelfde titel heeft.
     """
     if not level:
         # QgsMessageBar.INFO bestaat niet meer in QGIS 3; 0 is het niveau 'info'

@@ -1,9 +1,25 @@
+"""SQL van de views in de leggerdatabase en een correctie van handmatige profielvarianten."""
+
 import sqlite3
 
 from legger.core.theoretical_profiles import calc_pitlo_griffioen
 
 
 def create_legger_views(session: sqlite3.Connection):
+    """Maak de views ``hydroobjects_kenmerken`` en ``hydroobjects_selected_legger`` opnieuw aan.
+
+    ``hydroobjects_kenmerken`` combineert per hydrovak de gegevens van het hydrovak, de kenmerken, het
+    bereik van diepte en waterbreedte over de profielvarianten en de gekozen profielvariant. De
+    debieten staan er als absolute waarde in; bij een negatief ``debiet_aangepast`` is de geometrie
+    omgedraaid. De view heeft twee geometriekolommen: de lijn zelf en een rechte lijn van begin naar
+    eind. ``hydroobjects_selected_legger`` geeft per hydrovak de gekozen profielvariant met de
+    uitkomsten van de inpassing in het gemeten profiel.
+
+    Parameters
+    ----------
+    session : sqlite3.Connection
+        Verbinding met de leggerdatabase, met SpatiaLite geladen.
+    """
     session.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_kenmerken;
@@ -197,6 +213,16 @@ def create_legger_views(session: sqlite3.Connection):
 
 
 def create_legger_view_export_damo(conn: sqlite3.Connection):
+    """Maak de view ``hydroobj_sel_export_damo`` opnieuw aan, met de kolommen voor de DAMO-export.
+
+    De view leest uit ``hydroobjects_selected_legger``, rondt de waarden af en zet de
+    begroeiingsvariant om naar een percentage (1 wordt 25, 2 wordt 50, 3 wordt 100).
+
+    Parameters
+    ----------
+    conn : sqlite3.Connection
+        Verbinding met de leggerdatabase, met SpatiaLite geladen.
+    """
     conn.executescript("""
     DROP VIEW IF EXISTS hydroobj_sel_export_damo;
     CREATE VIEW hydroobj_sel_export_damo AS 
@@ -241,6 +267,23 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
 
 
 def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
+    """Werk handmatige profielvarianten uit een oudere versie van de database bij.
+
+    Bij handmatige varianten (id begint met ``m_``) waarvan de hydraulische bodembreedte gelijk is
+    aan de bodembreedte, wordt de hydraulische bodembreedte opnieuw afgeleid uit waterbreedte,
+    hydraulische diepte en talud en wordt het verhang leeggemaakt. Daarna wordt voor alle handmatige
+    varianten zonder verhang het verhang bij afvoer en bij inlaat opnieuw berekend met
+    ``calc_pitlo_griffioen``.
+
+    Parameters
+    ----------
+    conn : sqlite3.Connection
+        Verbinding met de leggerdatabase, met SpatiaLite geladen.
+
+    Notes
+    -----
+    Zet ``row_factory`` van de verbinding op ``sqlite3.Row``; dat blijft daarna zo staan.
+    """
     conn.executescript(
         """
             UPDATE varianten 

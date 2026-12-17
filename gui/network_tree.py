@@ -18,10 +18,42 @@ logger = logging.getLogger("legger.core.network")
 
 
 class TreeNetwork(Network):
-    """Netwerk met de opbouw van de boom met hydrovakken voor de schermen."""
+    """Netwerk met de opbouw van de boom met hydrovakken voor de schermen.
+
+    Breidt ``Network`` uit met het omzetten van de graaf naar een boom van hydrovakken per
+    startlijn, en met het vullen van het boommodel en de kaartlagen voor de gekozen startlijn.
+    De parameters zijn die van ``Network``; ``full_line_layer``, ``virtual_tree_layer`` en
+    ``endpoint_layer`` zijn hier nodig.
+    """
 
     def hydrovak_class_tree_with_data(self):
+        """Maak voor elke lijn van de graaf een hydrovak-object met de gegevens voor de boom.
 
+        Roept eerst ``force_direction`` aan in de modus ``DEBIET_DB`` en zoekt per lijn het
+        object uit ``full_line_layer`` op (op het veld ``id``). Elk hydrovak krijgt onder meer de
+        in- en uitstroomknoop volgens het debiet uit de database, de lengte als ``weight``, de
+        categorie, ``tree_end`` en als ``downstream_line_nr`` de lijn die de boom van
+        ``force_direction`` voor de uitstroomknoop geeft. De velden ``upstream_line_nrs``,
+        ``cum_weight``, ``min_category_in_path`` en ``area_start_line_nr`` krijgen een beginwaarde
+        en worden in ``build_tree`` gevuld.
+
+        Returns
+        -------
+        dict
+            ``{line_nr: hydrovak_class}`` voor alle lijnen van de graaf.
+
+        Raises
+        ------
+        Exception
+            Als een lijn van de graaf geen object met hetzelfde id heeft in ``full_line_layer``.
+
+        Notes
+        -----
+        ``force_direction`` zet in de modus ``DEBIET_DB`` ``do_reverse`` zelf op ``False``; de
+        hier meegegeven ``do_reverse=True`` heeft dus geen effect. Mondt een lijn uit op een
+        startknoop, dan is ``downstream_line_nr`` -1. ``is_start_arc`` komt uit
+        ``Line.is_start_arc`` en is daar altijd ``False``.
+        """
         line_tree = {}
         tree = self.force_direction(
             mode=Definitions.DEBIET_DB, do_reverse=True, ignore_manual_startnodes=True, start_min_category=4
@@ -71,11 +103,42 @@ class TreeNetwork(Network):
         return line_tree
 
     def build_tree(self):
-        """
-        function that analyses tree and creates tree structure of network.
-        Sets self.arc_tree and self.start_arcs
+        """Analyseer het netwerk en bouw de boomstructuur op.
 
-        returns (tuple): tuple with dictionary of arc_tree en list of start arc_nrs
+        Zet ``self.arc_tree`` en ``self.start_arcs``. De stappen:
+
+        1. Haal de hydrovakken op met ``hydrovak_class_tree_with_data``.
+        2. Bepaal per hydrovak of het een startlijn is: het heeft geen ``downstream_line_nr`` of
+           de uitstroomknoop heeft geen uitstromende lijn. Wijkt het streefpeil af van dat van de
+           benedenstroomse lijn (en zijn beide gevuld), dan is het een tussenlijn: het begin van
+           een gebied met een ander streefpeil. Beide soorten krijgen ``is_start_arc``.
+        3. Zet per hydrovak de bovenstroomse lijnen: de instromende lijnen van de instroomknoop,
+           of geen als het hydrovak ``tree_end`` is.
+        4. Bereken vanaf elke startlijn en tussenlijn recursief het cumulatieve gewicht (de som
+           van de lengtes bovenstrooms) en de laagste categorie in het pad, en sorteer de
+           bovenstroomse lijnen aflopend op cumulatief gewicht, zodat de langste tak de hoofdtak
+           wordt.
+        5. Geef elk hydrovak in ``area_start_line_nr`` de start- of tussenlijn van het gebied waar
+           het in ligt, en hang elke tussenlijn als kind onder de start- of tussenlijn van het
+           benedenstroomse gebied.
+        6. Sorteer de startlijnen en hun kinderen aflopend op cumulatief gewicht.
+
+        Returns
+        -------
+        line_tree : dict
+            ``{line_nr: hydrovak_class}`` voor alle lijnen van de graaf.
+        start_lines : list of dict
+            De startlijnen, elk met onder meer ``line_nr``, ``point``, ``children``,
+            ``target_level``, ``cum_weight`` en ``min_category_in_path``.
+
+        Notes
+        -----
+        De gesorteerde lijst ``downstream_line_old`` (uitstromende lijnen van de uitstroomknoop,
+        gesorteerd op debiet en streefpeil) wordt alleen gebruikt om te zien of er een
+        uitstromende lijn is; de benedenstroomse lijn zelf komt uit ``downstream_line_nr``. De
+        velden ``parent`` en ``distance`` van de startlijnen blijven ``None``. Een tussenlijn
+        waarvan het benedenstroomse gebied geen start- of tussenlijn is, wordt nergens aan
+        gehangen.
         """
         line_tree = self.hydrovak_class_tree_with_data()
         start_lines = {}
@@ -160,7 +223,22 @@ class TreeNetwork(Network):
         # order upstream arcs based on 'cum weight'. An (arbitrary) weight to select the long bigger flows as
         # main branch
         def get_cum_weight_min_category(hline):
-            """sub-function for recursive weight calculation"""
+            """Bereken recursief het cumulatieve gewicht en de laagste categorie bovenstrooms.
+
+            Parameters
+            ----------
+            hline : hydrovak_class
+                Het hydrovak waarvoor wordt gerekend; ``cum_weight`` en ``min_category_in_path``
+                worden erin bijgewerkt.
+
+            Returns
+            -------
+            line_cum_weight : float
+                Lengte van het hydrovak plus die van alle bovenstroomse hydrovakken.
+            line_min_category : int
+                Laagste categorie van het hydrovak en alles bovenstrooms; een ontbrekende
+                categorie telt als 4.
+            """
             line_cum_weight = hline["weight"]
             line_min_category = 4 if hline["category"] is None else hline["category"]
             for upstream_line_nr in hline["upstream_line_nrs"]:
@@ -196,6 +274,16 @@ class TreeNetwork(Network):
 
         # link arcs to start and inbetween arcs to get area structure
         def loop(start_line_nr, line_nr):
+            """Zet recursief stroomopwaarts bij elk hydrovak de startlijn van zijn gebied.
+
+            Parameters
+            ----------
+            start_line_nr : int
+                Volgnummer van de start- of tussenlijn van het huidige gebied.
+            line_nr : int
+                Volgnummer van het hydrovak dat wordt bijgewerkt. Is dit zelf een tussenlijn, dan
+                geldt het voor de hydrovakken erboven als nieuwe startlijn.
+            """
             hline = line_tree[line_nr]
             hline["area_start_line_nr"] = start_line_nr
             if line_nr in in_between_lines:
@@ -224,6 +312,13 @@ class TreeNetwork(Network):
         start_lines = sorted(start_lines.values(), key=lambda start_l: start_l["cum_weight"], reverse=True)
 
         def sort_line_list_on_weight(area_line):
+            """Sorteer de kinderen van een startlijn recursief aflopend op cumulatief gewicht.
+
+            Parameters
+            ----------
+            area_line : dict
+                Start- of tussenlijn met de sleutel ``children``.
+            """
             area_line["children"].sort(key=lambda arc_d: arc_d["cum_weight"], reverse=True)
             for arc_child in area_line["children"]:
                 sort_line_list_on_weight(arc_child)
@@ -238,7 +333,29 @@ class TreeNetwork(Network):
         return line_tree, start_lines
 
     def get_tree_data(self, root_node, category=4):
-        """get tree data for root_node, with filter on category"""
+        """Vul het boommodel en de kaartlagen met de boom vanaf de gekozen startlijn.
+
+        Wordt aangeroepen nadat een startlijn is gekozen (``set_tree_start_arc``). Leegt de laag
+        met de boom en de laag met eindpunten, loopt vanaf de startlijn stroomopwaarts en voegt
+        per hydrovak een ``LeggerTreeItem`` en een lijn op de kaart toe. Een tak stopt waar het
+        streefpeil verandert (eindpunt van het type ``target``) en waar bovenstrooms geen
+        hydrovak meer volgt (type ``end``); takken waarin geen categorie tot en met ``category``
+        voorkomt, worden overgeslagen. Onderweg worden de kleinste diepte en de grenzen van de
+        variantdiepte stroomopwaarts doorgegeven (``new_depth``, ``new_variant_min_depth``,
+        ``new_variant_max_depth``) en de afstand tot de startlijn (``distance``).
+
+        Parameters
+        ----------
+        root_node : LeggerTreeItem
+            Wortel van het boommodel waar de boom onder komt te hangen.
+        category : int, optional
+            Hoogste categorie die nog wordt getoond.
+
+        Returns
+        -------
+        bool or None
+            ``True`` als de boom is opgebouwd; ``None`` als er nog geen startlijn is gekozen.
+        """
         # called when startpoint has been selected
         # get layers and make them empty
         if self.start_arc_tree is None:
@@ -257,6 +374,19 @@ class TreeNetwork(Network):
         points = []
 
         def add_line(hydrovak):
+            """Maak een kaartobject voor een hydrovak en zet het klaar voor de laag met de boom.
+
+            Parameters
+            ----------
+            hydrovak : hydrovak_class
+                Het hydrovak; levert de geometrie en de attributen lengte, feature-id, hydro-id,
+                diepte, minimale en maximale variantdiepte, streefpeil en categorie.
+
+            Returns
+            -------
+            QgsFeature
+                Het nieuwe object; het staat ook in de lijst ``features``.
+            """
             feat = QgsFeature()
             feat.setGeometry(hydrovak["feature"].geometry())
 
@@ -276,7 +406,22 @@ class TreeNetwork(Network):
             return feat
 
         def add_point(feat_id, typ, node_nr):
-            """create endpoint and add to addpoint layer"""
+            """Maak een eindpunt op een knoop en zet het klaar voor de laag met eindpunten.
+
+            Parameters
+            ----------
+            feat_id : int
+                Feature-id van het hydrovak waar het eindpunt bij hoort.
+            typ : str
+                Soort eindpunt: ``"target"`` (streefpeil verandert) of ``"end"`` (einde van de tak).
+            node_nr : int
+                Volgnummer van de knoop waar het punt komt.
+
+            Returns
+            -------
+            QgsFeature
+                Het nieuwe punt; het staat ook in de lijst ``points``.
+            """
             p = self.graph.node(node_nr).point
             feat = QgsFeature()
             feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(p[0], p[1])))
@@ -285,6 +430,22 @@ class TreeNetwork(Network):
             return feat
 
         def get_stat(branch_value, recursive_value, func=min):
+            """Neem de waarde van een hydrovak samen met de waarde die van benedenstrooms komt.
+
+            Parameters
+            ----------
+            branch_value : object
+                Waarde van het hydrovak; wordt omgezet naar ``float`` (of ``None``).
+            recursive_value : float or None
+                Waarde die tot nu toe is doorgegeven.
+            func : callable, optional
+                Functie die de waarden combineert, standaard ``min``.
+
+            Returns
+            -------
+            float or None
+                ``func`` over de waarden die niet ``None`` zijn; ``None`` als beide ontbreken.
+            """
             branch_value = make_type(branch_value, float, None)
             if recursive_value is None and branch_value is None:
                 new_value = None
@@ -293,6 +454,27 @@ class TreeNetwork(Network):
             return new_value
 
         def loop_upstream_arcs(hydrovak, parent_tree_item, tree_item, target_level, distance):
+            """Voeg recursief de bovenstroomse hydrovakken toe aan het boommodel en de kaart.
+
+            De eerste bovenstroomse lijn (de hoofdtak) komt op hetzelfde niveau als het hydrovak
+            zelf, onder ``parent_tree_item``. De tweede komt onder ``tree_item``. Elke volgende
+            komt onder een eigen tussenregel ``"tak <i>"``, die op positie ``i - 2`` in
+            ``tree_item`` wordt ingevoegd.
+
+            Parameters
+            ----------
+            hydrovak : hydrovak_class
+                Het hydrovak waarvan de bovenstroomse lijnen worden toegevoegd.
+            parent_tree_item : LeggerTreeItem
+                Ouder van ``tree_item`` in het boommodel.
+            tree_item : LeggerTreeItem
+                Het item van ``hydrovak`` in het boommodel.
+            target_level : float or None
+                Streefpeil van het huidige gebied; een bovenstroomse lijn met een ander
+                streefpeil beëindigt de tak.
+            distance : float
+                Afstand van de startlijn tot het begin van ``hydrovak``.
+            """
             hydrovak["end_arc_type"] = ""
 
             for i, upstream_line_nr in enumerate(hydrovak["upstream_line_nrs"]):
@@ -400,16 +582,13 @@ class TreeNetwork(Network):
         return True
 
     def get_start_arc_tree(self):
-        """
-        get tree with startarcs.
-        return: start_arc_tree, example of structure
-            {
-                'children': [
-                   ...startpoints,
-                   {
-                    'children': []
-                ]
-            }
+        """Geef de boom met startlijnen; bouwt de boom eerst op als dat nog niet is gebeurd.
+
+        Returns
+        -------
+        dict
+            ``{"children": [...]}`` met de startlijnen uit ``build_tree``; elke startlijn heeft
+            zelf weer een lijst ``children`` met de tussenlijnen van bovenstroomse gebieden.
         """
         if self.arc_tree is None:
             self.build_tree()
@@ -420,29 +599,73 @@ class TreeNetwork(Network):
         return start_arc_tree
 
     def set_tree_start_arc(self, id_start_arc):
-        """
-        set point (initial or next point) for expending path
+        """Leg vast vanaf welke startlijn de boom wordt opgebouwd.
 
-        qgs_start_point (int): start point of tree for (extension) of path
-        return: None
+        Parameters
+        ----------
+        id_start_arc : int
+            Volgnummer van de startlijn (sleutel in ``arc_tree``). Bij -1 gebeurt er niets.
         """
-
         if id_start_arc == -1:
             return
 
         self.start_arc_tree = id_start_arc
 
     def get_arc_by_id(self, id_arc):
+        """Zoek het hydrovak met het gegeven id in de boom.
+
+        Parameters
+        ----------
+        id_arc : int
+            Id van het hydrovak (veld ``id``).
+
+        Returns
+        -------
+        hydrovak_class or None
+            Het eerste hydrovak in ``arc_tree`` met dit id; ``None`` als het niet voorkomt.
+        """
         for arc in self.arc_tree.values():
             if arc["id"] == id_arc:
                 return arc
 
     def get_arc_by_hydro_id(self, hydro_id_arc):
+        """Zoek het hydrovak met de gegeven code in de boom.
+
+        Parameters
+        ----------
+        hydro_id_arc : str
+            Waarde die met het veld ``code`` van het hydrovak wordt vergeleken.
+
+        Returns
+        -------
+        hydrovak_class or None
+            Het eerste hydrovak in ``arc_tree`` met deze code; ``None`` als het niet voorkomt.
+        """
         for arc in self.arc_tree.values():
             if arc["code"] == hydro_id_arc:
                 return arc
 
     def get_start_arc_of_arc(self, arc: Line):
+        """Zoek stroomafwaarts de startlijn van het gebied waar een hydrovak in ligt.
+
+        Volgt ``downstream_line_nr`` tot een hydrovak dat geen benedenstroomse lijn heeft
+        (``None`` of -1), dat ``is_start_arc`` is of dat naar zichzelf verwijst.
+
+        Parameters
+        ----------
+        arc : hydrovak_class
+            Het hydrovak uit ``arc_tree`` waar het zoeken begint.
+
+        Returns
+        -------
+        hydrovak_class or None
+            De gevonden start- of tussenlijn; ``None`` als ``arc`` zelf ``None`` is.
+
+        Notes
+        -----
+        De type-annotatie zegt ``Line``, maar de methode leest sleutels zoals een hydrovak uit
+        ``arc_tree`` ze heeft.
+        """
         # recursive downstream till hline['downstream_line_nr'] is None
         while arc is not None:
             if arc["downstream_line_nr"] is None or arc["downstream_line_nr"] == -1:

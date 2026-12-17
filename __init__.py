@@ -1,3 +1,5 @@
+"""QGIS-plugin legger: zet het zoekpad naar ``external/`` en start de plugin."""
+
 import logging
 import os
 import sys

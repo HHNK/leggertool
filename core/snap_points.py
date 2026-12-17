@@ -1,4 +1,21 @@
+"""Begin- en eindpunten van hydrovakken die vlak bij elkaar liggen op elkaar leggen."""
+
+
 def snap_points(db_cursor):
+    """Leg begin- en eindpunten van hydrovakken die dicht bij elkaar liggen op hetzelfde punt.
+
+    Van alle hydrovakken worden het begin- en eindpunt genomen. Punten die minder dan 0,5 m van
+    elkaar liggen worden gekoppeld; elk punt krijgt de plek van één van de punten waaraan het is
+    gekoppeld (het punt met het kleinste uuid, dus willekeurig). Daarna worden het begin- en
+    eindpunt van de geometrie in ``hydroobject`` vervangen. De hulptabellen ``nodes``,
+    ``nodes_join`` en ``nodes_new`` worden weer verwijderd en de database wordt opgeschoond met
+    ``vacuum``.
+
+    Parameters
+    ----------
+    db_cursor : sqlite3.Cursor
+        Cursor op de leggerdatabase, met spatialite geladen.
+    """
     db_cursor.executescript("""
     -- maak alle begin en eindpunten
         DROP TABLE IF EXISTS nodes

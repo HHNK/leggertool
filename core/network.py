@@ -1,4 +1,12 @@
 # -*- coding: utf-8 -*-
+"""Rekenkern van het netwerk van hydrovakken.
+
+Bevat de graaf van hydrovakken (``Line``) en knopen (``Node``) in ``Graph`` en de klasse
+``Network``, die de graaf uit de leggerdatabase opbouwt, de stroomrichting bepaalt
+(``force_direction``), de debieten herverdeelt naar de hoofdwatergangen
+(``re_distribute_flow``) en de uitkomst terugschrijft naar de database.
+"""
+
 import logging
 from typing import List
 
@@ -13,14 +21,46 @@ logger = logging.getLogger(__name__)
 
 
 def merge_dicts(x, y):
-    """merge two dictionaries into a new dictionary (for python 2.x).
-    For python 3.x use {**x, **y}"""
+    """Voeg twee dictionaries samen tot een nieuwe dictionary.
+
+    Stamt uit de tijd van Python 2; in Python 3 kan dit met ``{**x, **y}``.
+
+    Parameters
+    ----------
+    x : dict
+        Eerste dictionary; wordt gekopieerd en niet gewijzigd.
+    y : dict
+        Tweede dictionary; bij gelijke sleutels gaat de waarde uit ``y`` voor.
+
+    Returns
+    -------
+    dict
+        Nieuwe dictionary met de inhoud van ``x`` en ``y``.
+    """
     z = x.copy()
     z.update(y)
     return z
 
 
 class Definitions(object):
+    """Namen van de modi waarin debiet en stroomrichting worden gelezen.
+
+    De klassen ``Line``, ``Node`` en ``Graph`` erven hiervan, zodat de modi ook via een
+    object bereikbaar zijn (bijvoorbeeld ``line.DEBIET_DB``).
+
+    Attributes
+    ----------
+    DEBIET_3DI : str
+        Het debiet uit 3Di (``Line.debiet_3di``).
+    DEBIET_CORRECTED : str
+        Het herverdeelde debiet (``Line.debiet_modified``).
+    FORCED : str
+        Het debiet uit 3Di, waarbij een lijn met ``forced_direction`` altijd in de
+        vastgelegde richting (van beginknoop naar eindknoop) stroomt, ook bij een negatief debiet.
+    DEBIET_DB : str
+        Het debiet uit de database (``Line.debiet_db``, kolom ``hydroobject.debiet``).
+    """
+
     DEBIET_3DI = "3di"
     DEBIET_CORRECTED = "corrected"
     FORCED = "forced"
@@ -28,6 +68,72 @@ class Definitions(object):
 
 
 class Line(Definitions):
+    """Lijn in de graaf: één hydrovak tussen een beginknoop en een eindknoop.
+
+    De vastgelegde richting loopt van beginknoop naar eindknoop. Een positief debiet (of geen
+    debiet) stroomt in die richting, een negatief debiet er tegenin.
+
+    Parameters
+    ----------
+    oid : int
+        Id van het hydrovak (``hydroobject.id``).
+    startnode_id : int
+        Id van de beginknoop.
+    endnode_id : int
+        Id van de eindknoop.
+    category : int or None
+        Categorie van de watergang (``categorieoppwaterlichaam``); 1 is primair.
+    length : float
+        Lengte van het hydrovak in meters; 0 voor een pseudovak.
+    debiet_3di : float or None
+        Debiet uit 3Di; negatief als het tegen de vastgelegde richting in stroomt.
+    debiet : float or None
+        Debiet uit de database; wordt bewaard als ``debiet_db``.
+    debiet_modified : float or None
+        Herverdeeld debiet; ``None`` zolang het niet is bepaald.
+    target_level : float or None
+        Streefpeil van het hydrovak.
+    soort_vak : int or None
+        Soort vak uit de tabel ``kenmerken`` (3 is kunstwerkvak, 4 is pseudovak).
+    duiker_count : int or None
+        Aantal duikers in het hydrovak.
+    verhang : float or None
+        Verhang van de geselecteerde profielvariant.
+    has_startnode : bool, optional
+        Of het hydrovak handmatig als eindpunt is geselecteerd (``eindpunt_geselecteerd``).
+        ``Graph`` neemt de uitstroomknoop van zo'n lijn op als handmatige startknoop.
+    **extra
+        Overige gegevens; komen in ``extra_data`` terecht.
+
+    Attributes
+    ----------
+    graph : Graph or None
+        De graaf waar de lijn bij hoort; gezet door ``Graph``.
+    nr : int or None
+        Volgnummer (index) van de lijn in ``Graph.lines``; gezet door ``Graph``.
+    startnode_nr, endnode_nr : int or None
+        Volgnummers van de begin- en eindknoop in ``Graph.nodes``; gezet door ``Graph``.
+    surplus : float or None
+        Tekort aan debiet dat bij het herverdelen is doorgeschoven naar deze lijn.
+    tot_verhang : float or None
+        Opgeteld verhang vanaf het eindpunt; gevuld door ``core.calc_gradient``.
+    reversed : bool
+        Of de lijn ten opzichte van de database is omgedraaid met ``reverse``.
+    forced_direction : bool
+        Of de stroomrichting door ``Network.force_direction`` is opgelegd.
+    ignore : bool
+        Of ``Network.force_direction`` de lijn overslaat.
+    is_start_arc : bool
+        Wordt hier nergens gezet (staat altijd op ``False``); volgens het commentaar kan dit weg.
+    extra_data : dict
+        Extra gegevens, waaronder ``weight`` en ``tree_end`` uit ``Network.force_direction``.
+
+    Notes
+    -----
+    ``Network.graph`` geeft bij het aanmaken ``nr=...`` mee. Dat is geen eigen parameter en komt
+    dus in ``extra_data`` terecht; het attribuut ``nr`` wordt pas door ``Graph`` gezet.
+    """
+
     def __init__(
         self,
         oid,
@@ -79,15 +185,43 @@ class Line(Definitions):
         self.extra_data = {**extra}
 
     def __str__(self):
+        """Geef de lijn weer als ``"<id beginknoop> - <id eindknoop>"``."""
         return f"{self.startnode_id} - {self.endnode_id}"
 
     def start_node(self):
+        """Geef de beginknoop van de lijn.
+
+        Returns
+        -------
+        Node
+            De knoop met volgnummer ``startnode_nr``.
+        """
         return self.graph.node(self.startnode_nr)
 
     def end_node(self):
+        """Geef de eindknoop van de lijn.
+
+        Returns
+        -------
+        Node
+            De knoop met volgnummer ``endnode_nr``.
+        """
         return self.graph.node(self.endnode_nr)
 
     def debiet(self, modus=Definitions.DEBIET_3DI):
+        """Geef het debiet van de lijn in de gevraagde modus.
+
+        Parameters
+        ----------
+        modus : str, optional
+            ``DEBIET_CORRECTED`` geeft ``debiet_modified``, ``DEBIET_DB`` geeft ``debiet_db``;
+            elke andere waarde (ook ``FORCED``) geeft ``debiet_3di``.
+
+        Returns
+        -------
+        float or None
+            Het debiet; negatief als het tegen de vastgelegde richting in stroomt.
+        """
         if modus == Definitions.DEBIET_CORRECTED:
             return self.debiet_modified
         elif modus == Definitions.DEBIET_DB:
@@ -96,7 +230,19 @@ class Line(Definitions):
             return self.debiet_3di
 
     def set_debiet_modified(self, debiet, surplus=None):
+        """Zet het herverdeelde debiet en het doorgeschoven tekort van de lijn.
 
+        Het teken volgt de richting van het 3Di-debiet: is ``debiet_3di`` negatief en is de
+        richting niet opgelegd (``forced_direction``), dan wordt het debiet negatief opgeslagen,
+        anders positief.
+
+        Parameters
+        ----------
+        debiet : float or None
+            Het nieuwe debiet; alleen de absolute waarde wordt gebruikt. ``None`` wist het debiet.
+        surplus : float or None, optional
+            Tekort aan debiet dat op deze lijn wordt geboekt; overschrijft altijd ``self.surplus``.
+        """
         self.surplus = surplus
         if debiet is None:
             self.debiet_modified = debiet
@@ -106,6 +252,19 @@ class Line(Definitions):
             self.debiet_modified = abs(debiet)
 
     def inflow_node(self, modus=Definitions.DEBIET_3DI):
+        """Geef de knoop waar het water de lijn instroomt (bovenstroomse kant).
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin het debiet wordt gelezen, zie ``Definitions``.
+
+        Returns
+        -------
+        Node
+            De beginknoop als het debiet ontbreekt of niet negatief is, of als de modus ``FORCED``
+            is en de richting is opgelegd; anders de eindknoop.
+        """
         if (
             self.debiet(modus) is None
             or self.debiet(modus) >= 0
@@ -116,6 +275,19 @@ class Line(Definitions):
             return self.graph.node(self.endnode_nr)
 
     def outflow_node(self, modus=Definitions.DEBIET_3DI):
+        """Geef de knoop waar het water de lijn uitstroomt (benedenstroomse kant).
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin het debiet wordt gelezen, zie ``Definitions``.
+
+        Returns
+        -------
+        Node
+            De eindknoop als het debiet ontbreekt of niet negatief is, of als de modus ``FORCED``
+            is en de richting is opgelegd; anders de beginknoop.
+        """
         if (
             self.debiet(modus) is None
             or self.debiet(modus) >= 0
@@ -126,6 +298,19 @@ class Line(Definitions):
             return self.graph.node(self.startnode_nr)
 
     def weight(self):
+        """Geef een routeringsgewicht dat meestromen met het 3Di-debiet goedkoop maakt.
+
+        Returns
+        -------
+        float
+            De lengte als het 3Di-debiet ontbreekt, de lengte gedeeld door 5 bij een positief
+            debiet en de lengte maal 5 in de overige gevallen (negatief of nul).
+
+        Notes
+        -----
+        Wordt binnen de plugin nergens aangeroepen; ``Network.force_direction`` rekent met eigen
+        factoren.
+        """
         if self.debiet_3di is None:
             return self.length
         elif self.debiet_3di > 0:
@@ -134,6 +319,18 @@ class Line(Definitions):
             return self.length * 5
 
     def weight_rev(self):
+        """Geef een routeringsgewicht dat tegen het 3Di-debiet in lopen goedkoop maakt.
+
+        Returns
+        -------
+        float
+            De lengte als het 3Di-debiet ontbreekt, de lengte maal 5 bij een positief debiet en
+            de lengte gedeeld door 5 in de overige gevallen (negatief of nul).
+
+        Notes
+        -----
+        Wordt binnen de plugin nergens aangeroepen.
+        """
         if self.debiet_3di is None:
             return self.length
         elif self.debiet_3di > 0:
@@ -142,6 +339,13 @@ class Line(Definitions):
             return self.length / 5
 
     def reverse(self):
+        """Draai de vastgelegde richting van de lijn om.
+
+        Wisselt begin- en eindknoop (id en volgnummer), keert het teken om van ``debiet_3di``,
+        ``debiet_modified`` en ``debiet_db`` voor zover gevuld, werkt de lijsten met inkomende en
+        uitgaande lijnen van beide knopen bij en klapt de vlag ``reversed`` om. Het water blijft
+        dus dezelfde kant op stromen; alleen de definitie van de lijn draait.
+        """
         self.reversed = not self.reversed
         if self.debiet_3di is not None:
             self.debiet_3di = -self.debiet_3di
@@ -168,6 +372,37 @@ class Line(Definitions):
 
 
 class Node(Definitions):
+    """Knoop in de graaf: een punt waar hydrovakken beginnen of eindigen.
+
+    Parameters
+    ----------
+    oid : int
+        Id van de knoop (``graph_nodes.id``).
+    point : tuple of float
+        Coördinaten ``(x, y)`` van de knoop.
+    **extra
+        Wordt geaccepteerd maar niet gebruikt of bewaard.
+
+    Attributes
+    ----------
+    graph : Graph or None
+        De graaf waar de knoop bij hoort; gezet door ``Graph``.
+    nr : int or None
+        Volgnummer (index) van de knoop in ``Graph.nodes``; gezet door ``Graph``.
+    min_category : int
+        Laagste categorie van de aangesloten lijnen; 999 zolang er geen lijn met een categorie
+        is aangesloten. Gevuld door ``Graph``.
+    incoming_nrs : list of int
+        Volgnummers van de lijnen die deze knoop als eindknoop hebben.
+    outgoing_nrs : list of int
+        Volgnummers van de lijnen die deze knoop als beginknoop hebben.
+
+    Notes
+    -----
+    ``Network.graph`` geeft bij het aanmaken ``nr=...`` mee; dat valt in ``**extra`` en wordt
+    genegeerd. Het attribuut ``nr`` wordt pas door ``Graph`` gezet.
+    """
+
     def __init__(self, oid, point, **extra):
         self.graph = None
         self.nr = None
@@ -181,20 +416,67 @@ class Node(Definitions):
         self.outgoing_nrs = []
 
     def __str__(self):
+        """Geef het id van de knoop als tekst."""
         return f"{self.id}"
 
     def incoming(self):
+        """Geef de lijnen die deze knoop als eindknoop hebben, ongeacht de stroomrichting.
+
+        Returns
+        -------
+        list of Line
+            De lijnen uit ``incoming_nrs``.
+        """
         return [self.graph.line(nr) for nr in self.incoming_nrs]
 
     def outgoing(self):
+        """Geef de lijnen die deze knoop als beginknoop hebben, ongeacht de stroomrichting.
+
+        Returns
+        -------
+        list of Line
+            De lijnen uit ``outgoing_nrs``.
+        """
         return [self.graph.line(nr) for nr in self.outgoing_nrs]
 
     def waterbalance(self, modus=Definitions.DEBIET_3DI):
+        """Bereken de waterbalans van de knoop: uitstromend min instromend debiet.
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus voor richting en debiet, zie ``flow``.
+
+        Returns
+        -------
+        float
+            ``outflow_debiet - inflow_debiet`` uit ``flow``. Positief betekent dat er op de knoop
+            water bijkomt.
+        """
         flow = self.flow(modus)
 
         return flow.get("outflow_debiet") - flow.get("inflow_debiet")
 
     def inflow(self, modus=Definitions.DEBIET_3DI, include_nones=False):
+        """Geef de lijnen waarover water naar deze knoop toe stroomt.
+
+        Een inkomende lijn telt mee als het debiet ontbreekt of niet negatief is, of als de modus
+        ``FORCED`` is en de richting van de lijn is opgelegd. Een uitgaande lijn telt mee als het
+        debiet negatief is (en bij ``FORCED`` de richting niet is opgelegd).
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin het debiet wordt gelezen, zie ``Definitions``.
+        include_nones : bool, optional
+            Neem ook uitgaande lijnen zonder debiet mee. Inkomende lijnen zonder debiet tellen
+            altijd mee.
+
+        Returns
+        -------
+        list of Line
+            De instromende lijnen: eerst de inkomende, dan de uitgaande.
+        """
         out = []
         forced = modus == Definitions.FORCED
         for line in self.incoming():
@@ -211,6 +493,25 @@ class Node(Definitions):
         return out
 
     def outflow(self, modus=Definitions.DEBIET_3DI, include_nones=False):
+        """Geef de lijnen waarover water van deze knoop af stroomt.
+
+        Een uitgaande lijn telt mee als het debiet ontbreekt of niet negatief is, of als de modus
+        ``FORCED`` is en de richting van de lijn is opgelegd. Een inkomende lijn telt mee als het
+        debiet negatief is (en bij ``FORCED`` de richting niet is opgelegd).
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin het debiet wordt gelezen, zie ``Definitions``.
+        include_nones : bool, optional
+            Neem ook inkomende lijnen zonder debiet mee. Uitgaande lijnen zonder debiet tellen
+            altijd mee.
+
+        Returns
+        -------
+        list of Line
+            De uitstromende lijnen: eerst de uitgaande, dan de inkomende.
+        """
         out = []
         forced = modus == Definitions.FORCED
         for line in self.outgoing():
@@ -227,6 +528,26 @@ class Node(Definitions):
         return out
 
     def flow(self, modus=Definitions.DEBIET_3DI):
+        """Tel de in- en uitstromende lijnen van de knoop en hun debiet.
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus die bepaalt welke lijnen in- en uitstromend zijn (zie ``inflow`` en ``outflow``).
+            Bij ``DEBIET_CORRECTED`` wordt ``debiet_modified`` opgeteld, bij elke andere modus
+            ``debiet_3di``.
+
+        Returns
+        -------
+        dict
+            Met de sleutels ``inflow_nr`` en ``outflow_nr`` (aantal lijnen) en ``inflow_debiet``
+            en ``outflow_debiet`` (som van de absolute debieten; een ontbrekend debiet telt als 0).
+
+        Notes
+        -----
+        Ook bij ``DEBIET_DB`` wordt ``debiet_3di`` opgeteld, terwijl de richting dan wel uit
+        ``debiet_db`` komt.
+        """
         inflow = self.inflow(modus)
         outflow = self.outflow(modus)
 
@@ -243,10 +564,54 @@ class Node(Definitions):
         }
 
     def flow_modified(self):
+        """Geef ``flow`` met als modus de tekst ``"debiet_modified"``.
+
+        Returns
+        -------
+        dict
+            Zie ``flow``.
+
+        Notes
+        -----
+        ``"debiet_modified"`` is geen modus uit ``Definitions`` (``DEBIET_CORRECTED`` is
+        ``"corrected"``). ``flow`` valt daardoor terug op ``debiet_3di``, zodat de uitkomst gelijk
+        is aan ``flow()`` in de modus ``DEBIET_3DI`` en niet het herverdeelde debiet bevat. Wordt
+        binnen de plugin nergens aangeroepen.
+        """
         return self.flow("debiet_modified")
 
 
 class Graph(Definitions):
+    """Gerichte graaf van knopen en lijnen (hydrovakken).
+
+    Bij het aanmaken krijgt elke knoop en elke lijn een volgnummer (de index in de lijst) en een
+    verwijzing naar de graaf. Elke lijn wordt op id aan zijn begin- en eindknoop gekoppeld, de
+    knopen krijgen hun lijsten met uitgaande en inkomende lijnen en ``min_category`` wordt
+    bijgewerkt met de categorie van de lijn. Van elke lijn met ``has_startnode`` komt de
+    uitstroomknoop (op basis van het 3Di-debiet) in ``manual_startnodes``.
+
+    Parameters
+    ----------
+    nodes : list of Node
+        De knopen van de graaf.
+    lines : list of Line
+        De lijnen van de graaf; ``startnode_id`` en ``endnode_id`` moeten in ``nodes`` voorkomen.
+
+    Attributes
+    ----------
+    nodes : list of Node
+        De knopen; de index is het volgnummer ``Node.nr``.
+    lines : list of Line
+        De lijnen; de index is het volgnummer ``Line.nr``.
+    manual_startnodes : list of Node
+        Handmatig gekozen startknopen (eindpunten van het netwerk), zonder dubbelen.
+
+    Raises
+    ------
+    KeyError
+        Als een lijn naar een knoop-id verwijst dat niet in ``nodes`` voorkomt.
+    """
+
     def __init__(self, nodes: List[Node], lines: List[Line]):
         self.nodes = nodes
         self.lines = lines
@@ -286,22 +651,65 @@ class Graph(Definitions):
         self.manual_startnodes = list(set(self.manual_startnodes))
 
     def node(self, nr) -> Node:
+        """Geef de knoop met het gegeven volgnummer.
+
+        Parameters
+        ----------
+        nr : int
+            Index in ``nodes``.
+
+        Returns
+        -------
+        Node
+            De knoop op die index.
+        """
         return self.nodes[nr]
 
     def line(self, nr) -> Line:
+        """Geef de lijn met het gegeven volgnummer.
+
+        Parameters
+        ----------
+        nr : int
+            Index in ``lines``. Een negatieve index telt vanaf het einde van de lijst.
+
+        Returns
+        -------
+        Line
+            De lijn op die index.
+        """
         return self.lines[nr]
 
     def correct_direction_on_debiet_3di(self):
+        """Draai elke lijn met een negatief 3Di-debiet om, zodat alle 3Di-debieten niet negatief zijn."""
         for line in self.lines:
             if line.debiet_3di is not None and line.debiet_3di < 0:
                 line.reverse()
 
     def correct_direction_on_debiet_modified(self):
+        """Draai elke lijn met een negatief herverdeeld debiet om."""
         for line in self.lines:
             if line.debiet_modified is not None and line.debiet_modified < 0:
                 line.reverse()
 
     def get_startnodes(self, modus=Definitions.DEBIET_3DI, ignore_manual=False) -> List[Node]:
+        """Geef de startknopen: de benedenstroomse eindpunten van het netwerk.
+
+        Zijn er handmatige startknopen en mogen die gebruikt worden, dan worden alleen die
+        teruggegeven. Anders zijn het alle knopen zonder uitstromende lijn.
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin de stroomrichting wordt gelezen, zie ``Definitions``.
+        ignore_manual : bool, optional
+            Sla de handmatige startknopen over en bepaal de startknopen altijd uit de stroomrichting.
+
+        Returns
+        -------
+        list of Node
+            De startknopen.
+        """
         if not ignore_manual and len(self.manual_startnodes) > 0:
             return self.manual_startnodes
         start_nodes = []
@@ -311,6 +719,18 @@ class Graph(Definitions):
         return start_nodes
 
     def get_endnodes(self, modus=Definitions.DEBIET_3DI) -> List[Node]:
+        """Geef de eindknopen: de bovenstroomse uiteinden, knopen zonder instromende lijn.
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin de stroomrichting wordt gelezen, zie ``Definitions``.
+
+        Returns
+        -------
+        list of Node
+            De knopen waarvoor ``Node.inflow`` leeg is.
+        """
         end_nodes = []
         for node in self.nodes:
             if len(node.inflow(modus)) == 0:
@@ -318,6 +738,22 @@ class Graph(Definitions):
         return end_nodes
 
     def get_endnodes_of_unknown(self, modus=Definitions.DEBIET_3DI) -> List[Node]:
+        """Geef de bovenstroomse randknopen van het deel waarvan het herverdeelde debiet nog ontbreekt.
+
+        Een knoop hoort erbij als minstens één uitstromende lijn nog geen ``debiet_modified``
+        heeft, en de knoop geen instromende lijnen heeft of van alle instromende lijnen het
+        ``debiet_modified`` al bekend is.
+
+        Parameters
+        ----------
+        modus : str, optional
+            Modus waarin de stroomrichting wordt gelezen, zie ``Definitions``.
+
+        Returns
+        -------
+        list of Node
+            De knopen van waaruit ``Network.re_distribute_flow`` kan beginnen.
+        """
         end_nodes = []
         for node in self.nodes:
             if any([l.debiet_modified is None for l in node.outflow(modus)]):
@@ -327,7 +763,45 @@ class Graph(Definitions):
 
 
 class Network(object):
-    """Network class for providing network functions and direrequired for Legger tool"""
+    """Netwerk van hydrovakken met de netwerkfuncties die de leggertool nodig heeft.
+
+    Bouwt uit de leggerdatabase een gerichte graaf (``Graph``) van hydrovakken en knopen, bepaalt
+    de stroomrichting (``force_direction``), herverdeelt de debieten naar de hoofdwatergangen
+    (``re_distribute_flow``) en schrijft de uitkomst terug (``save_network_values``).
+
+    Parameters
+    ----------
+    spatialite_path : str
+        Pad naar de leggerdatabase (SpatiaLite).
+    graph : Graph, optional
+        Kant-en-klare graaf. Zonder deze parameter wordt de graaf bij het eerste gebruik van
+        ``graph`` uit de database gelezen.
+    full_line_layer : QgsVectorLayer, optional
+        Laag met de hydrovakken met hun oorspronkelijke geometrie (met tussenpunten).
+    virtual_tree_layer : QgsVectorLayer, optional
+        Laag waarin de actieve boom wordt getoond.
+    endpoint_layer : QgsVectorLayer, optional
+        Laag waarin de eindpunten van de boom worden getoond.
+    id_field : str, optional
+        Naam van het veld waarmee objecten worden geïdentificeerd.
+
+    Attributes
+    ----------
+    start_arcs : list of dict or None
+        Startlijnen van de boom; gevuld door ``TreeNetwork.build_tree``.
+    start_arc_tree : int or None
+        Volgnummer van de gekozen startlijn; gezet door ``TreeNetwork.set_tree_start_arc``.
+    arc_tree : dict or None
+        Boomgegevens per lijn, in de vorm ``{line_nr: hydrovak}``; gevuld door
+        ``TreeNetwork.build_tree``.
+
+    Notes
+    -----
+    De drie lagen en ``id_field`` worden in deze klasse alleen bewaard; ``id_field`` wordt verder
+    nergens gelezen en de lagen worden gebruikt door ``legger.gui.network_tree.TreeNetwork``. De
+    oude docstring noemde ook ``line_layer``, ``director`` en ``distance_properter``; die
+    parameters bestaan niet meer.
+    """
 
     # todo:
     #     - move virtual_layer and endpoint_layer outside this class
@@ -341,17 +815,6 @@ class Network(object):
         endpoint_layer=None,
         id_field="id",
     ):
-        """
-        spatialite_path (str): path to spatialite
-        line_layer (QgsVectorLayer): input vector layer, with as geometry straight lines without in between vertexes
-        full_line_layer (QgsVectorLayer): input vector layer, with original geometry (with in between vertexes)
-        director (QgsLineVectorLayerDirector):
-        distance_properter (Qgs Properter type): properter to get distance. used for shortest path at bidirectional
-                islands
-        virtual_tree_layer (QgsVectorLayer): layer used to visualize active tree
-        endpoint_layer (QgsVectorLayer): layer used ot visualize endpoints of tree
-        id_field (str): field used by features to identification field
-        """
 
         self.spatialite_path = spatialite_path
 
@@ -371,6 +834,14 @@ class Network(object):
 
     @property
     def db_cursor(self):
+        """Cursor op de leggerdatabase; de verbinding wordt bij het eerste gebruik geopend.
+
+        Returns
+        -------
+        sqlite3.Cursor
+            Cursor op de verbinding die ``load_spatialite`` voor ``spatialite_path`` teruggeeft.
+            Dezelfde cursor wordt bij elk volgend gebruik hergebruikt.
+        """
         if not self._cursor:
             con_legger = load_spatialite(self.spatialite_path)
             self._cursor = con_legger.cursor()
@@ -378,9 +849,42 @@ class Network(object):
         return self._cursor
 
     def save_network_values(self):
+        """Schrijf de uitkomst van het netwerk terug naar de leggerdatabase.
+
+        Per hydrovak wordt in ``hydroobject`` gezet:
+
+        - ``eindpunt_potentieel``: of de uitstroomknoop van de lijn (op basis van het 3Di-debiet)
+          een startknoop van de graaf is;
+        - ``geforceerd_omgedraaid``: de vlag ``forced_direction``;
+        - ``routing_gewicht``: het gewicht uit ``force_direction`` (``extra_data["weight"]``);
+        - ``debiet_aangepast``: ``debiet_modified``, met omgekeerd teken als de lijn is omgedraaid,
+          zodat het weer bij de richting van de geometrie in de database past;
+        - ``debiet``: ``debiet_opgelegd`` als dat gevuld is, anders de uitkomst van de lokale
+          functie ``final_debiet``.
+
+        Per knoop komt in ``graph_nodes`` de waterbalans op basis van het 3Di-debiet (``org_wb``),
+        die op basis van het herverdeelde debiet (``new_wb``) en het verschil (``wb_diff``).
+        Daarna worden de laagstatistieken van ``hydroobject`` bijgewerkt en volgt een commit.
+        """
         start_nodes = [n.id for n in self.graph.get_startnodes(modus=Definitions.DEBIET_3DI)]
 
         def final_debiet(line):
+            """Bepaal het debiet dat voor een lijn in ``hydroobject.debiet`` komt.
+
+            Parameters
+            ----------
+            line : Line
+                De lijn waarvoor het debiet wordt bepaald.
+
+            Returns
+            -------
+            float or None
+                ``None`` als ``debiet_modified`` ontbreekt. Anders voor categorie 1 de grootste
+                van de absolute waarden van ``debiet_3di`` en ``debiet_modified``, en voor de
+                overige categorieën de absolute waarde van ``debiet_modified``. Het teken is
+                positief als ``debiet_modified`` niet negatief is bij een niet-omgedraaide lijn
+                of negatief bij een omgedraaide lijn; anders negatief.
+            """
             is_positive = (
                 line.debiet_modified is None
                 or (line.reversed and line.debiet_modified < 0)
@@ -458,7 +962,16 @@ class Network(object):
         self.db_cursor.connection.commit()
 
     def build_graph_tables(self):
+        """Maak in de leggerdatabase de tabellen ``graph_nodes`` en ``graph_lines`` opnieuw aan.
 
+        Van elk hydrovak in ``hydroobject`` worden het begin- en eindpunt van de geometrie
+        genomen. Punten met exact dezelfde geometrie worden samengevoegd tot één knoop in
+        ``graph_nodes`` (met de kolommen ``org_wb``, ``new_wb`` en ``wb_diff`` op 0.0, en
+        geregistreerd als puntgeometrie in EPSG:28992). ``graph_lines`` krijgt per hydrovak het
+        id van de begin- en eindknoop en hun coördinaten. Bestaande tabellen worden eerst
+        verwijderd; de tijdelijke tabel ``tmp_line_nodes`` wordt opgeruimd en de database wordt
+        afgesloten met ``VACUUM``.
+        """
         self.db_cursor.executescript("""
         -- maak alle begin en eindpunten
             DROP TABLE IF EXISTS tmp_line_nodes;
@@ -524,6 +1037,25 @@ class Network(object):
 
     @property
     def graph(self):
+        """De graaf van het netwerk; wordt bij het eerste gebruik uit de database gelezen.
+
+        De knopen komen uit ``graph_nodes``. De lijnen komen uit ``graph_lines``, aangevuld met
+        categorie, debiet uit 3Di, debiet, streefpeil, aantal duikers en ``eindpunt_geselecteerd``
+        uit ``hydroobject``, het soort vak uit ``kenmerken`` en het verhang van de geselecteerde
+        profielvariant (``geselecteerd`` en ``varianten``). Een pseudovak (``soort_vak`` 4)
+        krijgt lengte 0; ``debiet_modified`` begint voor elke lijn op ``None``.
+
+        Returns
+        -------
+        Graph
+            De graaf; na de eerste keer steeds hetzelfde object.
+
+        Notes
+        -----
+        De tabellen ``graph_nodes`` en ``graph_lines`` moeten bestaan (zie
+        ``build_graph_tables``). Hydrovakken zonder rij in ``kenmerken`` vallen door de
+        ``INNER JOIN`` buiten de graaf.
+        """
         if self._graph is None:
             self.db_cursor.execute("""
                 SELECT id, ST_X(geometry), ST_Y(geometry) FROM graph_nodes
@@ -575,6 +1107,101 @@ class Network(object):
         only_without_flow=False,
         primary_forced_category=1,
     ):
+        """Bepaal per knoop de route naar een startknoop en leg zo nodig de stroomrichting op.
+
+        Vanuit de startknopen (de benedenstroomse eindpunten) wordt in fasen een boom opgebouwd:
+        elke knoop krijgt de lijn waarover hij richting een startknoop afwatert en het opgetelde
+        gewicht van die route. Lijnen die volgens het debiet de andere kant op stromen dan de
+        boom aangeeft, krijgen ``forced_direction`` en worden zo nodig omgedraaid.
+
+        De boom is een lijst met per knoop ``[line_nr, gewicht, bevroren, min_category]``. Elke
+        fase werkt een wachtrij van ``[knoop, gewicht]`` af: de laatst toegevoegde knoop gaat er
+        als eerste uit, en een buurknoop wordt bijgewerkt en opnieuw in de wachtrij gezet als het
+        nieuwe gewicht (gewicht van de knoop plus factor maal lengte van de lijn) lager is dan
+        het bekende gewicht. Lijnen met ``ignore`` worden in alle stappen overgeslagen.
+
+        1. Voorbereiding. In de modus ``DEBIET_DB`` worden de parameters overschreven:
+           ``do_reverse=False``, ``ignore_manual_startnodes=True``, ``start_min_category=4`` en
+           ``primary_forced_category=4``. De startknopen zijn de knopen uit
+           ``Graph.get_startnodes`` met ``min_category <= start_min_category``. Zij krijgen
+           ``line_nr`` -1 en gewicht 0 en worden bevroren. Met ``only_without_flow`` krijgt elke
+           lijn die al een ``debiet_modified`` heeft de vlag ``ignore``.
+        2. Primair, met de stroom mee. Vanuit de startknopen stroomopwaarts over de instromende
+           lijnen (``Node.inflow`` met ``include_nones=True``) met een categorie tot en met
+           ``primary_forced_category``, naar de instroomknoop van de lijn. Factor 1, of 2 als het
+           debiet ontbreekt. In deze fase wordt niet op bevroren gelet. Daarna worden alle
+           bereikte knopen bevroren.
+        3. Primair, geforceerd. Vanuit alle bereikte knopen met ``min_category`` 1 naar nog niet
+           bevroren knopen, los van de stroomrichting: over uitgaande lijnen met een categorie
+           tot en met ``primary_forced_category`` naar de eindknoop (factor 1 bij een debiet van
+           nul of hoger, 3 bij een negatief debiet) en over inkomende lijnen met categorie 1 naar
+           de beginknoop (factor 1 bij een debiet van nul of lager, 3 bij een positief debiet);
+           factor 2 als het debiet ontbreekt. Daarna worden alle bereikte knopen bevroren.
+        4. Overige categorieën, met de stroom mee. Vanuit alle bereikte knopen stroomopwaarts
+           over de instromende lijnen van elke categorie naar nog niet bevroren knopen. Factor 1,
+           of 2 als het debiet ontbreekt, vermenigvuldigd met 1,5 voor categorie 2 en met 2 voor
+           elke andere categorie (ook 1). Daarna worden alle bereikte knopen bevroren.
+        5. Overige categorieën, geforceerd. Als fase 3, maar over alle uitgaande en inkomende
+           lijnen van elke categorie en met de vermenigvuldiging van fase 4.
+        6. Lijnen van de boom. Voor elke knoop met een lijn in de boom krijgt die lijn het gewicht
+           van de knoop in ``extra_data["weight"]``. Is de instroomknoop van de lijn niet deze
+           knoop (de lijn stroomt dus niet van deze knoop af richting de startknoop), dan krijgt
+           de lijn ``forced_direction``; ontbreekt het debiet of is het positief, dan wordt de
+           lijn bovendien omgedraaid als ``do_reverse`` aan staat.
+        7. Lijnen buiten de boom. Elke lijn die nog geen gewicht heeft, krijgt
+           ``extra_data["tree_end"] = True``. Heeft de lijn een debiet, dan wordt het gewicht dat
+           van zijn uitstroomknoop. Ontbreekt het debiet, dan krijgt de lijn het hoogste van de
+           gewichten van zijn instroom- en uitstroomknoop; is dat het gewicht van de
+           uitstroomknoop, dan krijgt de lijn ``forced_direction`` en wordt hij omgedraaid als
+           ``do_reverse`` aan staat.
+        8. Extra eindpunten. Alle bereikte knopen worden bevroren. Startknopen zonder lijn in de
+           boom gaan met gewicht 100000 in de wachtrij, waarna fase 5 nog eens loopt en stap 6 en
+           7 worden herhaald.
+
+        Parameters
+        ----------
+        mode : str, optional
+            Modus waarin debiet en stroomrichting worden gelezen, zie ``Definitions``.
+        do_reverse : bool, optional
+            Draai lijnen waarvan de richting wordt opgelegd ook echt om (``Line.reverse``). Staat
+            dit uit, dan wordt alleen ``forced_direction`` gezet.
+        ignore_manual_startnodes : bool, optional
+            Gebruik de handmatig gekozen startknopen niet.
+        start_min_category : int, optional
+            Alleen knopen met een ``min_category`` tot en met deze waarde zijn startknoop.
+        only_without_flow : bool, optional
+            Sla lijnen over die al een ``debiet_modified`` hebben, zodat alleen de richting van de
+            rest wordt bepaald.
+        primary_forced_category : int, optional
+            Hoogste categorie die in fase 2 en 3 als primair wordt behandeld.
+
+        Returns
+        -------
+        list of list
+            De boom: per knoop (op volgnummer) ``[line_nr, gewicht, bevroren, min_category]``.
+            ``line_nr`` is het volgnummer van de lijn richting de startknoop, -1 voor een
+            startknoop en ``None`` voor een knoop die niet is bereikt (het gewicht is dan
+            ``inf``).
+
+        Notes
+        -----
+        - De startknopen hebben ``line_nr`` -1. Stap 6 slaat alleen ``None`` over en haalt voor
+          een startknoop dus ``Graph.line(-1)`` op: de laatste lijn van de graaf. Die lijn krijgt
+          daardoor ``forced_direction`` (en wordt bij een positief of ontbrekend debiet
+          omgedraaid als ``do_reverse`` aan staat), ook als zijn richting klopte.
+        - De wachtrij van stap 8 blijft leeg: startknopen houden ``line_nr`` -1, omdat hun gewicht
+          0 nooit wordt verbeterd. Alleen de herhaling van stap 6 en 7 heeft effect.
+        - In fase 3 staat categorie 1 vast in de code voor de beginwachtrij en voor de inkomende
+          lijnen; ``primary_forced_category`` geldt daar alleen voor de uitgaande lijnen.
+        - Een uitgaande lijn zonder debiet die via ``include_nones`` in fase 2 en 4 meekomt,
+          levert niets op: de instroomknoop van zo'n lijn is de knoop zelf.
+        - De vlag ``ignore`` van ``only_without_flow`` wordt na afloop niet teruggezet.
+        - De modus ``DEBIET_DB`` overschrijft vier parameters, ook als de aanroeper ze meegeeft.
+        - Een lijn zonder categorie geeft in fase 2 en 3 een ``TypeError`` bij de vergelijking.
+        - Er staan resten van debuggen in de code (``if line.nr == 957: a = 1`` en
+          ``if True and ...``); die hebben geen effect op de uitkomst. De filter van
+          ``primary_start_nodes`` is gelijk aan die van ``all_start_nodes``.
+        """
         # line_nr, weight, freeze
         tree = [[None, float("inf"), False, n.min_category] for n in self.graph.nodes]
 
@@ -939,7 +1566,78 @@ class Network(object):
         return tree
 
     def re_distribute_flow(self, attempt=0):
+        """Herverdeel de debieten van boven- naar benedenstrooms naar de hoofdwatergangen.
 
+        Per knoop wordt het water dat binnenkomt verdeeld over de uitstromende lijnen die nog
+        geen ``debiet_modified`` hebben, met voorrang voor primaire watergangen (categorie 1).
+        In- en uitstroom worden bepaald in de modus ``FORCED``: de richting van het 3Di-debiet,
+        behalve voor lijnen met ``forced_direction``.
+
+        1. De wachtrij begint met de knopen uit ``Graph.get_endnodes_of_unknown``: knopen met een
+           uitstromende lijn zonder ``debiet_modified`` waarvan alle instromende lijnen bekend
+           zijn (of ontbreken). Is die lijst leeg, dan volgt direct ``(False, [])``.
+        2. De voorste knoop gaat uit de wachtrij. Heeft de knoop geen uitstromende lijnen, dan is
+           hij klaar.
+        3. Is van een instromende lijn het ``debiet_modified`` nog onbekend, dan gaat de knoop
+           achteraan de wachtrij (zie stap 7).
+        4. Anders wordt het te verdelen debiet berekend: de som van het ``debiet_modified`` van de
+           instromende lijnen, plus wat er volgens 3Di op de knoop bijkomt (uitstromend min
+           instromend 3Di-debiet), min het ``debiet_modified`` van uitstromende lijnen die al
+           bekend zijn, min het ``surplus`` van de instromende lijnen. Is dit minder dan
+           ``min_flow`` per te vullen lijn, dan wordt het verschil het nieuwe ``surplus`` (het
+           tekort dat stroomafwaarts wordt doorgegeven) en het te verdelen debiet 0.
+        5. Verdeling over de uitstromende lijnen zonder ``debiet_modified``:
+
+           - precies één primaire lijn: die krijgt alles (minimaal ``min_flow``) en het surplus;
+             de overige lijnen krijgen ``min_flow``;
+           - geen primaire lijn en precies één andere: die krijgt alles en het surplus;
+           - geen primaire lijn en meer andere: verdeling naar rato van het absolute 3Di-debiet
+             (minimaal ``min_flow`` per lijn); een lijn zonder 3Di-debiet krijgt ``min_flow``;
+           - meer primaire lijnen: dezelfde verdeling naar rato over de primaire lijnen; de
+             overige lijnen krijgen ``min_flow``.
+
+           Bij een verdeling naar rato krijgt elke lijn als ``surplus`` het surplus maal de
+           verhouding tussen het te verdelen debiet en de som van de 3Di-debieten. Het teken van
+           het opgeslagen debiet volgt ``Line.set_debiet_modified``.
+        6. De knoop is klaar. De uitstroomknopen van de zojuist gevulde lijnen gaan achteraan de
+           wachtrij, voor zover ze nog niet klaar zijn, en de teller van stap 7 gaat naar 0.
+        7. Komt de knoop die als laatste in de wachtrij stond weer aan de beurt zonder dat hij
+           verwerkt kan worden, dan is er een hele ronde niets opgelost, bijvoorbeeld door een
+           kringloop. Dan krijgen de instromende lijnen van de knopen in de wachtrij die
+           ``tree_end`` zijn (zie ``force_direction``), nog geen debiet hebben en een categorie
+           van minstens een drempel hebben, het debiet ``min_flow``. De drempel is 3 en wordt 2
+           vanaf de derde vastgelopen ronde. Bij de zevende, negende en elfde ronde gebeurt
+           hetzelfde voor alle lijnen van de graaf (drempel 3, vanaf de negende 2, bij de elfde
+           1) en gaan hun uitstroomknopen in de wachtrij. Na dertien vastgelopen rondes zonder
+           voortgang volgt een waarschuwing in de log en stopt de herverdeling.
+
+        Parameters
+        ----------
+        attempt : int, optional
+            Nummer van de poging; wordt niet gebruikt.
+
+        Returns
+        -------
+        success : bool
+            ``True`` als de wachtrij is leeggewerkt; ``False`` als er niets te verdelen was of de
+            herverdeling is vastgelopen.
+        left_overs : list of Node
+            Bij vastlopen de knopen die nog in de wachtrij stonden; anders een lege lijst.
+
+        Notes
+        -----
+        - ``False`` met een lege lijst betekent alleen dat er geen beginknopen waren; dat is ook
+          zo als alle debieten al bekend zijn.
+        - In stap 7 staat de toets ``>= 4`` (drempel 1) vóór de toets ``>= 2`` (drempel 2), die
+          hem altijd overschrijft. De drempel voor de knopen in de wachtrij wordt dus nooit 1.
+        - ``set_debiet_modified(min_flow)`` in stap 7 zet het ``surplus`` van de lijn op ``None``.
+        - Bij het verwijderen van dubbelen in stap 7 gaat de wachtrij door een ``set``; de
+          volgorde ligt daarna niet vast.
+        - De tak ``factor is None`` bij de verdeling naar rato wordt alleen bereikt met een lege
+          lijst lijnen en doet dan niets.
+        - Het id van de vastgelopen knoop wordt met ``print`` naar de uitvoer geschreven.
+        - Een lijn zonder categorie geeft in stap 7 een ``TypeError`` bij de vergelijking.
+        """
         node_done = [False for i in self.graph.nodes]
 
         # set initial vertex_queue on points with no upstream vertexes

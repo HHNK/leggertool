@@ -1,3 +1,5 @@
+"""Los script om de verhangberekening van één database na te rekenen; voert bij importeren een query uit."""
+
 # %%
 import sqlite3
 from math import sqrt

@@ -1,4 +1,8 @@
-"""The graphs of the legger network tool"""
+"""Grafieken van het netwerkvenster: de dwarsdoorsnede en het lengteprofiel, getekend met pyqtgraph.
+
+Bij het importeren van de module wordt pyqtgraph ingesteld op een witte achtergrond met zwarte
+voorgrond.
+"""
 
 import logging
 from collections import OrderedDict
@@ -50,6 +54,47 @@ def darker_color(color, factor=0.6):
 
 
 class LeggerPlotWidget(pg.PlotWidget):
+    """Grafiek met de dwarsdoorsnede: gemeten profielen en profielvarianten van een hydrovak.
+
+    Toont de gemeten profielen van het traject tussen start- en eindpunt (grijs), van het hydrovak onder
+    de muis (stippellijn in de hoverkleur) en van het geselecteerde hydrovak (streepjeslijn in de
+    selectiekleur). Daaroverheen komen de profielvarianten uit het variantmodel en een stippellijn op de
+    leggerdiepte van de gekozen variant.
+
+    Parameters
+    ----------
+    parent : QWidget, optional
+        Bovenliggend venster.
+    name : str, optional
+        Naam van de grafiek; wordt alleen bewaard in ``self.name``.
+    session : sqlalchemy.orm.Session, optional
+        Sessie op de leggerdatabase, voor het ophalen van gemeten profielen en varianten.
+    legger_model : LeggerTreeModel, optional
+        Boommodel met de hydrovakken van het netwerk.
+    variant_model : ProfileModel, optional
+        Tabelmodel met de profielvarianten van het geselecteerde hydrovak.
+
+    Attributes
+    ----------
+    reference_level : float
+        Streefpeil van het hydrovak dat het laatst is aangewezen; hoogtes van de varianten worden ten
+        opzichte hiervan getekend.
+    measured_plots : list of dict
+        Gemeten profielen van het traject, elk met de lijn onder de sleutel ``plot``.
+    hover_measured_plots : list of dict
+        Profielen van het hydrovak onder de muis.
+    selected_measured_plots : list of dict
+        Profielen van het geselecteerde hydrovak.
+    hover_selected_plot : dict or None
+        Gekozen profiel van het hydrovak onder de muis.
+    legger_depth_plot : pyqtgraph.PlotDataItem
+        Stippellijn op de leggerdiepte van de gekozen variant.
+
+    Notes
+    -----
+    ``self.series`` wordt aangemaakt maar niet gebruikt.
+    """
+
     def __init__(self, parent=None, name="", session=None, legger_model=None, variant_model=None):
 
         super(LeggerPlotWidget, self).__init__(parent)
@@ -89,6 +134,23 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.def_measured_opacity = 80
 
     def setLeggerModel(self, model):
+        """Koppel het boommodel met hydrovakken aan de grafiek.
+
+        Wijzigingen in het model en het invoegen of verwijderen van rijen roepen ``data_changed_legger`` aan.
+
+        Parameters
+        ----------
+        model : LeggerTreeModel
+            Boommodel met de hydrovakken van het netwerk.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        De koppelingen met een eerder gezet model worden niet verbroken.
+        """
         # todo: remove listeners to old model?
         self.legger_model = model
         self.legger_model.dataChanged.connect(self.data_changed_legger)
@@ -96,6 +158,24 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.legger_model.rowsAboutToBeRemoved.connect(self.data_changed_legger)
 
     def setVariantModel(self, model):
+        """Koppel het tabelmodel met profielvarianten aan de grafiek.
+
+        Wijzigingen in het model roepen ``data_changed_variant`` aan, ingevoegde rijen ``add_variant_lines``
+        en te verwijderen rijen ``clear_variant_lines``.
+
+        Parameters
+        ----------
+        model : ProfileModel
+            Tabelmodel met de profielvarianten.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        De koppelingen met een eerder gezet model worden niet verbroken.
+        """
         # todo: remove listeners to old model?
         self.variant_model = model
         self.variant_model.dataChanged.connect(self.data_changed_variant)
@@ -103,7 +183,23 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.variant_model.rowsAboutToBeRemoved.connect(self.clear_variant_lines)
 
     def clear_variant_lines(self, index, to_index=None):
+        """Haal de lijnen van alle profielvarianten en de lijn van de leggerdiepte uit de grafiek.
 
+        Parameters
+        ----------
+        index : QModelIndex
+            Bovenliggende index uit het signaal ``rowsAboutToBeRemoved``; wordt niet gebruikt.
+        to_index : int, optional
+            Eerste rij uit het signaal; wordt niet gebruikt.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Alle rijen van het variantmodel worden afgelopen, niet alleen de rijen die verwijderd worden.
+        """
         for item in self.variant_model.rows:
             if hasattr(item, "_plot"):
                 self.removeItem(item._plot)
@@ -112,9 +208,9 @@ class LeggerPlotWidget(pg.PlotWidget):
     def draw_legger_depth_line(self):
         """Teken een stippellijn op de leggerdiepte van de gekozen variant.
 
-        De lijn loopt over de hydraulische bodembreedte, op de hydraulische
-        diepte onder de waterlijn. Zonder gekozen variant, of als deze maten
-        ontbreken, wordt de lijn gewist.
+        De lijn loopt over de hydraulische bodembreedte, op de hydraulische diepte onder de waterlijn, in een
+        donkerdere tint van de kleur van de variant. Zonder gekozen variant, of als deze maten ontbreken,
+        wordt de lijn gewist.
         """
         x = []
         y = []
@@ -136,13 +232,17 @@ class LeggerPlotWidget(pg.PlotWidget):
     def style_variant_line(self, item):
         """Zet kleur, dikte en volgorde van de lijn van een profielvariant.
 
-        Het gekozen profiel krijgt een donkerdere tint, een dikkere lijn en
-        ligt boven de andere varianten, zodat het opvalt.
+        Het gekozen profiel krijgt een donkerdere tint, een dikkere lijn en ligt boven de andere varianten,
+        zodat het opvalt. Een variant onder de muis krijgt een iets dikkere lijn dan de overige varianten.
 
         Parameters
         ----------
         item : ProfileModel row
             Rij uit het variantmodel, met de lijn in ``item._plot``.
+
+        Returns
+        -------
+        None
         """
         if item.active.value:
             item._plot.setPen(color=darker_color(item.color.value), width=ACTIVE_LINE_WIDTH)
@@ -155,7 +255,31 @@ class LeggerPlotWidget(pg.PlotWidget):
             item._plot.setZValue(DEFAULT_Z_VALUE)
 
     def add_variant_lines(self, index, to_index=None):
+        """Teken voor elke profielvariant in het variantmodel een lijn.
 
+        De hoogtes worden ten opzichte van ``reference_level`` gezet. Daarna wordt de lijn van de leggerdiepte
+        getekend en worden de assen geschaald.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Bovenliggende index uit het signaal ``rowsInserted``; wordt niet gebruikt.
+        to_index : int, optional
+            Eerste rij uit het signaal; wordt niet gebruikt.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Alle rijen krijgen een nieuwe lijn, ook rijen die al een lijn hadden; een eerdere lijn wordt hier
+        niet uit de grafiek gehaald.
+
+        ``reference_level`` is het streefpeil van het hydrovak dat het laatst onder de muis lag of geselecteerd
+        werd. Dat klopt omdat een hydrovak onder de muis ligt als het wordt geselecteerd, maar is niet
+        gegarandeerd.
+        """
         for item in self.variant_model.rows:
             # todo: bind a better way to get the reference level. This is working, because for a
             # hydrovak is selected, the row of the hydrovak is hovered and the reference level
@@ -174,9 +298,22 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.autoRange()
 
     def data_changed_variant(self, index, to_index=None):
-        """
-        add width logic to hover variant table
-        :param index: index of changed field
+        """Werk de lijn van een profielvariant bij als de kleur of de keuze verandert.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het gewijzigde veld in het variantmodel.
+        to_index : QModelIndex, optional
+            Laatste gewijzigde index uit het signaal ``dataChanged``; wordt niet gebruikt.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Alleen wijzigingen in de kolommen ``color`` en ``active`` hebben effect.
         """
         model = self.variant_model
         if model.columns[index.column()].name in ["color", "active"]:
@@ -185,7 +322,7 @@ class LeggerPlotWidget(pg.PlotWidget):
             self.draw_legger_depth_line()
 
     def clear_measured_plots(self):
-
+        """Haal de gemeten profielen van het traject uit de grafiek en maak de lijst leeg."""
         for prof in self.measured_plots:
             if "plot" in prof:
                 self.removeItem(prof["plot"])
@@ -193,12 +330,24 @@ class LeggerPlotWidget(pg.PlotWidget):
         self.measured_plots = []
 
     def get_measured_plot(self, prof, opacity=255, midpoint=None):
-        """
+        """Maak een lijn voor een profiel, horizontaal gecentreerd rond een middelpunt.
 
-        profiles (dict): dictionaries with 'name', 'color' and 'points' with a list of tuples with (x, y)
-        return: plotItem
-        """
+        Parameters
+        ----------
+        prof : dict
+            Profiel met ``color`` (RGB), ``points`` (lijst van ``(x, y)``) en optioneel ``width`` (lijndikte,
+            standaard 1) en ``style`` (lijnstijl van Qt).
+        opacity : int, optional
+            Dekking van de lijn, van 0 tot en met 255.
+        midpoint : float, optional
+            X-waarde die op nul komt te liggen. Standaard het midden tussen het eerste en het voorlaatste punt;
+            de punten vormen een gesloten polygoon, het laatste punt is gelijk aan het eerste.
 
+        Returns
+        -------
+        pyqtgraph.PlotDataItem
+            De lijn; die is nog niet aan de grafiek toegevoegd.
+        """
         # points is a polygon, so last point is same as first. Therefor take [-2]
         if midpoint is None:
             midpoint = (prof["points"][0][0] + prof["points"][-2][0]) / 2
@@ -214,7 +363,38 @@ class LeggerPlotWidget(pg.PlotWidget):
         return pg.PlotDataItem(x=width, y=height, connect="finite", pen=pg.mkPen(**pen_params))
 
     def data_changed_legger(self, index, to_index=None):
+        """Werk de getekende profielen bij na een wijziging in het boommodel.
 
+        Wat er gebeurt hangt af van het gewijzigde veld:
+
+        - ``sp`` of ``ep`` (start- of eindpunt): de gemeten profielen van alle hydrovakken op het traject
+          worden opnieuw getekend in grijs; zonder eindpunt worden ze gewist.
+        - ``hover``: voor het hydrovak onder de muis worden de gemeten profielen getekend, of als die er niet
+          zijn een rechthoek van breedte en diepte, plus het gekozen profiel. Ligt de muis er niet meer op,
+          dan worden die lijnen weggehaald. Pseudovakken (``soort_vak`` 3 en 4) worden overgeslagen.
+        - ``selected``: hetzelfde voor het geselecteerde hydrovak, zonder het gekozen profiel.
+
+        Gemeten profielen worden getekend ten opzichte van het peil dat bij het profiel is opgeslagen.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het gewijzigde veld in het boommodel.
+        to_index : QModelIndex or int, optional
+            Tweede argument van het signaal; wordt niet gebruikt.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Is ook gekoppeld aan ``rowsInserted`` en ``rowsAboutToBeRemoved``; ``index`` is dan de index van de
+        bovenliggende rij.
+
+        Na het weghalen van het gekozen profiel bij ``hover`` blijft ``hover_selected_plot`` naar de
+        weggehaalde lijn verwijzen.
+        """
         field = self.legger_model.column(index.column())["field"]
 
         if field in ["ep", "sp"]:
@@ -401,6 +581,37 @@ class LeggerPlotWidget(pg.PlotWidget):
 
 
 class LeggerSideViewPlotWidget(pg.PlotWidget):
+    """Grafiek met het lengteprofiel van het traject tussen start- en eindpunt.
+
+    Toont over de lengte van het traject het streefpeil, de huidige diepte, de kleinste en grootste diepte
+    van de beschikbare profielvarianten (met het vlak daartussen ingekleurd), de gekozen leggerdiepte en de
+    voorlopig gekozen leggerdiepte. Verticale lijnen geven begin en einde aan van het hydrovak onder de
+    muis en van het geselecteerde hydrovak.
+
+    Parameters
+    ----------
+    parent : QWidget, optional
+        Bovenliggend venster.
+    name : str, optional
+        Naam van de grafiek; wordt alleen bewaard in ``self.name``.
+    session : sqlalchemy.orm.Session, optional
+        Sessie op de leggerdatabase; wordt alleen bewaard.
+    legger_model : LeggerTreeModel, optional
+        Boommodel met de hydrovakken van het netwerk.
+    relative_depth : bool, optional
+        Bij ``True`` worden dieptes ten opzichte van de waterlijn getekend (streefpeil op nul), anders als
+        hoogte: het streefpeil van elk hydrovak min de diepte.
+
+    Attributes
+    ----------
+    line_data : OrderedDict
+        Gegevens van de hydrovakken op het traject, per ``hydro_id``; gevuld door ``_get_data``.
+
+    Notes
+    -----
+    ``self.variant_model`` en ``self.series`` worden aangemaakt maar niet gebruikt.
+    """
+
     def __init__(self, parent=None, name="", session=None, legger_model=None, relative_depth=True):
         super(LeggerSideViewPlotWidget, self).__init__(parent)
 
@@ -507,6 +718,23 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             self.addItem(item)
 
     def setLeggerModel(self, model):
+        """Koppel het boommodel met hydrovakken aan de grafiek.
+
+        Wijzigingen in het model en het invoegen of verwijderen van rijen roepen ``data_changed_legger`` aan.
+
+        Parameters
+        ----------
+        model : LeggerTreeModel
+            Boommodel met de hydrovakken van het netwerk.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        De koppelingen met een eerder gezet model worden niet verbroken.
+        """
         # todo: remove listeners to old model?
         self.legger_model = model
         self.legger_model.dataChanged.connect(self.data_changed_legger)
@@ -514,6 +742,12 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         self.legger_model.rowsAboutToBeRemoved.connect(self.data_changed_legger)
 
     def clear_graph(self):
+        """Maak de lijnen van streefpeil, diepte en kleinste en grootste diepte leeg.
+
+        Notes
+        -----
+        De lijnen van de gekozen en de voorlopig gekozen leggerdiepte blijven staan.
+        """
         self.depth_plot.setData(x=[], y=[])
         self.depth_plot_interpolated.setData(x=[], y=[])
         self.min_depth_plot.setData(x=[], y=[])
@@ -524,7 +758,21 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         self.target_level_plot.setData(x=[], y=[])
 
     def draw_base_lines(self, data):
+        """Teken streefpeil, huidige diepte en de kleinste en grootste diepte van de varianten.
 
+        Elk hydrovak levert een horizontaal lijnstuk van begin- tot eindafstand. Ontbrekende waarden worden
+        ``nan``. Bij ``soort_vak`` 3 komen streefpeil en diepte allebei 0,2 m onder het referentieniveau en
+        vervallen de kleinste en grootste diepte.
+
+        Parameters
+        ----------
+        data : dict
+            Gegevens per hydrovak zoals ``_get_data`` die teruggeeft.
+
+        Returns
+        -------
+        None
+        """
         dist = []
         depth = []
         min_depth = []
@@ -572,7 +820,17 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         self.target_level_plot.setData(x=dist, y=target_level)
 
     def draw_selected_lines(self, data):
+        """Teken de gekozen en de voorlopig gekozen leggerdiepte over het traject.
 
+        Parameters
+        ----------
+        data : dict
+            Gegevens per hydrovak zoals ``_get_data`` die teruggeeft.
+
+        Returns
+        -------
+        None
+        """
         dist = []
         depth = []
         tmp_depth = []
@@ -597,8 +855,32 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         self.tmp_selected_depth_plot.setData(x=dist, y=tmp_depth)
 
     def data_changed_legger(self, index):
-        """draw start and endlines of selected or hovered hydrovaks (green en red vertical lines)"""
+        """Werk het lengteprofiel bij na een wijziging in het boommodel.
 
+        Wat er gebeurt hangt af van het gewijzigde veld:
+
+        - ``hover`` en ``selected``: de verticale lijnen komen op begin en einde van het hydrovak, of op nul
+          als het hydrovak niet (meer) is aangewezen of niet op het traject ligt.
+        - ``sp`` of ``ep``: het traject wordt opnieuw getekend en de assen geschaald; bij een tak, een
+          uitgevinkt punt of zonder eindpunt wordt de grafiek leeggemaakt.
+        - ``variant_min_depth`` of ``variant_max_depth``: de basislijnen worden opnieuw getekend.
+        - ``selected_depth`` of ``selected_depth_tmp``: er gebeurt niets; hertekenen per hydrovak was te traag
+          en wordt van buitenaf met ``draw_selected_lines`` gedaan.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van het gewijzigde veld in het boommodel.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Is ook gekoppeld aan ``rowsInserted`` en ``rowsAboutToBeRemoved``; ``index`` is dan de index van de
+        bovenliggende rij.
+        """
         model = self.legger_model
         field = model.column(index.column())["field"]
         item = self.legger_model.data(index, role=Qt.UserRole)
@@ -648,6 +930,18 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             self.draw_base_lines(self._get_data())
 
     def _get_data(self):
+        """Verzamel de gegevens van de hydrovakken op het traject tussen start- en eindpunt.
+
+        Takken en pseudovakken (``soort_vak`` 4) worden overgeslagen. De afstanden zijn ten opzichte van de
+        afstand van het laatste element van het traject. Het resultaat wordt ook bewaard in ``line_data``.
+
+        Returns
+        -------
+        collections.OrderedDict
+            Per ``hydro_id`` een dict met ``id``, ``b_distance``, ``e_distance``, ``soort_vak``, ``depth``,
+            ``target_level``, ``variant_min_depth``, ``variant_max_depth``, ``selected_depth`` en
+            ``selected_depth_tmp``. Leeg als er geen eindpunt is; ``line_data`` blijft dan ongewijzigd.
+        """
         if self.legger_model.ep is None:
             return OrderedDict([])
         up = self.legger_model.ep.up(end=self.legger_model.sp)

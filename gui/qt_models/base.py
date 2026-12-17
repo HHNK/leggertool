@@ -1,3 +1,5 @@
+"""Tabelmodel voor Qt waarvan de kolommen als velden in een geneste klasse ``Fields`` worden opgegeven."""
+
 import inspect
 
 from qgis.PyQt.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt
@@ -9,8 +11,25 @@ from legger.gui.qt_models.base_fields import ValueField as OrigValueField
 
 
 class ValueField(OrigValueField):
-    """Field implementation for Values, which (for now) can be everything
-    which can be showed in plain text (string, int, float)"""
+    """Kolom met een waarde die als platte tekst getoond kan worden (tekst, geheel getal, kommagetal).
+
+    Breidt ``base_fields.ValueField`` uit met afronding, een tooltip bij de kolomkop en een
+    verwijzing naar een kleurveld.
+
+    Parameters
+    ----------
+    round : int, optional
+        Aantal decimalen waarop ``ModifiedBaseModel`` de waarde afrondt; ``None`` is niet afronden.
+    column_tooltip : str, optional
+        Tooltip bij de kolomkop.
+    color_from : str, optional
+        Naam van het kleurveld in dezelfde rij dat de achtergrondkleur van de cel levert.
+    *args : tuple
+        Doorgegeven aan ``base_fields.BaseField``.
+    **kwargs : dict
+        Doorgegeven aan ``base_fields.BaseField`` (``name``, ``column_name``, ``default_value``,
+        ``show``, ``column_width``).
+    """
 
     def __init__(self, round=None, column_tooltip=None, color_from=None, *args, **kwargs):
         super(ValueField, self).__init__(*args, **kwargs)
@@ -21,6 +40,24 @@ class ValueField(OrigValueField):
 
 
 class ColorField(OrigColorField):
+    """Kolom met een kleur.
+
+    Breidt ``base_fields.ColorField`` uit met een tooltip bij de kolomkop en een verwijzing naar
+    een kleurveld.
+
+    Parameters
+    ----------
+    column_tooltip : str, optional
+        Tooltip bij de kolomkop.
+    color_from : str, optional
+        Naam van het kleurveld in dezelfde rij dat de achtergrondkleur van de cel levert.
+    *args : tuple
+        Doorgegeven aan ``base_fields.BaseField``.
+    **kwargs : dict
+        Doorgegeven aan ``base_fields.BaseField`` (``name``, ``column_name``, ``default_value``,
+        ``show``, ``column_width``).
+    """
+
     def __init__(self, column_tooltip=None, color_from=None, *args, **kwargs):
         super(ColorField, self).__init__(*args, **kwargs)
         self.column_tooltip = column_tooltip
@@ -29,6 +66,22 @@ class ColorField(OrigColorField):
 
 
 class CheckboxField(OrigCheckboxField):
+    """Kolom met een aanvinkvakje.
+
+    Breidt ``base_fields.CheckboxField`` uit met een tooltip bij de kolomkop en een verwijzing
+    naar een kleurveld.
+
+    Parameters
+    ----------
+    column_tooltip : str, optional
+        Tooltip bij de kolomkop.
+    color_from : str, optional
+        Naam van het kleurveld in dezelfde rij dat de achtergrondkleur van de cel levert.
+    **kwargs : dict
+        Doorgegeven aan ``base_fields.BaseField`` (``name``, ``column_name``, ``default_value``,
+        ``show``, ``column_width``).
+    """
+
     def __init__(self, column_tooltip=None, color_from=None, **kwargs):
         super(CheckboxField, self).__init__(**kwargs)
         self.column_tooltip = column_tooltip
@@ -37,20 +90,30 @@ class CheckboxField(OrigCheckboxField):
 
 
 class BaseModelRow(object):
-    """Row inside a BaseModel.
+    """Rij in een ``BaseModel``.
 
-    TODO: please, remove this horrible stuff. We have a feature freeze now, so
-    I can only do some minimal renaming to clear it up a bit.
-    [reinout, 2019-06-24]
+    Elk veld van het model wordt een attribuut van de rij met een ``RowFieldValue`` als waarde.
 
-    - Nothing subclasses this BaseModelRow.
+    Parameters
+    ----------
+    model : BaseModel, optional
+        Model waar de rij bij hoort.
+    **kwargs : dict
+        Beginwaarde per veldnaam; velden die ontbreken krijgen ``None`` mee en daarmee de
+        standaardwaarde van het veld.
 
-    - BaseModelRow is dynamically generated with ``type()`` in BaseModel, but
-      that makes no sense if there's just one class.
+    Notes
+    -----
+    De lijst ``_fields`` waar de rij op steunt staat niet in deze klasse; ``BaseModel`` maakt met
+    ``type()`` een subklasse aan waarin die lijst is gezet.
 
-    - BaseModelRow calls BaseModel all the time. As a class, you should keep
-      your fingers out of another class.
+    Opmerking uit de oorspronkelijke code (reinout, 2019-06-24), als TODO om dit op te ruimen:
 
+    - Geen enkele klasse erft van ``BaseModelRow``.
+    - ``BaseModelRow`` wordt in ``BaseModel`` dynamisch gemaakt met ``type()``, wat geen zin
+      heeft als er maar één klasse is.
+    - ``BaseModelRow`` roept steeds ``BaseModel`` aan; een klasse hoort van een andere klasse
+      af te blijven.
     """
 
     def __init__(self, model=None, **kwargs):
@@ -71,20 +134,44 @@ class BaseModelRow(object):
         #    setattr(self, function_name, function)
 
     def get_row_nr(self):
-        """
-        get rownr of this item in the model
-        :return: int: row number
-        """
+        """Geef het rijnummer van deze rij in het model.
 
+        Returns
+        -------
+        int
+            Positie van de rij in ``model.rows``.
+        """
         return self.model.rows.index(self)
 
     def __getitem__(self, item):
+        """Geef de veldwaarde van de kolom met dit nummer.
 
+        Parameters
+        ----------
+        item : int
+            Kolomnummer.
+
+        Returns
+        -------
+        RowFieldValue
+            Veldwaarde van deze rij voor de kolom.
+        """
         name = self.model.columns[item].name
         return getattr(self, name)
 
     def get_fields(self, show_only=False):
+        """Geef de velden van de rij.
 
+        Parameters
+        ----------
+        show_only : bool, optional
+            Bij ``True`` alleen de velden waarvan ``show`` aanstaat.
+
+        Returns
+        -------
+        list of tuple
+            Paren van veldnaam en veld (kolomdefinitie).
+        """
         if show_only:
             return [(name, column_field) for name, column_field in self._fields if column_field.show]
         else:
@@ -92,24 +179,26 @@ class BaseModelRow(object):
 
 
 class BaseModel(QAbstractTableModel):
-    """Customized QAbstractTableModel with more pythonic way of field
-    declaration and storage of settings and values in ModelItems, ItemFields
-    and Fields"""
+    """Tabelmodel met velden die als klasse-attributen worden opgegeven.
+
+    Een subklasse geeft de kolommen op in een geneste klasse ``Fields``. Instellingen en waarden
+    worden bewaard in rijen (``BaseModelRow``), veldwaarden (``RowFieldValue``) en velden
+    (``BaseField``). De kolommen staan in de volgorde waarin de velden zijn aangemaakt.
+
+    Parameters
+    ----------
+    ts_datasources : object, optional
+        Wordt alleen bewaard in het attribuut ``ts_datasources``.
+    initial_data : list of dict, optional
+        Beginrijen; elke rij is een dictionary van veldnaam naar waarde.
+    parent : QObject, optional
+        Ouder voor Qt.
+    """
 
     _base_model_item_class = BaseModelRow
     class_name = "BaseModel"
 
     def __init__(self, ts_datasources=None, initial_data=[], parent=None):
-        """
-        initialisation.
-        :param data: initial data. Array of item data.
-            item format is dictionary with {
-                '<field_id>': <field_value>,
-                ...
-            }
-        :param: parent: some parent object used by Qt
-        :return: -
-        """
         self._rows = []
 
         super().__init__(parent)
@@ -143,47 +232,87 @@ class BaseModel(QAbstractTableModel):
         self.insertRows(initial_data, signal=False)
 
     def _create_item(self, *args, **kwargs):
-        """
+        """Maak een rij aan.
 
-        :param args: all (initial) values of the fields. See Fields class for
-                     available fields
-        :param kwargs: all (initial) values of the fields. See Fields class
-                       for available fields
-        :return: created item
+        Parameters
+        ----------
+        *args : tuple
+            Doorgegeven aan de rijklasse, na het model zelf.
+        **kwargs : dict
+            Beginwaarde per veldnaam; zie de klasse ``Fields`` voor de beschikbare velden.
+
+        Returns
+        -------
+        BaseModelRow
+            De aangemaakte rij.
         """
         return self.item_class(self, *args, **kwargs)
 
     def rowCount(self, index=QModelIndex):
-        """
-        get number of rows (nr of items). Required function for
-        QAbstractTableModel
-        :param index: QModelIndex
-        :return:
+        """Geef het aantal rijen (verplichte functie van ``QAbstractTableModel``).
+
+        Parameters
+        ----------
+        index : QModelIndex, optional
+            Niet gebruikt.
+
+        Returns
+        -------
+        int
+            Aantal rijen.
         """
         return len(self._rows)
 
     def columnCount(self, index=QModelIndex):
-        """
-        get visible columns for display in table. Required function for
-        QAbstractTableModel
-        :param index: QModelIndex
-        :return:
+        """Geef het aantal kolommen (verplichte functie van ``QAbstractTableModel``).
+
+        Parameters
+        ----------
+        index : QModelIndex, optional
+            Niet gebruikt.
+
+        Returns
+        -------
+        int
+            Aantal kolommen, inclusief de kolommen die niet getoond worden.
         """
         return len(self.columns)
 
     def index(self, row_nr, col_nr, parent=None):
-        """
-        Creates index for this model. Required function for QAbstractTableModel
-        :param row_nr: int row number
-        :param col_nr: int column number
-        :param parent: parent of index
-        :return: QModelIndex instance
+        """Maak een index voor een cel (verplichte functie van ``QAbstractTableModel``).
+
+        Parameters
+        ----------
+        row_nr : int
+            Rijnummer.
+        col_nr : int
+            Kolomnummer.
+        parent : QModelIndex, optional
+            Niet gebruikt.
+
+        Returns
+        -------
+        QModelIndex
+            Index van de cel.
         """
         return self.createIndex(row_nr, col_nr)
 
     def data(self, index, role=Qt.DisplayRole):
-        """Qt function to get data from items for the visible columns"""
+        """Geef de gegevens van een cel voor de gevraagde rol.
 
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de cel.
+        role : Qt.ItemDataRole, optional
+            Rol waarvoor de gegevens worden gevraagd.
+
+        Returns
+        -------
+        object
+            De waarde (waardeveld, ``DisplayRole``), de kleur (kleurveld, ``BackgroundRole``), de
+            vinkstatus (aanvinkveld, ``CheckStateRole``) of de uitlijning; anders ``None``.
+        """
         if not index.isValid():
             return None
 
@@ -204,12 +333,27 @@ class BaseModel(QAbstractTableModel):
                 return None
 
     def headerData(self, col_nr, orientation=Qt.Horizontal, role=Qt.DisplayRole):
-        """
-        required Qt function for getting column information
-        :param col_nr: column number
-        :param orientation: Qt orientation of header Qt.Horizontal or Qt.Vertical
-        :param role: Qt Role (DisplayRole, SizeHintRole, etc)
-        :return: value of column, given the role
+        """Geef de gegevens van een kolom- of rijkop.
+
+        Parameters
+        ----------
+        col_nr : int
+            Kolomnummer (of rijnummer bij een verticale kop).
+        orientation : Qt.Orientation, optional
+            ``Qt.Horizontal`` of ``Qt.Vertical``.
+        role : Qt.ItemDataRole, optional
+            Rol waarvoor de gegevens worden gevraagd.
+
+        Returns
+        -------
+        str or QSize or None
+            Horizontaal de kolomnaam bij ``DisplayRole`` en anders ``None``; verticaal een ``QSize``
+            met breedte 10, zodat de grijze balk voor de rij smal blijft.
+
+        Notes
+        -----
+        De verticale tak test ``if Qt.SizeHintRole`` en niet de meegegeven rol; die voorwaarde is
+        altijd waar, dus de ``QSize`` komt bij elke rol terug.
         """
         if orientation == Qt.Horizontal:
             if role == Qt.DisplayRole:
@@ -220,21 +364,42 @@ class BaseModel(QAbstractTableModel):
                 return QSize(10, 0)
 
     def setData(self, index, value, role):
-        """
-        required Qt function for setting data, including sending of signals
-        :param index: QtModelIndex instance
-        :param value: new value for ItemField
-        :param role: Qt role (DisplayRole, CheckStateRole)
-        :return: was setting value successful
-        """
+        """Zet de waarde van een cel.
 
+        Het signaal ``dataChanged`` wordt verstuurd door de veldwaarde zelf.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de cel.
+        value : object
+            Nieuwe waarde.
+        role : Qt.ItemDataRole
+            Niet gebruikt.
+
+        Returns
+        -------
+        bool
+            Altijd ``True``.
+        """
         # dataChanged.emit is done within the ItemField, triggered by setting
         # the value
         self._rows[index.row()][index.column()].value = value
         return True
 
     def flags(self, index):
+        """Geef de vlaggen van een cel; aanvinkvelden zijn aanvinkbaar en bewerkbaar.
 
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de cel.
+
+        Returns
+        -------
+        Qt.ItemFlags
+            Vlaggen van de cel.
+        """
         flags = Qt.ItemIsEnabled | Qt.ItemIsSelectable
         if self.columns[index.column()].field_type == CHECKBOX_FIELD:
             flags |= Qt.ItemIsUserCheckable | Qt.ItemIsEditable
@@ -242,11 +407,14 @@ class BaseModel(QAbstractTableModel):
         return flags
 
     def insertRows(self, data_items, signal=True):
-        """
-        required Qt function for adding rows, including sending signals
+        """Voeg rijen toe aan het eind van het model.
 
-        :param data_items: list with values as dictionaries
-        :param signal: send signal, False will prevent function from sending signal
+        Parameters
+        ----------
+        data_items : list of dict
+            Per rij een dictionary van veldnaam naar waarde.
+        signal : bool, optional
+            Bij ``False`` worden de Qt-signalen voor het invoegen niet verstuurd.
         """
         if signal:
             self.beginInsertRows(QModelIndex(), self.rowCount(), self.rowCount() + len(data_items) - 1)
@@ -259,11 +427,21 @@ class BaseModel(QAbstractTableModel):
             self.endInsertRows()
 
     def removeRows(self, row, count, parent=QModelIndex()):
-        """
-        required Qt function to remove rows from model
-        :param row: first number to remove (count starts with row 1)
-        :param count: number of rows to remove
-        :param parent: some Qt parameter
+        """Verwijder rijen uit het model, inclusief de Qt-signalen.
+
+        Parameters
+        ----------
+        row : int
+            Index van de eerste rij die verdwijnt (telt vanaf 0).
+        count : int
+            Aantal rijen.
+        parent : QModelIndex, optional
+            Ouder voor de Qt-signalen.
+
+        Notes
+        -----
+        De oorspronkelijke docstring vermeldde dat de telling bij rij 1 begint; de code gebruikt
+        ``row`` als index in de lijst, dus vanaf 0.
         """
         # signal
         self.beginRemoveRows(parent, row, row + count - 1)
@@ -276,15 +454,32 @@ class BaseModel(QAbstractTableModel):
 
     @property
     def rows(self):
-        """
-        :return: list of model items of model
+        """Geef de rijen van het model.
+
+        Returns
+        -------
+        list of BaseModelRow
+            De rijen.
         """
         return self._rows
 
     def set_column_sizes_on_view(self, table_view):
-        """Helper function for applying the column sizes on a view.
+        """Zet de kolombreedtes op een tabelweergave en verberg de kolommen die niet getoond worden.
 
-        :table_view: table view instance that uses this model
+        Parameters
+        ----------
+        table_view : QTableView
+            Tabelweergave die dit model gebruikt.
+
+        Raises
+        ------
+        RuntimeError
+            Als ``table_view.model`` ``None`` is.
+
+        Notes
+        -----
+        ``table_view.model`` is bij een ``QTableView`` een methode en dus nooit ``None``; de controle
+        slaat daardoor niet aan.
         """
         if table_view.model is None:
             raise RuntimeError("No model set on view.")
@@ -298,9 +493,26 @@ class BaseModel(QAbstractTableModel):
 
 
 class ModifiedBaseModel(BaseModel):
-    def data(self, index, role=Qt.DisplayRole):
-        """Qt function to get data from items for the visible columns"""
+    """``BaseModel`` met afronding, achtergrondkleur uit een ander veld en tooltips bij kolomkoppen."""
 
+    def data(self, index, role=Qt.DisplayRole):
+        """Geef de gegevens van een cel voor de gevraagde rol.
+
+        Parameters
+        ----------
+        index : QModelIndex
+            Index van de cel.
+        role : Qt.ItemDataRole, optional
+            Rol waarvoor de gegevens worden gevraagd.
+
+        Returns
+        -------
+        object
+            Bij ``DisplayRole`` de waarde van een waardeveld, afgerond als het veld ``round`` heeft;
+            bij ``BackgroundRole`` de kleur van een kleurveld of van het veld waar ``color_from`` naar
+            wijst; bij ``CheckStateRole`` de vinkstatus van een aanvinkveld; verder de uitlijning of
+            ``None``.
+        """
         if not index.isValid():
             return None
 
@@ -330,13 +542,27 @@ class ModifiedBaseModel(BaseModel):
         #     return 'tooltip'
 
     def headerData(self, col_nr, orientation=Qt.Horizontal, role=Qt.DisplayRole):
-        """
-        required Qt function for getting column information
-        :param col_nr: column number
-        :param orientation: Qt orientation of header Qt.Horizontal or
-                            Qt.Vertical
-        :param role: Qt Role (DisplayRole, SizeHintRole, etc)
-        :return: value of column, given the role
+        """Geef de gegevens van een kolom- of rijkop.
+
+        Parameters
+        ----------
+        col_nr : int
+            Kolomnummer (of rijnummer bij een verticale kop).
+        orientation : Qt.Orientation, optional
+            ``Qt.Horizontal`` of ``Qt.Vertical``.
+        role : Qt.ItemDataRole, optional
+            Rol waarvoor de gegevens worden gevraagd.
+
+        Returns
+        -------
+        str or QSize or None
+            Horizontaal de kolomnaam (``DisplayRole``) of de tooltip (``ToolTipRole``); verticaal een
+            ``QSize`` met breedte 10, zodat de grijze balk voor de rij smal blijft.
+
+        Notes
+        -----
+        De verticale tak test ``if Qt.SizeHintRole`` en niet de meegegeven rol; die voorwaarde is
+        altijd waar, dus de ``QSize`` komt bij elke rol terug.
         """
         if orientation == Qt.Horizontal:
             if role == Qt.DisplayRole:

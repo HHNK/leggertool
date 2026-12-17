@@ -1,4 +1,8 @@
-"""Ongedaan maken, opnieuw doen en wissen van profielkeuzes in het hoofdvenster."""
+"""Ongedaan maken, opnieuw doen en wissen van profielkeuzes in het hoofdvenster.
+
+Een stap op de undo-stapel bestaat uit de wijzigingen per hydrovak (oude en
+nieuwe keuze) en de boom (gebied en categoriefilter) waarin de stap is gezet.
+"""
 
 import logging
 
@@ -20,7 +24,13 @@ log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
 
 
 class LeggerWidgetUndo:
-    """Deel van ``LeggerWidget``: ongedaan maken, opnieuw doen en wissen van profielkeuzes in het hoofdvenster."""
+    """Deel van ``LeggerWidget``: ongedaan maken, opnieuw doen en wissen van profielkeuzes in het hoofdvenster.
+
+    De klasse is een mixin en werkt alleen als deel van ``LeggerWidget``. Ze
+    gebruikt van die klasse onder meer ``self.undo_stack``, ``self.session``,
+    ``self.legger_model``, ``self.area_model`` en de knoppen ``undo_button``,
+    ``redo_button`` en ``clear_variant_button``.
+    """
 
     def _undo_context(self):
         """Geef de boom waarin een wijziging wordt gedaan.
@@ -62,6 +72,18 @@ class LeggerWidgetUndo:
         """
 
         def search(node):
+            """Zoek het gebied in de items onder ``node``, in de diepte.
+
+            Parameters
+            ----------
+            node : AreaTreeItem
+                Item waaronder gezocht wordt.
+
+            Returns
+            -------
+            AreaTreeItem or None
+                Het gevonden item, of None.
+            """
             for child in node.childs:
                 if child.area is not None and child.area.get("line_nr") == line_nr:
                     return child
@@ -84,6 +106,15 @@ class LeggerWidgetUndo:
         -------
         bool
             True als de gevraagde boom nu getoond wordt.
+
+        Notes
+        -----
+        Een ander gebied wordt gekozen door het item in de gebiedenboom aan te
+        vinken; dat bouwt de leggerboom opnieuw op. Een ander categoriefilter
+        wordt gezet via de keuzelijst, nadat de selectie, de hover en het
+        start- en eindpunt van de oude boom zijn gewist. Wordt het gebied of de
+        categorie niet gevonden, dan verandert er voor dat deel niets en is de
+        uitkomst False.
         """
         if context.get("area_line_nr") != self.current_area_line_nr:
             item = self._find_area_item(context.get("area_line_nr"))
@@ -184,6 +215,41 @@ class LeggerWidgetUndo:
         ----------
         undo : bool
             True voor ongedaan maken, False voor opnieuw uitvoeren.
+
+        Notes
+        -----
+        De stappen, in volgorde:
+
+        1. De eerstvolgende stap wordt van de stapel gelezen zonder de positie
+           te verschuiven (``peek_undo`` of ``peek_redo``). Is er geen stap,
+           dan gebeurt er niets. Bij ongedaan maken worden de wijzigingen in
+           omgekeerde volgorde doorgevoerd met de oude keuze (``"old"``), bij
+           opnieuw uitvoeren in de oorspronkelijke volgorde met de nieuwe
+           keuze (``"new"``).
+        2. Er wordt gecontroleerd of alle varianten uit de stap nog bestaan;
+           een herberekening kan ze hebben verwijderd. Ontbreekt er een, dan
+           wordt de hele undo-stapel gewist, volgt een melding en wordt er
+           niets doorgevoerd.
+        3. Is de stap in een andere boom gezet (ander gebied of ander
+           categoriefilter), dan wordt de gebruiker gevraagd om daarheen te
+           gaan. Bij annuleren gebeurt er niets en blijft de stap staan.
+        4. De keuzes worden met ``set_selected_variant`` in de sessie gezet en
+           gecommit. Mislukt dat, dan volgt een rollback en een melding en
+           blijven de stapel en de boom zoals ze waren.
+        5. De positie op de stapel wordt verschoven (``commit_undo`` of
+           ``commit_redo``) en de hydrovakken worden in de leggerboom
+           bijgewerkt. Hydrovakken die niet in de getoonde boom staan worden
+           geteld en aan het eind gemeld.
+        6. Na het wisselen van boom wordt het hydrovak van de eerste wijziging
+           van de stap geselecteerd. Anders wordt de tabel met varianten
+           opnieuw gevuld als het geselecteerde hydrovak bij de gewijzigde
+           hydrovakken hoort.
+        7. Het lengteprofiel wordt opnieuw getekend en de knoppen worden
+           bijgewerkt.
+
+        Als het wisselen van boom na de bevestiging niet lukt (zie
+        ``_switch_to_context``), worden de wijzigingen toch doorgevoerd; de
+        hydrovakken tellen dan mee als buiten de getoonde boom.
         """
         step = self.undo_stack.peek_undo() if undo else self.undo_stack.peek_redo()
         if step is None:
@@ -287,7 +353,10 @@ class LeggerWidgetUndo:
         """Wis het gekozen profiel van het geselecteerde hydrovak.
 
         De rij wordt verwijderd uit ``geselecteerd`` en de actie komt op de
-        undo-stapel, zodat het wissen ongedaan gemaakt kan worden.
+        undo-stapel, zodat het wissen ongedaan gemaakt kan worden. Daarna
+        worden de boom, de tabel met varianten en het lengteprofiel bijgewerkt.
+        Is er geen hydrovak geselecteerd, dan gebeurt er niets. Mislukt het
+        opslaan, dan volgt een rollback en een melding.
         """
         node = self.legger_model.selected
         if not node:

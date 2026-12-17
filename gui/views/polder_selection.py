@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+"""Venster voor de databasekeuze: een leggerdatabase kiezen of nieuw aanmaken uit een DAMO-export."""
+
 from __future__ import division
 
 import logging
@@ -25,27 +27,85 @@ try:
     _encoding = QtWidgets.QApplication.UnicodeUTF8
 
     def _translate(context, text, disambig):
+        """Vertaal een tekst via ``QApplication.translate``.
+
+        Parameters
+        ----------
+        context : str
+            Context van de vertaling.
+        text : str
+            Te vertalen tekst.
+        disambig : str or None
+            Toelichting om gelijke teksten te onderscheiden.
+
+        Returns
+        -------
+        str
+            De vertaalde tekst.
+
+        Notes
+        -----
+        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
+        """
         return QtWidgets.QApplication.translate(context, text, disambig, _encoding)
 except AttributeError:
 
     def _translate(context, text, disambig):
+        """Vertaal een tekst via ``QApplication.translate``.
+
+        Parameters
+        ----------
+        context : str
+            Context van de vertaling.
+        text : str
+            Te vertalen tekst.
+        disambig : str or None
+            Toelichting om gelijke teksten te onderscheiden.
+
+        Returns
+        -------
+        str
+            De vertaalde tekst.
+
+        Notes
+        -----
+        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
+        """
         return QtWidgets.QApplication.translate(context, text, disambig)
 
 
 class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
-    """Dialog for selecting model (spatialite and result files netCDFs)"""
+    """Venster om de leggerdatabase van een polder te kiezen of aan te maken.
+
+    De gebruiker kan een bestaande leggerdatabase (.sqlite) kiezen, of een FileGeoDatabase (.gdb) met
+    DAMO-gegevens kiezen en daaruit een nieuwe leggerdatabase laten aanmaken. De gekozen database wordt in
+    ``root_tool.polder_datasource`` gezet.
+
+    Parameters
+    ----------
+    parent : QWidget
+        Bovenliggend venster.
+    iface : QgisInterface
+        Interface van QGIS.
+    parent_class : object
+        De tool die dit venster heeft gemaakt.
+    root_tool : object
+        Hoofdobject van de plugin; ``root_tool.polder_datasource`` bevat het pad van de leggerdatabase en
+        wordt door dit venster bijgewerkt.
+
+    Attributes
+    ----------
+    closingDialog : pyqtSignal
+        Wordt afgegeven als het venster sluit.
+    var_text_DAMO : QLineEdit
+        Pad van de gekozen FileGeoDatabase.
+    var_text_leggerdatabase : QLineEdit
+        Pad van de gekozen leggerdatabase.
+    """
 
     closingDialog = pyqtSignal()
 
     def __init__(self, parent, iface, parent_class, root_tool):
-        """Constructor
-
-        :parent: Qt parent Widget
-        :iface: QGiS interface
-        :polder_datasource: Polder spatialite instance
-        :parent_class: the tool class which instantiated this widget. Is used
-             here for storing volatile information
-        """
         super(PolderSelectionWidget, self).__init__(parent)
 
         self.parent_class = parent_class
@@ -62,6 +122,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         )  # De tekst verwijst naar de tekst in de root_tool totdat deze geupdated wordt.
 
     def setup_ui(self):
+        """Bouw het venster op: uitleg, het aanmaken van een leggerdatabase, het kiezen ervan en de sluitknop."""
         self.setMinimumWidth(700)
 
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
@@ -159,6 +220,17 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
+        """Zet de venstertitel (met versienummer) en de teksten op de knoppen.
+
+        Parameters
+        ----------
+        Dialog : QWidget
+            Venster waarvan de titel wordt gezet; in de praktijk dit venster zelf.
+
+        Returns
+        -------
+        None
+        """
         Dialog.setWindowTitle(
             with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None))
         )
@@ -169,15 +241,33 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         self.cancel_button.setText(_translate("Dialog", "Sluiten", None))
 
     def closeEvent(self, event):
-        """
+        """Geef ``closingDialog`` af en accepteer het sluiten.
 
-        :return:
+        Parameters
+        ----------
+        event : QCloseEvent
+            Gebeurtenis die het sluiten in gang zet.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Roept binnen de afhandeling zelf nogmaals ``self.close()`` aan.
         """
         self.closingDialog.emit()
         self.close()
         event.accept()
 
     def explain_leggerdatabase(self):
+        """Toon uitleg over het kiezen en aanmaken van een leggerdatabase.
+
+        Notes
+        -----
+        Het berichtvenster wordt niet met ``exec_`` of ``show`` geopend, maar als widget aan de groep "Uitleg"
+        toegevoegd; elke klik voegt er een toe.
+        """
         self.msg_upper_row = QtWidgets.QMessageBox(self)
         self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
         self.msg_upper_row.setText("<b>Het selecteren van een leggerdatabase<b>")
@@ -197,9 +287,10 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         self.box_explanation.addWidget(self.msg_upper_row)
 
     def select_DAMO(self):
-        """
-        Select a dump or export of the DAMO database (.gdb)
-        :return:
+        """Laat de gebruiker de FileGeoDatabase (.gdb) met DAMO-gegevens kiezen.
+
+        De gekozen map komt in het tekstveld ``var_text_DAMO``. De bovenliggende map wordt onthouden in de
+        instellingen als startpunt voor de volgende keer.
         """
         settings = QSettings("leggertool", "filepaths")
         try:
@@ -217,9 +308,16 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         return
 
     def select_spatialite(self):
-        """
-        Open file dialog on click on button 'load
-        :return: Boolean, if file is selected
+        """Laat de gebruiker een bestaande leggerdatabase kiezen en werk die bij.
+
+        Het gekozen pad komt in ``root_tool.polder_datasource`` en in het tekstveld. Daarna worden ontbrekende
+        tabellen en kolommen aangemaakt, de views (opnieuw) gemaakt en handmatige varianten uit een oudere
+        versie bijgewerkt.
+
+        Notes
+        -----
+        ``QFileDialog.getOpenFileName`` geeft een tuple terug, die ook bij annuleren niet leeg is. De controle
+        ``if database`` is daardoor altijd waar: bij annuleren wordt verder gewerkt met een leeg pad.
         """
         settings = QSettings("leggertool", "filepaths")
         try:
@@ -248,6 +346,22 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         return
 
     def create_spatialite_database(self):
+        """Maak een nieuwe leggerdatabase aan uit de gekozen FileGeoDatabase.
+
+        De gebruiker kiest de bestandslocatie. Daarna worden de DAMO-gegevens geïmporteerd, wordt het pad in
+        ``root_tool.polder_datasource`` gezet en worden de views aangemaakt. Het resultaat wordt gemeld in de
+        berichtenbalk van QGIS.
+
+        Raises
+        ------
+        Exception
+            Als het pad in ``var_text_DAMO`` niet bestaat.
+
+        Notes
+        -----
+        ``QFileDialog.getSaveFileName`` geeft een tuple terug, die ook bij annuleren niet leeg is. De controle
+        ``if not database`` is daardoor nooit waar: bij annuleren wordt verder gewerkt met een leeg pad.
+        """
         # todo:
         #  feedback if input is incorrect.
 

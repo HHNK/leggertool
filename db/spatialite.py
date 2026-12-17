@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+"""Een SQLite-database openen met de SpatiaLite-extensie geladen."""
+
 import logging
 import sqlite3
 
@@ -6,8 +8,23 @@ logger = logging.getLogger(__name__)
 
 
 def set_spatial_extension(con, connection_record):
-    """Load spatialite extension as described in
-    https://geoalchemy-2.readthedocs.io/en/latest/spatialite_tutorial.html"""
+    """Laad de SpatiaLite-extensie op een SQLite-verbinding.
+
+    Probeert achtereenvolgens een aantal bibliotheeknamen en stopt bij de eerste die laadt. Werkwijze
+    volgens https://geoalchemy-2.readthedocs.io/en/latest/spatialite_tutorial.html.
+
+    Parameters
+    ----------
+    con : sqlite3.Connection
+        Verbinding waarop de extensie wordt geladen.
+    connection_record : object
+        Wordt niet gebruikt.
+
+    Notes
+    -----
+    Als geen van de bibliotheken laadt, volgt er geen foutmelding; de mislukte pogingen staan alleen
+    in het log.
+    """
     import sqlite3
 
     con.enable_load_extension(True)
@@ -38,6 +55,18 @@ def set_spatial_extension(con, connection_record):
 
 
 def load_spatialite(path: str):
+    """Open een SQLite-database met de SpatiaLite-extensie geladen.
+
+    Parameters
+    ----------
+    path : str
+        Pad van de database.
+
+    Returns
+    -------
+    sqlite3.Connection
+        Verbinding met de database.
+    """
     con = sqlite3.connect(path)
     set_spatial_extension(con, "")
     return con

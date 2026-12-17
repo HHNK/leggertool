@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+"""Tabelmodel met de mogelijke profielvarianten van een hydrovak."""
+
 from collections import OrderedDict
 from random import randint
 
@@ -34,26 +36,82 @@ EMPTY_TIMESERIES = np.array([], dtype=float)
 
 
 class ValueWithChangeSignal(object):
+    """Descriptor die bij het zetten van een waarde een signaal verstuurt.
+
+    Parameters
+    ----------
+    signal_name : str
+        Naam van het signaal op het object waar de descriptor bij hoort.
+    signal_setting_name : str
+        Naam van de instelling; gaat als eerste argument mee in het signaal.
+    init_value : object, optional
+        Beginwaarde.
+
+    Notes
+    -----
+    De waarde wordt op de descriptor zelf bewaard en is daarmee gedeeld door alle objecten van
+    de klasse.
+    """
+
     def __init__(self, signal_name, signal_setting_name, init_value=None):
         self.signal_name = signal_name
         self.signal_setting_name = signal_setting_name
         self.value = init_value
 
     def __get__(self, instance, type):
+        """Geef de huidige waarde.
+
+        Parameters
+        ----------
+        instance : object
+            Object waarop de waarde wordt opgevraagd.
+        type : type
+            Klasse van het object.
+
+        Returns
+        -------
+        object
+            De waarde.
+        """
         return self.value
 
     def __set__(self, instance, value):
+        """Zet de waarde en verstuur het signaal met de naam van de instelling en de nieuwe waarde.
+
+        Parameters
+        ----------
+        instance : object
+            Object waarop de waarde wordt gezet; het signaal wordt op dit object opgezocht.
+        value : object
+            Nieuwe waarde.
+        """
         self.value = value
         getattr(instance, self.signal_name).emit(self.signal_setting_name, value)
 
 
 def select_default_color(item_field):
-    """
-    return color for lines. First Colors are used as defined in COLOR_LIST
-    item_field (ItemField): ...
-    return (tuple): tuple with the 3 RGB color bands (values between 0-256)
-    """
+    """Kies een kleur voor een lijn die nog niet door een andere rij wordt gebruikt.
 
+    Eerst worden de kleuren uit ``COLOR_LIST`` gebruikt; zijn die op, dan volgt een willekeurige
+    kleur.
+
+    Parameters
+    ----------
+    item_field : RowFieldValue
+        Veldwaarde waarvoor de kleur wordt gekozen.
+
+    Returns
+    -------
+    tuple of int
+        De drie RGB-banden van de kleur; bij een willekeurige kleur een vierde waarde (180) voor
+        de dekking.
+
+    Notes
+    -----
+    De code leest ``item_field.item.model``, terwijl ``RowFieldValue`` het attribuut ``row``
+    heeft, en indexeert ``colors.values()[0]``, wat in Python 3 niet kan. De functie wordt in de
+    plugin niet aangeroepen.
+    """
     model = item_field.item.model
     colors = OrderedDict([(str(color), color) for color in COLOR_LIST])
 
@@ -69,10 +127,16 @@ def select_default_color(item_field):
 
 
 class ProfileModel(ModifiedBaseModel):
-    """Model implementation for possible legger profiles"""
+    """Tabelmodel voor de mogelijke profielvarianten van de legger.
+
+    Attributes
+    ----------
+    row_height : int
+        Standaard rijhoogte in pixels voor een tabelweergave die dit model toont.
+    """
 
     class Fields:
-        """Fields and functions of ModelItem"""
+        """Velden van een rij: de kenmerken van een profielvariant, met per kenmerk de kleur voor de cel."""
 
         is_standaard = CheckboxField(show=False, default_value=False, column_width=40)
 

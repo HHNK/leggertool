@@ -1,4 +1,4 @@
-"""Controle van de leggerdatabase: staat alle data goed klaar?
+"""Controle van de leggerdatabase: nagaan of alle data goed klaarstaat.
 
 Ontbrekende peilen worden waar mogelijk aangevuld vanuit de aanliggende
 hydrovakken. Dat wordt vastgelegd in de kolom ``hydroobject.waarschuwing``.
@@ -215,7 +215,7 @@ def _finding(level, title, rows, hint=None):
 
 
 def validate_database(con, fill=True):
-    """Controleer of de data in de leggerdatabase goed klaarstaat.
+    """Ga na of de data in de leggerdatabase goed klaarstaat.
 
     Parameters
     ----------
@@ -301,7 +301,7 @@ def validate_database(con, fill=True):
 
 
 def run_validation(path_legger_db, fill=True):
-    """Controleer de leggerdatabase op een pad en vul ontbrekende peilen aan.
+    """Open de leggerdatabase op een pad, vul ontbrekende peilen aan en voer de controle uit.
 
     Parameters
     ----------

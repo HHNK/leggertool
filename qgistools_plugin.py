@@ -1,3 +1,5 @@
+"""Hoofdklasse van de plugin: werkbalk, menu en de knoppen in QGIS."""
+
 import logging
 import os.path
 
@@ -64,6 +66,7 @@ class Legger(QObject):
 
     @property
     def polder_datasource(self):
+        """Pad naar de gekozen leggerdatabase; een wijziging geeft het signaal ``polderDatasourceChanged``."""
         return self._polder_datasource
 
     @polder_datasource.setter

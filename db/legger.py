@@ -1,3 +1,5 @@
+"""SQLAlchemy-modellen van de tabellen in de leggerdatabase."""
+
 import datetime
 import logging
 
@@ -12,6 +14,28 @@ Base = declarative_base()
 
 
 def get_or_create(session, model, defaults=None, **kwargs):
+    """Haal een rij op of maak hem aan als hij nog niet bestaat.
+
+    Parameters
+    ----------
+    session : sqlalchemy.orm.Session
+        Sessie op de leggerdatabase.
+    model : type
+        Modelklasse van de tabel waarin gezocht wordt.
+    defaults : dict, optional
+        Extra waarden die alleen bij het aanmaken van een nieuwe rij worden gezet.
+    **kwargs
+        Kolomwaarden waarop gezocht wordt; ze worden ook gebruikt om de nieuwe rij te vullen.
+
+    Returns
+    -------
+    tuple
+        De gevonden of nieuwe rij en een bool die ``True`` is als de rij nieuw is aangemaakt.
+
+    Notes
+    -----
+    Een nieuwe rij wordt aan de sessie toegevoegd, maar er volgt hier geen flush of commit.
+    """
     instance = session.query(model).filter_by(**kwargs).first()
     if instance:
         return instance, False
@@ -24,6 +48,12 @@ def get_or_create(session, model, defaults=None, **kwargs):
 
 
 class BegroeiingsVariant(Base):
+    """Tabel ``begroeiingsvariant``: een begroeiingsgraad waarvoor profielvarianten worden berekend.
+
+    Een rij is één begroeiingsvariant met een naam, de ruwheden (Manning en begroeiing) en het
+    begroeide deel van het profiel. ``is_default`` geeft aan welke variant de standaard is.
+    """
+
     __tablename__ = "begroeiingsvariant"
 
     id = Column(Integer(), primary_key=True, autoincrement=True, index=True)
@@ -44,10 +74,27 @@ class BegroeiingsVariant(Base):
     )
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``begroeiingsvariant <naam>``.
+        """
         return "begroeiingsvariant {0}".format(self.naam)
 
 
 class Peilen(Base):
+    """Tabel ``peilen``: de peilgebieden met hun peilen.
+
+    Een rij is één peilgebied (multipolygoon) met code, zomerpeil, winterpeil en de kolommen
+    ``peil_wsa`` en ``keuze_wsa``.
+
+    Notes
+    -----
+    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
+    """
+
     __tablename__ = "peilen"
     extend_existing = True
 
@@ -60,10 +107,26 @@ class Peilen(Base):
     geometry = Column("GEOMETRY", Geometry(geometry_type="MULTIPOLYGON", srid=28992, spatial_index=True))
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``Peilen <id>``.
+        """
         return "Peilen {0}".format(self.id)
 
 
 class Waterdeel(Base):
+    """Tabel ``waterdeel``: de watervlakken.
+
+    Een rij is één watervlak (multipolygoon) met omtrek en oppervlak.
+
+    Notes
+    -----
+    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
+    """
+
     __tablename__ = "waterdeel"
     extend_existing = True
 
@@ -73,10 +136,27 @@ class Waterdeel(Base):
     geometry = Column("GEOMETRY", Geometry(geometry_type="MULTIPOLYGON", srid=28992, spatial_index=True))
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``Waterdeel <id>``.
+        """
         return "Waterdeel {0}".format(self.id)
 
 
 class Categorie(Base):
+    """Tabel ``categorie``: instellingen per categorie watergang.
+
+    Een rij is één categorie (primair, secundair, ...) met de kleinste en grootste diepte waarvoor
+    profielvarianten worden gemaakt en het standaard talud.
+
+    Notes
+    -----
+    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
+    """
+
     __tablename__ = "categorie"
     extend_existing = True
 
@@ -87,10 +167,30 @@ class Categorie(Base):
     default_talud = Column(Float())
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``categorie <nummer> - <naam>``.
+        """
         return "categorie {0} - {1}".format(self.categorie, self.naam)
 
 
 class HydroObject(Base):
+    """Tabel ``hydroobject``: de hydrovakken.
+
+    Een rij is één hydrovak (lijn) met code, categorie, streefpeil en zomerpeil, de debieten uit de
+    verschillende bronnen en het debiet waarmee gerekend wordt, de koppeling met 3Di, de
+    begroeiingsvariant, gegevens voor de routing (eindpunt, omgedraaid, gewicht), de maten van het
+    kijkprofiel en opmerkingen en waarschuwingen.
+
+    Notes
+    -----
+    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
+    De relatie ``profielen`` wordt na de klasse ``Profielen`` toegevoegd.
+    """
+
     __tablename__ = "hydroobject"
     extend_existing = True
 
@@ -161,10 +261,26 @@ class HydroObject(Base):
     )
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``Hydro object <code>``.
+        """
         return "Hydro object {0}".format(self.code)
 
 
 class Profielen(Base):
+    """Tabel ``profielen``: de gemeten dwarsprofielen.
+
+    Een rij is één gemeten profiel met zijn kenmerk en bron, gekoppeld aan een hydrovak.
+
+    Notes
+    -----
+    De relaties ``hydro`` en ``profielpunten`` worden na de klasse toegevoegd.
+    """
+
     __tablename__ = "profielen"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -183,6 +299,13 @@ class Profielen(Base):
     #     back_populates="profiel")
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``profiel <id> - <proident>``.
+        """
         return "profiel {0} - {1}".format(self.id, self.proident)
 
 
@@ -191,6 +314,12 @@ Profielen.hydro = relationship(HydroObject, back_populates="profielen")
 
 
 class Profielpunten(Base):
+    """Tabel ``profielpunten``: de meetpunten van de gemeten dwarsprofielen.
+
+    Een rij is één meetpunt (punt) met volgnummer, hoogte en afstand, gekoppeld aan een profiel via
+    ``pro_pro_id``.
+    """
+
     __tablename__ = "profielpunten"
 
     objectid = Column(Integer, primary_key=True, autoincrement=True, index=True)
@@ -207,6 +336,13 @@ class Profielpunten(Base):
     profiel = relationship("Profielen", uselist=False, back_populates="profielpunten")
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``profielpunt <pbpident>``.
+        """
         return "profielpunt {0}".format(self.pbpident)
 
 
@@ -220,6 +356,12 @@ Profielen.profielpunten = relationship(Profielpunten, uselist=True, back_populat
 
 
 class Kenmerken(Base):
+    """Tabel ``kenmerken``: de kenmerken van een hydrovak die als invoer voor de legger dienen.
+
+    Een rij hoort bij één hydrovak en bevat de huidige diepte, bodemhoogte, breedte en lengte, de
+    taluds, de grondsoort, het soort vak en de bron van diepte, breedte en grondsoort.
+    """
+
     __tablename__ = "kenmerken"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -247,10 +389,24 @@ class Kenmerken(Base):
     )
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``kenmerken <id>``.
+        """
         return "kenmerken {0}".format(self.id)
 
 
 class Varianten(Base):
+    """Tabel ``varianten``: de profielvarianten per hydrovak.
+
+    Een rij is één profielvariant van een hydrovak bij een begroeiingsvariant: de maten van het
+    profiel (diepte, waterbreedte, bodembreedte, talud), de maten van het hydraulische profiel en het
+    verhang bij afvoer en bij inlaat.
+    """
+
     __tablename__ = "varianten"
 
     id = Column(String(), primary_key=True, index=True)
@@ -298,10 +454,27 @@ class Varianten(Base):
     #                        back_populates="variant")
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``profiel_variant <id>``.
+        """
         return "profiel_variant {0}".format(self.id)
 
 
 class GeselecteerdeProfielen(Base):
+    """Tabel ``geselecteerd``: de gekozen profielvariant per hydrovak.
+
+    Een rij legt voor één hydrovak vast welke profielvariant gekozen is, wanneer dat gebeurde en wat
+    het totale verhang is. ``hydro_id`` is de sleutel, dus er is hooguit één keuze per hydrovak.
+
+    Notes
+    -----
+    De ``UniqueConstraint`` staat als losse uitdrukking in de klasse en niet in ``__table_args__``.
+    """
+
     __tablename__ = "geselecteerd"
 
     hydro_id = Column(Integer, ForeignKey(HydroObject.__tablename__ + ".id"), primary_key=True, index=True)
@@ -319,6 +492,13 @@ class GeselecteerdeProfielen(Base):
 
 
 class ProfielFiguren(Base):
+    """Tabel ``profielfiguren``: de uitkomst van het inpassen van een profielvariant in het gemeten profiel.
+
+    Een rij hoort bij één profielvariant (``profid`` is de sleutel) en bevat de coördinaten van de
+    figuur, het peil, de maten van de variant en de scores van de inpassing, zoals de fit, de
+    verschuiving, de overdiepte en de overbreedte links en rechts.
+    """
+
     __tablename__ = "profielfiguren"
 
     # object_id = Column(Integer, primary_key=True)
@@ -352,10 +532,27 @@ class ProfielFiguren(Base):
     )
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``profiel_figuren <hydro_id> - <profid>``.
+        """
         return "profiel_figuren {0} - {1}".format(self.hydro_id, self.profid)
 
 
 class DuikerSifonHevel(Base):
+    """Tabel ``duikersifonhevel``: de duikers, sifons en hevels.
+
+    Een rij is één kunstwerk (lijn) met code, categorie, afmetingen van de opening en hoogtes van de
+    binnenonderkant, aangevuld met debiet, de koppeling met 3Di en het hydrovak waar het bij hoort.
+
+    Notes
+    -----
+    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
+    """
+
     __tablename__ = "duikersifonhevel"
     extend_existing = True
 
@@ -378,4 +575,11 @@ class DuikerSifonHevel(Base):
     hydro_id = Column(Integer, ForeignKey(HydroObject.__tablename__ + ".id"), index=True)
 
     def __str__(self):
+        """Geef een korte omschrijving van de rij voor weergave.
+
+        Returns
+        -------
+        str
+            De tekst ``DuikerSifonHevel <code>``.
+        """
         return "DuikerSifonHevel {0}".format(self.code)
