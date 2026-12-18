@@ -68,9 +68,9 @@ pixi run test-volledig                       # volledige bestanden, buiten git
 - **Vastgelegde schermen.** `tests/test_schermen.py` en `tests/test_scenarios.py` leggen de
   vensters vast als tekst (widgets, tabellen, grafieklijnen) en als afbeelding. De tekst
   wordt vergeleken; de afbeelding is er voor het oog.
-- **Volledige bestanden.** Tests met de markering `volledig` gebruiken leggerdatabases in
-  `tests/data_lokaal/`. Die map staat niet in git; ontbreekt een bestand, dan wordt de test
-  overgeslagen.
+- **Volledige bestanden.** De markering `volledig` en `tests/volledig.py` zijn er voor tests
+  op leggerdatabases in `tests/data_lokaal/` (buiten git). Op dit moment zijn er geen tests
+  met die markering.
 
 Een referentie bijwerken (`pixi run referentie-bijwerken`) gebeurt alleen bij een bewuste
 wijziging van gedrag en na overleg; het verschil in `tests/testset/referentie/` gaat in

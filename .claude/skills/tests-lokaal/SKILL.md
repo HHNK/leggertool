@@ -55,10 +55,10 @@ verandert. Voor een vergelijking op het oog:
 
 ## Volledige bestanden
 
-`pixi run test-volledig` draait de tests met de markering `volledig`. Die hebben volledige
-leggerdatabases nodig in `tests/data_lokaal/` (buiten git, niet in de repo); ontbreekt een
-bestand, dan wordt de test overgeslagen. Welke bestandsnaam een test verwacht staat bij
-`@volledig_bestand(...)` in de test.
+`pixi run test-volledig` draait de tests met de markering `volledig`
+(`@volledig_bestand(...)` uit `tests/volledig.py`). Die hebben volledige leggerdatabases
+nodig in `tests/data_lokaal/` (buiten git); ontbreekt een bestand, dan wordt de test
+overgeslagen. Op dit moment zijn er geen tests met die markering.
 
 ## Valkuilen
 

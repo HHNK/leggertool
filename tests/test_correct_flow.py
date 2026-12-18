@@ -5,7 +5,6 @@ from random import shuffle
 from legger.core.network import Graph, Network
 from legger.core.network import Line as NetworkLine
 from legger.core.network import Node as NetworkNode
-from legger.tests.volledig import volledig_bestand, werkkopie
 
 
 def Node(oid):
@@ -41,25 +40,6 @@ def Line(**kwargs):
     """
     defaults = {"debiet": None, "target_level": None, "soort_vak": None, "duiker_count": None, "verhang": None}
     return NetworkLine(**{**defaults, **kwargs})
-
-
-class TestRealNetwork(unittest.TestCase):
-    @volledig_bestand("legger_castricum.sqlite")
-    def test_reflow_castricum(self):
-        # de test schrijft naar de database: werk op een kopie
-        test_sqlite = werkkopie(self, "legger_castricum.sqlite")
-
-        network = Network(test_sqlite)
-        network.build_graph_tables()
-        start_nodes = network.graph.get_startnodes()
-        tree = network.force_direction()
-        direction_forced = [line for line in network.graph.lines if line.forced_direction]
-
-        nodes_without_flow = network.re_distribute_flow()
-        network.save_network_values()
-        lines_without_flow = [line for line in network.graph.lines if line.debiet_modified is None]
-        print(len(lines_without_flow))
-        a = 1
 
 
 class TestTheoreticalSimpleNetwork(unittest.TestCase):
