@@ -272,10 +272,8 @@ class LeggerWidgetTree:
 
         Opvallend in de code:
 
-        - Bij een ``variant_id`` zonder ``begroeiingsvariant`` (None) wordt het
-          eerste resultaat gelezen zonder te controleren of de variant bestaat.
-          De controle ``profile_variant.count()`` geldt door de volgorde van
-          ``or`` en ``and`` alleen voor de waarde ``"all"``.
+        - Bestaat de variant van ``variant_id`` niet (meer), dan wordt er
+          niets gekozen en stopt de doorloop bij dit item.
         - De begroeiingsvariant wordt vergeleken met ``like`` in plaats van
           met ``==``.
         - Het commentaar in de code spreekt van "downstream", maar
@@ -305,7 +303,7 @@ class LeggerWidgetTree:
             # get selected variant. if variant_id is None, try based on depth and begroeiingsvariant
             if variant_id is not None:
                 profile_variant = self.session.query(Varianten).filter(Varianten.id == variant_id)
-                if begroeiingsvariant is None or begroeiingsvariant == "all" and profile_variant.count():
+                if (begroeiingsvariant is None or begroeiingsvariant == "all") and profile_variant.count():
                     begroeiingsvariant = profile_variant[0].begroeiingsvariant_id
             else:
                 # use given begroeiingsvariant if stategy is all_upstream otherwise use begroeiingsgraad
