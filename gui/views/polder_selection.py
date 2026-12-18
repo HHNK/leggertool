@@ -312,12 +312,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
         Het gekozen pad komt in ``root_tool.polder_datasource`` en in het tekstveld. Daarna worden ontbrekende
         tabellen en kolommen aangemaakt, de views (opnieuw) gemaakt en handmatige varianten uit een oudere
-        versie bijgewerkt.
-
-        Notes
-        -----
-        ``QFileDialog.getOpenFileName`` geeft een tuple terug, die ook bij annuleren niet leeg is. De controle
-        ``if database`` is daardoor altijd waar: bij annuleren wordt verder gewerkt met een leeg pad.
+        versie bijgewerkt. Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
         settings = QSettings("leggertool", "filepaths")
         try:
@@ -325,10 +320,9 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         except Exception:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
-        database = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
+        database, _ = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
 
         if database:
-            database = database[0]
             self.root_tool.polder_datasource = database
             self.var_text_leggerdatabase.setText(database)
 
@@ -359,8 +353,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
         Notes
         -----
-        ``QFileDialog.getSaveFileName`` geeft een tuple terug, die ook bij annuleren niet leeg is. De controle
-        ``if not database`` is daardoor nooit waar: bij annuleren wordt verder gewerkt met een leeg pad.
+        Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
         # todo:
         #  feedback if input is incorrect.
@@ -371,14 +364,13 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         except Exception:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
-        database = QFileDialog.getSaveFileName(
+        database, _ = QFileDialog.getSaveFileName(
             self, "Selecteer bestandslocatie voor nieuwe leggerdatabase", init_path, "Spatialite (*.sqlite)"
         )
 
         if not database:
             return
 
-        database = database[0]
         self.var_text_leggerdatabase.setText(database)
 
         settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
