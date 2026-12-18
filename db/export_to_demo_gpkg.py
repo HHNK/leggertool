@@ -33,6 +33,12 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
     parent : QWidget, optional
         Venster waar de bestandsdialoog bij hoort.
 
+    Returns
+    -------
+    bool or None
+        True als het GeoPackage is geschreven, False als het schrijven mislukte en None als de
+        gebruiker geen bestand heeft gekozen.
+
     Notes
     -----
     De view zelf wordt hier niet aangemaakt of bijgewerkt.
@@ -57,12 +63,12 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
         QgsMessageLog.logMessage(
             "Gebruiker heeft het output GeoPackage bestand niet geselecteerd.", "Export SQLite View", Qgis.Info
         )
-        return
+        return None
 
     if not output_path.lower().endswith(".gpkg"):
         output_path += ".gpkg"
 
-    write_view_to_geopackage(sqlite_path, output_path)
+    return write_view_to_geopackage(sqlite_path, output_path)
 
 
 def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
@@ -79,6 +85,12 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
         Pad van het GeoPackage; een bestaand bestand wordt overschreven.
     view_name : str, optional
         Naam van de view; standaard de view voor de DAMO-export.
+
+    Returns
+    -------
+    bool
+        True als het GeoPackage is geschreven, False als de view niet te laden was of het schrijven
+        mislukte.
 
     Notes
     -----
@@ -109,7 +121,7 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
         messagebar_message(
             "Export SQLite View", f"Fout bij het laden van de view '{view_name}'. Controleer de view.", 2, 20
         )
-        return
+        return False
 
     # 6. Stel de opties in voor het wegschrijven naar GeoPackage
     options = QgsVectorFileWriter.SaveVectorOptions()
@@ -194,6 +206,7 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
         messagebar_message(
             "Export SQLite View", f"Fout bij het exporteren van de view '{view_name}': {error_message}", 2, 20
         )
+    return write_result == QgsVectorFileWriter.NoError
 
 
 if __name__ == "__main__":

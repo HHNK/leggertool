@@ -599,10 +599,14 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
 
         Notes
         -----
-        De naam verwijst naar een geodatabase (gdb), maar de export gaat naar een GeoPackage. De melding
-        "Export gelukt." wordt altijd gezet nadat de exportfunctie terugkeert.
+        De naam verwijst naar een geodatabase (gdb), maar de export gaat naar een GeoPackage.
         """
         from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
 
-        export_sqlite_view_to_geopackage(self.polder_datasource, self)
-        self.feedbacktext.setText("Export gelukt.")
+        gelukt = export_sqlite_view_to_geopackage(self.polder_datasource, self)
+        if gelukt is None:
+            self.feedbacktext.setText("Geen bestand gekozen, er is niets geëxporteerd.")
+        elif gelukt:
+            self.feedbacktext.setText("Export gelukt.")
+        else:
+            self.feedbacktext.setText("Export mislukt; zie de melding in de berichtenbalk.")
