@@ -42,8 +42,8 @@ Functies `maaktabellen` en `doe_profinprof` in `core/profile_match_a.py`. Per ge
 wordt bepaald hoe goed elke profielvariant van het hydrovak in het gemeten profiel past. De
 uitkomst komt in de tabel `profielfiguren`.
 
-De module importeert `matplotlib`, `shapely` en `sqlite3`. `pandas` wordt in deze module niet
-geïmporteerd; het staat wel als afhankelijkheid in `pixi.toml` en `requirements.txt`.
+De module gebruikt `shapely`. `pandas` en `matplotlib` worden in deze module niet
+geïmporteerd; `pandas` staat wel als afhankelijkheid in `pixi.toml` en `requirements.txt`.
 
 Werkwijze:
 
@@ -93,9 +93,4 @@ Profiel in profiel:
   eerste stap begint wordt daarmee niet gezien.
 - Geeft de berekening van de doorsnede een `TopologicalError`, dan worden alle zes uitkomsten
   -99 en wordt de variant zo opgeslagen.
-- `controlefig` gebruikt `PolygonPatch`, waarvan de import uitstaat; een aanroep geeft een
-  `NameError`.
-- `verrijkgemprof` gebruikt het vijfde element van een punt als `OGC_FID`, terwijl
-  `haal_meetprofielen1` daar het id van het hydrovak zet.
-- `controlefig`, `mk_pro_x_hy_kompas`, `peilperprofiel`, `verrijkgemprof` en `altertable` worden
-  niet aangeroepen. De parameter `debug` wordt nergens gebruikt.
+- De parameter `debug` wordt nergens gebruikt.

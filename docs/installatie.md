@@ -44,8 +44,8 @@ Gebruik de tweede vorm voor een map die in een echte QGIS moet draaien: een pakk
 gecompileerde onderdelen moet bij de Python-versie van die QGIS passen. Op Windows staat de
 Python van QGIS in `C:\Program Files\QGIS <versie>\apps\Python312\python.exe`.
 
-Daarnaast gebruikt de plugin `numpy` en `shapely` (grafieken) en, alleen voor de stap
-"profiel in profiel", `matplotlib`. Die levert QGIS op Windows en macOS zelf mee.
+Daarnaast gebruikt de plugin `numpy` en `shapely` (grafieken en de stap "profiel in
+profiel"). Die levert QGIS op Windows en macOS zelf mee.
 
 ## Spatialite
 

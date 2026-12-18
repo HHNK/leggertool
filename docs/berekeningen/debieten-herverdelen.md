@@ -132,4 +132,3 @@ herverdeeld debiet krijgt dan een leeg `debiet`. Daarna worden de laagstatistiek
 - `False` met een lege lijst betekent alleen dat er geen beginknopen waren; dat is ook zo als
   alle debieten al bekend zijn. Met het vinkje aan wordt de uitkomst niet gecontroleerd.
 - Een lijn zonder categorie geeft een fout bij de vergelijkingen op categorie.
-- In `force_direction` staan resten van debuggen (een toets op lijn 957); zonder effect.

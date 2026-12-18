@@ -128,8 +128,7 @@ de kaartlagen:
   houdt daar rekening mee.
 - Hydrovakken zonder rij in `kenmerken` komen niet in de graaf.
 - `Node.flow` telt in de modus `db` het 3Di-debiet op, terwijl de richting uit
-  `hydroobject.debiet` komt. `Node.flow_modified` geeft door een onbekende modusnaam ook het
-  3Di-debiet en wordt nergens gebruikt.
+  `hydroobject.debiet` komt.
 - `Line.is_start_arc` wordt in de rekenkern nooit gezet; alleen het hydrovak-object in
   `build_tree` krijgt die vlag.
 - In `build_tree` blijven `parent` en `distance` van de startlijnen leeg. De lijst met

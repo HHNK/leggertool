@@ -110,5 +110,4 @@ koppelt daarna de duikers aan de hydrovakken met
   uitvoer wordt gelezen.
 - De kolomnaam `debiet_3di` op `hydroobject` bevat het debiet uit FME; het debiet uit 3Di
   staat alleen in `debiet_score_matched`.
-- De hulpfuncties `nonfloat`, `nonint` en `nonwkt` worden nergens in de repo gebruikt.
 - De import zelf meldt niet of hij gelukt is; alleen het log laat fouten zien.

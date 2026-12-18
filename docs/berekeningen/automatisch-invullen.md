@@ -118,5 +118,3 @@ keuze terug en commit niet zelf.
 - De controles op `soort_vak` 3 of 4 en op een lege uitkomst van
   `get_profile_options_for_hydrovak` hebben geen effect. Blijft er door het voorkeurstalud geen
   profiel over, dan wordt er niets toegevoegd en niets gekozen.
-- `get_profile_options` past niet meer bij de opbouw van de tabel en wordt niet aangeroepen;
-  `get_network` is leeg. Het csv-bestand wordt na het lezen niet expliciet gesloten.

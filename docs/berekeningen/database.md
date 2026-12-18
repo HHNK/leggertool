@@ -111,8 +111,6 @@ opnieuw afgeleide hydraulische bodembreedte en een opnieuw berekend verhang.
 
 ## Bekende aandachtspunten
 
-- `LeggerDatabase.get_metadata` staat twee keer in de klasse; de tweede definitie
-  (standaard inclusief bestaande tabellen) geldt, de eerste is dode code.
 - De twee `load_spatialite`-functies worden door elkaar geïmporteerd; alleen die in
   `db/legger_database.py` meldt een mislukte lading als fout.
 - `extend_existing = True` staat in vijf modellen als los klasse-attribuut en niet in

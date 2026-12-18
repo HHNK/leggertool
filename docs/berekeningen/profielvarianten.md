@@ -76,8 +76,7 @@ De ruwheden komen uit de tabel `begroeiingsvariant` (`friction_manning`, `fricti
 | vol | 34 | 65 | 0,9 |
 
 Norm voor het verhang (`HydroObject.gradient_norm_table`): 2,0 cm/km voor veen, 3,0 cm/km voor
-alle andere grondsoorten, ook voor inlaat. De constanten `Km = 25` en `Kb = 23` horen bij
-`calc_manning` en `calc_bos_bijkerk`, die niet worden aangeroepen.
+alle andere grondsoorten, ook voor inlaat.
 
 ## Grenzen
 
@@ -147,4 +146,4 @@ afvoer en inlaat alleen als de betreffende hydraulische diepte minstens 0,05 m i
 - `HydroObject.set_grondsoort` past de norm aan, maar niet de lijst met breedtegrenzen
   (`check_water_widths`); die blijft horen bij de grondsoort waarmee het object is gemaakt.
 - `get_profile_and_gradient_from_water_width_and_legger_depth` berekent geen verhang, anders
-  dan de naam zegt. De variabelen `last_slope` en `is_first_variant` worden niet gebruikt.
+  dan de naam zegt.

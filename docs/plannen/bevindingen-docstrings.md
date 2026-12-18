@@ -38,29 +38,28 @@ naast [bevindingen.md](bevindingen.md).
 | `gui/qt_models/legger_tree.py` | In `find_endpoint_traject_without_legger_profile` wordt `end_point` in de lus overschreven. De grenscontrole `column_nr <= len(...)` geeft bij gelijkheid een `IndexError` (ook in `area_tree.py`). |
 | `gui/formats.py`, `make_type` | `if round is not None` test de ingebouwde `round` en niet `round_digits`; getallen worden altijd afgerond. |
 | `gui/tools/set_begroeiingsvariant.py`, `attach_variant` | Gebruikt de API van QGIS 2 (`legendInterface`, `pendingFields`, `QgsMessageBar.INFO`); dit pad kan in QGIS 3 niet werken. Hetzelfde geldt voor `mapRenderer()` in `gui/network_utils.py`. |
-| `core/profile_match_a.py` | Met `filter_profiel_id` krijgt de query een tweede `WHERE`. `controlefig` gebruikt `PolygonPatch` zonder import (bevinding 7). `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
+| `core/profile_match_a.py` | Met `filter_profiel_id` krijgt de query een tweede `WHERE`. `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
 | `db/spatialite.py`, `db/legger_database.py` | Twee functies `load_spatialite`; die in `db/spatialite.py` faalt stil als spatialite niet wordt gevonden, de andere geeft een `RuntimeError`. |
 
 ## Dode code en ongebruikte onderdelen
 
+Op 18 december 2026 is verwijderd wat nergens werd aangeroepen (bevinding 37). Wat hieronder
+staat is blijven staan: het zijn attributen, parameters of takken binnen code die wel wordt
+gebruikt, en per geval is na te gaan of er een bedoeling achter zat.
+
 | Bestand | Wat |
 |---|---|
-| `core/network.py` | `Node.flow_modified`, `Line.weight`, `Line.weight_rev`, `merge_dicts`, `Graph.correct_direction_on_*` en de constanten `*_PROPERTER_NR` worden nergens gebruikt; resten van debuggen (`if line.nr == 957: a = 1`, `if True and ...`, `print(node.id)`); parameter `attempt` ongebruikt. |
-| `core/theoretical_profiles.py` | `calc_bos_bijkerk` en `calc_manning` worden nergens aangeroepen; `bottom_width_from_water_width` staat twee keer in `HydroObject`; `is_first_variant`, `last_slope` en de imports `Varianten`, `get_or_create` ongebruikt. |
-| `core/automatic_fill_legger.py` | `get_profile_options` is dode en kapotte code; `get_network` is leeg; de controle op `soort_vak in (3, 4)` doet niets. |
-| `core/profile_match_a.py` | `controlefig`, `mk_pro_x_hy_kompas`, `peilperprofiel`, `verrijkgemprof` en `altertable` worden niet aangeroepen; parameter `debug` ongebruikt. |
-| `core/calc_gradient.py`, `core/redirect_flows_to_main_branches.py` | parameter `category` ongebruikt; een verbinding die wordt geopend en niet gebruikt. |
-| `db/legger_database.py` | `get_metadata` staat twee keer (de eerste is dode code, bevinding 22); `_combined_base`, `_base` en `db` in `create_db` ongebruikt. |
-| `db/read_data_and_make_leggerdatabase.py` | `nonfloat`, `nonint` en `nonwkt` worden nergens gebruikt. |
-| `db/export_to_demo_gpkg.py` | `session = load_spatialite(...)` wordt geopend en niet gebruikt of gesloten. |
-| `gui/views/legger_network_ui.py` | `on_variantdockwidget_close` en `on_graph_dockwidget_close` worden nergens aangeroepen. |
-| `gui/views/legger_network_controls.py` | `STRATEGY_THIS`, `STRATEGY_DONWSTREAM_ALL` en `STRATEGY_DONWSTREAM_LESS` worden nergens gebruikt. |
+| `core/network.py` | `Line.weight` wordt nergens gebruikt; parameter `attempt` ongebruikt. |
+| `core/theoretical_profiles.py` | `last_slope` wordt bijgehouden, maar er gebeurt niets mee. |
+| `core/automatic_fill_legger.py` | De controle op `soort_vak in (3, 4)` doet niets. |
+| `core/profile_match_a.py` | parameter `debug` ongebruikt. |
+| `core/calc_gradient.py` | parameter `category` ongebruikt. |
+| `db/legger_database.py` | `_combined_base` en `_base` ongebruikt. |
 | `gui/views/legger_network_widget.py` | `measured_model`, `map_visualisation` en `active_begroeiings_variant_strategy` worden gezet en nergens gelezen. |
-| `gui/views/calculating_profiles.py` | `explain_step_old_3di` (verwijst naar een niet-bestaand attribuut) en `explain_step3` zijn dode code; `timestep`, `surge_selection`, `timestamps`, de `path_*`-attributen en `last_*_text` ongebruikt. |
+| `gui/views/calculating_profiles.py` | `timestep`, `surge_selection`, `timestamps`, de `path_*`-attributen en `last_*_text` ongebruikt. |
 | `gui/views/network_table_widgets.py` | `VariantenTable.destroy(event)` overschrijft `QWidget.destroy` met een andere signatuur en wordt nergens aangeroepen; een voorwaarde die nooit waar kan zijn; `on_select` ongebruikt. |
-| `gui/qt_models/profile.py` | `select_default_color` kan niet werken (`item_field.item`, `colors.values()[0]`) en wordt nergens aangeroepen. |
 | `gui/qt_models/legger_tree.py` | parameter `include_point` van `up()` ongebruikt; de tak voor het veld `add` is onbereikbaar; `close_other` doet niets. |
-| `gui/network_utils.py`, `gui/map_layers.py` | `hover_map`, `show_selectable_points` en `hide_selectable_points` zijn leeg; de uri voor `legger_source` en het veld `range` worden niet gebruikt. |
+| `gui/map_layers.py` | de uri voor `legger_source` en het veld `range` worden niet gebruikt. |
 
 ## Namen en beschrijvingen die iets anders zeggen dan de code
 
