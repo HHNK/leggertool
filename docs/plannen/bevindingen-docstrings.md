@@ -12,7 +12,7 @@ naast [bevindingen.md](bevindingen.md).
 
 | Bestand, functie | Wat |
 |---|---|
-| `db/export_to_demo_gpkg.py`, `write_view_to_geopackage` | De kolom `waarschuwing` staat in de view `hydroobj_sel_export_damo`, maar niet in de vaste veldenlijst van de export en komt dus niet in het GeoPackage. De changelog van 2.2.0 zegt dat de kolom in de DAMO-export staat. Gecontroleerd in de code en in `tests/testset/referentie/07_damo_export/`. |
+| `db/export_to_demo_gpkg.py`, `write_view_to_geopackage` | De kolom `waarschuwing` staat in de view `hydroobj_sel_export_damo`, maar niet in de vaste veldenlijst van de export en komt dus niet in het GeoPackage. De changelog van 2.2.0 zegt dat de kolom in de DAMO-export staat. Gecontroleerd in de code en in `tests/testset/referentie/07_damo_export/`. Opgelost, zie bevinding 35. |
 | `core/network.py`, `force_direction` | Startknopen hebben lijnnummer `-1`; `Graph.line(-1)` pakt daardoor de laatste lijn van de graaf, die geforceerd en soms omgedraaid wordt. Nagerekend op een klein netwerk: een goed gerichte zijtak kreeg de omgekeerde richting. Zelfde punt als bevinding 11. |
 | `core/network.py`, `re_distribute_flow` | De toets `>= 4` (drempel 1) staat vóór `>= 2` (drempel 2), die hem altijd overschrijft; de drempel wordt nooit 1. |
 | `core/network.py`, `force_direction` | In de geforceerde primaire fase staat categorie 1 vast in de code voor de beginwachtrij en de inkomende lijnen; `primary_forced_category` geldt alleen voor uitgaande lijnen. De fase "extra eindpunten" krijgt nooit iets in de wachtrij. |

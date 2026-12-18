@@ -66,7 +66,7 @@ lege waarde.
 |---|---|
 | `CODE` | tekst, lengte 50 |
 | `CATEGORIE`, `soort_vak` | geheel getal |
-| `grondsoort`, `opmerkingen` | tekst |
+| `grondsoort`, `opmerkingen`, `waarschuwing` | tekst |
 | `WS_MAX_BEGROEIING` | geheel getal |
 | `streefpeil`, `zomerpeil` | kommagetal, precisie 6 |
 | `waterbreedte_BGT`, `WS_AANVOERDEBIET`, `WS_AFVOERDEBIET` | kommagetal, precisie 8 |
@@ -88,13 +88,11 @@ de onderliggende view `hydroobjects_selected_legger` is in SpatiaLite geregistre
 
 ### Wat er niet in komt
 
-- De kolom `waarschuwing`: die staat wel in de view, maar niet in de vaste lijst velden.
 - Elke kolom die later aan de view wordt toegevoegd zonder de lijst in
   `write_view_to_geopackage` aan te passen.
 
 ## Bekende aandachtspunten
 
-- De kolom `waarschuwing` van de view komt niet in het GeoPackage (zie hierboven).
 - De lijst velden staat op twee plekken: in de view en in `write_view_to_geopackage`. Ze
   moeten met de hand gelijk worden gehouden.
 - `export_sqlite_view_to_geopackage` opent een verbinding met de database die niet wordt

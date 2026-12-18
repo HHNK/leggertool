@@ -85,8 +85,8 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
 
     Notes
     -----
-    De lijst met velden staat vast in de code. De kolom ``waarschuwing`` van de view komt niet in het
-    GeoPackage.
+    De lijst met velden staat vast in de code; een kolom die aan de view wordt toegevoegd komt pas
+    in het GeoPackage als hij ook hier in de lijst staat.
     """
     if os.path.exists(output_path):
         os.remove(output_path)
@@ -150,6 +150,7 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
         fields.append(QgsField(field[0], QMetaType.Type.Double, prec=field[1]))
     fields.append(QgsField("WS_MAX_BEGROEIING", QMetaType.Type.Int, len=5))
     fields.append(QgsField("opmerkingen", QMetaType.Type.QString))
+    fields.append(QgsField("waarschuwing", QMetaType.Type.QString))
 
     # 2. Create a memory layer with these fields
     mem_layer = QgsVectorLayer(
@@ -170,6 +171,7 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
             new_feat.setAttribute(field[0], feat[field[0]])
         new_feat.setAttribute("WS_MAX_BEGROEIING", feat["WS_MAX_BEGROEIING"])
         new_feat.setAttribute("opmerkingen", feat["opmerkingen"])
+        new_feat.setAttribute("waarschuwing", feat["waarschuwing"])
         new_feat.setGeometry(feat.geometry())
         mem_layer.dataProvider().addFeature(new_feat)
 
