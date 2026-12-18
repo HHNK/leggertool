@@ -87,8 +87,6 @@ Punten snappen en duikers:
 
 Profiel in profiel:
 
-- Met de parameter `profiel_id` (één profiel verwerken) krijgt de query in `haal_meetprofielen1`
-  een tweede `WHERE`; dat is geen geldige SQL.
 - `prof_in_prof` test met `traject.find(...) > 0` of er een traject is; een traject dat op de
   eerste stap begint wordt daarmee niet gezien.
 - Geeft de berekening van de doorsnede een `TopologicalError`, dan worden alle zes uitkomsten

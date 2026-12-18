@@ -43,6 +43,15 @@ en met "profiel in profiel" op Bergermeer en Oudorp (tabel `profielfiguren` geli
 | 35 | `db/export_to_demo_gpkg.py`, `write_view_to_geopackage` | De kolom `waarschuwing` staat in de view `hydroobj_sel_export_damo`, maar niet in de vaste veldenlijst van de export; hij komt dus niet in het GeoPackage. `CHANGES.md` (2.2.0) zegt dat de kolom in de DAMO-export staat. | De kolom staat in de export (`tests/test_damo_export.py`), na akkoord. |
 | 37 | `core`, `db`, `gui` | Ongebruikte functies, constanten en debugresten (zie de lijst "dode code" in [bevindingen-docstrings.md](bevindingen-docstrings.md)). | Verwijderd wat nergens in de repo wordt aangeroepen, waaronder `calc_manning`, `calc_bos_bijkerk`, `get_profile_options`, `controlefig`, `peilperprofiel`, `Node.flow_modified` en de toets op lijn 957. `core/profile_match_a.py` importeert daardoor geen `matplotlib` meer en zet de backend niet meer op `AGG`. |
 
+Herstelde fouten, na akkoord, elk met een test in `tests/test_herstelde_fouten.py`:
+
+| Nr | Waar | Wat was er | Wat is er gedaan |
+|---|---|---|---|
+| 38 | `gui/views/polder_selection.py` | Na annuleren van de bestandsdialoog ging de code door met een leeg pad: bij "kies leggerdatabase" een fout op een lege database, bij "nieuwe leggerdatabase" de melding dat de DAMO-database mist. | Bij annuleren gebeurt er niets. |
+| 39 | `gui/views/calculating_profiles.py`, `db/export_to_demo_gpkg.py` | De DAMO-export meldde altijd "Export gelukt.", ook na annuleren of een mislukte export. | De exportfunctie geeft terug of er is geschreven; het venster meldt "Export gelukt.", "Geen bestand gekozen, er is niets geëxporteerd." of "Export mislukt; zie de melding in de berichtenbalk." |
+| 40 | `core/profile_match_a.py`, `haal_meetprofielen1` | Met een filter op één profiel kreeg de query een tweede `WHERE` (ongeldige SQL). De plugin roept de functie zonder filter aan. | `AND` in plaats van `WHERE`. |
+| 41 | `gui/views/legger_network_tree.py`, `loop_tree` | Een keuze voor een variant die niet (meer) bestaat gaf een `IndexError`, door de volgorde van `or` en `and`. Bij het openen van een database treedt dit niet op (de view levert dan geen variant); alleen bij een directe aanroep met een onbekend id. | Haakjes gezet: bestaat de variant niet, dan wordt er niets gekozen. |
+
 ## Opgelost op 17 december 2026
 
 | Nr | Waar | Wat was er | Wat is er gedaan |

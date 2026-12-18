@@ -24,12 +24,12 @@ naast [bevindingen.md](bevindingen.md).
 | `db/read_data_and_make_leggerdatabase.py` | `debiet_3di` (en daarmee `debiet`) wordt gevuld met `debiet_fme * richting_fme`; het 3Di-debiet komt alleen in `debiet_score_matched`. Een mislukte `ogr2ogr` stopt de import niet; het pad naar `ogr2ogr.exe` gaat uit van Windows. |
 | `db/sqlalchemy_add_columns.py` | Een kale `except:` slikt elke fout bij het toevoegen van een kolom. Na een `CompileError` gaat de vergelijking door met de gegevens van een eerdere kolom. |
 | `db/legger.py` | `extend_existing = True` staat als los klasse-attribuut en de `UniqueConstraint` in `GeselecteerdeProfielen` als losse uitdrukking; beide hebben waarschijnlijk geen effect. |
-| `gui/views/legger_network_tree.py`, `loop_tree` | `profile_variant[0]` wordt gelezen zonder bestaanscontrole; een opgeslagen keuze naar een verwijderde variant geeft een `IndexError`. De begroeiingsvariant wordt vergeleken met `.like(int)`. De lijst `traject_nodes` van de aanroeper wordt leeggemaakt. |
+| `gui/views/legger_network_tree.py`, `loop_tree` | De begroeiingsvariant wordt vergeleken met `.like(int)`. De lijst `traject_nodes` van de aanroeper wordt leeggemaakt. |
 | `gui/views/legger_network_variants.py` | `over_width` komt alleen in de rij als `over_depth` bekend is. Hover op een variant zonder eindpunt geeft altijd "Traject nodig". Bij het filter "standaard" wordt de gekozen variant niet toegevoegd. |
 | `gui/views/legger_network_handlers.py`, `save_remarks` | Leest het id uit `hydrovak["id"]`, terwijl de rest van het venster `"hydro_id"` gebruikt. |
 | `gui/views/legger_network_undo.py`, `_apply_history` | Lukt het wisselen van boom na bevestiging niet, dan wordt de stap toch doorgevoerd. |
-| `gui/views/polder_selection.py` | `QFileDialog.getOpenFileName` en `getSaveFileName` geven een tuple; `if database` is altijd waar, dus bij annuleren gaat de code door met een leeg pad. `explain_leggerdatabase` voegt bij elke klik een widget toe in plaats van een venster te tonen. |
-| `gui/views/calculating_profiles.py` | `export_to_gdb` meldt altijd "Export gelukt.", ook na annuleren. `save_spatialite` ("Opslaan en sluiten") slaat niets op. De resultaattekst van `doe_profinprof` wordt direct overschreven. |
+| `gui/views/polder_selection.py` | `explain_leggerdatabase` voegt bij elke klik een widget toe in plaats van een venster te tonen. |
+| `gui/views/calculating_profiles.py` | `save_spatialite` ("Opslaan en sluiten") slaat niets op. De resultaattekst van `doe_profinprof` wordt direct overschreven. |
 | `gui/views/kijk_legger_popup.py` | De reden wordt gezet voordat de keuzelijst is gevuld en wordt vermoedelijk niet getoond. Twee knoppen met objectnaam `Close`; `bottom_row` staat twee keer in de layout. |
 | `gui/views/input_widget.py` | Wordt het hydrovak niet gevonden, dan stopt `__init__` vroeg en bestaan de velden niet die `close` loskoppelt. |
 | `gui/views/network_graph_widgets.py` | `add_variant_lines` maakt voor alle rijen een nieuwe lijn zonder de eerdere weg te halen. `hover_selected_plot` wordt na weghalen niet op `None` gezet. |
@@ -38,7 +38,7 @@ naast [bevindingen.md](bevindingen.md).
 | `gui/qt_models/legger_tree.py` | In `find_endpoint_traject_without_legger_profile` wordt `end_point` in de lus overschreven. De grenscontrole `column_nr <= len(...)` geeft bij gelijkheid een `IndexError` (ook in `area_tree.py`). |
 | `gui/formats.py`, `make_type` | `if round is not None` test de ingebouwde `round` en niet `round_digits`; getallen worden altijd afgerond. |
 | `gui/tools/set_begroeiingsvariant.py`, `attach_variant` | Gebruikt de API van QGIS 2 (`legendInterface`, `pendingFields`, `QgsMessageBar.INFO`); dit pad kan in QGIS 3 niet werken. Hetzelfde geldt voor `mapRenderer()` in `gui/network_utils.py`. |
-| `core/profile_match_a.py` | Met `filter_profiel_id` krijgt de query een tweede `WHERE`. `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
+| `core/profile_match_a.py` | `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
 | `db/spatialite.py`, `db/legger_database.py` | Twee functies `load_spatialite`; die in `db/spatialite.py` faalt stil als spatialite niet wordt gevonden, de andere geeft een `RuntimeError`. |
 
 ## Dode code en ongebruikte onderdelen
