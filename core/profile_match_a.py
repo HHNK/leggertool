@@ -52,8 +52,7 @@ def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
 
     Notes
     -----
-    Met ``filter_profiel_id`` krijgt de query een tweede ``WHERE`` (er staat er al een voor het
-    streefpeil), wat geen geldige SQL is.
+    ``filter_profiel_id`` filtert op de kolom ``profielen.id``, niet op ``pro_id``.
     """
     prof = {}
 
@@ -62,7 +61,7 @@ def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
         "on (profielen.hydro_id=hydroobject.id) WHERE hydroobject.streefpeil IS NOT NULL "
     )
     if filter_profiel_id is not None:
-        q += " WHERE profielen.id = %d" % filter_profiel_id
+        q += " AND profielen.id = %d" % filter_profiel_id
 
     q_punten = """select pl.pro_id, pp.iws_volgnr, X(pp.GEOMETRY), Y(pp.GEOMETRY), pp.iws_hoogte, pl.hydro_id
            from profielen as pl inner join profielpunten as pp on (pl.pro_id = pp.pro_pro_id)
