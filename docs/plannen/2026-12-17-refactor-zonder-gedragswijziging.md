@@ -200,6 +200,13 @@ Algemeen
    van stap 2, met uitzondering van de punten uit stap 9.
 2. Hetzelfde geldt voor de volledige bestanden (`pixi run test-volledig`), gedraaid aan het
    eind van stap 3, 6 en 9.
+   Uitgevoerd op 18 december 2026: de drie oude tests op volledige bestanden controleerden
+   geen uitkomst en zijn vervangen door `tests/test_volledig.py`, dat de rekenketen draait op
+   elke database in `tests/data_lokaal/` en per stap de rekentijd en een controlesom per
+   tabel vastlegt. Op Bergermeer, Oudorp en Geestmerambacht geeft de code van vóór stap 6
+   (`84aa557`) na elke stap dezelfde controlesommen als de code na stap 8; alleen de export
+   verschilt, door de bewust toegevoegde kolom `waarschuwing`. De rekentijden zijn gelijk
+   (Geestmerambacht 37,5 s tegen 37,7 s voor de zeven stappen).
 3. De tekstuele vastlegging van de interface is ongewijzigd; de schermafbeeldingen zijn na
    stap 6 naast de uitgangssituatie gelegd en akkoord bevonden.
 4. Er is in deze slag geen bug opgelost; elk gevonden punt staat op de bevindingenlijst.

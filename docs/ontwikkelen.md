@@ -68,9 +68,13 @@ pixi run test-volledig                       # volledige bestanden, buiten git
 - **Vastgelegde schermen.** `tests/test_schermen.py` en `tests/test_scenarios.py` leggen de
   vensters vast als tekst (widgets, tabellen, grafieklijnen) en als afbeelding. De tekst
   wordt vergeleken; de afbeelding is er voor het oog.
-- **Volledige bestanden.** De markering `volledig` en `tests/volledig.py` zijn er voor tests
-  op leggerdatabases in `tests/data_lokaal/` (buiten git). Op dit moment zijn er geen tests
-  met die markering.
+- **Volledige bestanden.** `pixi run test-volledig` draait de rekenketen op elke
+  leggerdatabase (`*.sqlite`) in `tests/data_lokaal/` (buiten git), op een kopie. De test
+  slaagt als de keten zonder fout doorloopt en schrijft per database de rekentijd per stap
+  en een controlesom per tabel naar `tests/data_lokaal/uitkomst/<database>/<label>.json`.
+  Het label is de korte sha van de commit, of de waarde van `LEGGER_VOLLEDIG_LABEL`. Twee
+  runs naast elkaar: `pixi run python tools/dev/vergelijk_volledig.py <label_a> <label_b>`;
+  dat toont de tijden per stap en welke tabellen een andere uitkomst hebben.
 
 Een referentie bijwerken (`pixi run referentie-bijwerken`) gebeurt alleen bij een bewuste
 wijziging van gedrag en na overleg; het verschil in `tests/testset/referentie/` gaat in

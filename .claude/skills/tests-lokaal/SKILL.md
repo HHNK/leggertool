@@ -55,10 +55,16 @@ verandert. Voor een vergelijking op het oog:
 
 ## Volledige bestanden
 
-`pixi run test-volledig` draait de tests met de markering `volledig`
-(`@volledig_bestand(...)` uit `tests/volledig.py`). Die hebben volledige leggerdatabases
-nodig in `tests/data_lokaal/` (buiten git); ontbreekt een bestand, dan wordt de test
-overgeslagen. Op dit moment zijn er geen tests met die markering.
+`pixi run test-volledig` draait de rekenketen op elke leggerdatabase (`*.sqlite`) in
+`tests/data_lokaal/` (buiten git; staat er niets, dan is er niets te testen). Per database
+komt er een bestand `tests/data_lokaal/uitkomst/<database>/<label>.json` met de rekentijd
+per stap en een controlesom per tabel; het label is de korte sha van de commit of
+`LEGGER_VOLLEDIG_LABEL`. Gebruik dit vóór en na een wijziging die de rekentijd of de
+uitkomst op een hele polder kan raken, en vergelijk met
+`pixi run python tools/dev/vergelijk_volledig.py <label_a> <label_b>`. Een andere
+controlesom is een andere uitkomst: zoek de oorzaak, net als bij een afwijkende referentie.
+Met drie databases (waaronder Geestmerambacht, 6000 hydrovakken) duurt de run ongeveer
+drie minuten; het grootste deel daarvan is het berekenen van de controlesommen.
 
 ## Valkuilen
 
