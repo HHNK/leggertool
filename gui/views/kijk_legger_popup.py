@@ -268,14 +268,14 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
             # save to database
             session.execute(
                 """
-                UPDATE 
-                    hydroobject 
+                UPDATE
+                    hydroobject
                 SET
                  kijkp_breedte = ?,
                  kijkp_diepte = ?,
                  kijkp_talud = ?,
                  kijkp_reden = ?
-                 WHERE 
+                 WHERE
                   id = ?
             """,
                 [width, depth, talud, reason, idv],

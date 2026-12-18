@@ -123,41 +123,9 @@ class LeggerDatabase(object):
             os.remove(self.path)
 
         drv = ogr.GetDriverByName("SQLite")
-        db = drv.CreateDataSource(self.path, ["SPATIALITE=YES"])
+        # de naam houdt de gegevensbron open tot de tabellen zijn aangemaakt
+        db = drv.CreateDataSource(self.path, ["SPATIALITE=YES"])  # noqa: F841
         Base.metadata.create_all(self.engine)
-
-    def get_metadata(self, including_existing_tables=False, engine=None):
-        """Geef de metadata van de leggermodellen.
-
-        Parameters
-        ----------
-        including_existing_tables : bool, optional
-            Als ``True`` worden ook de tabellen die al in de database staan ingelezen.
-        engine : sqlalchemy.engine.Engine, optional
-            Engine om de tabellen mee in te lezen; standaard de eigen engine.
-
-        Returns
-        -------
-        sqlalchemy.MetaData
-            Kopie van de metadata van ``Base``.
-
-        Notes
-        -----
-        Deze definitie wordt verderop in de klasse overschreven door een tweede ``get_metadata`` en is
-        daardoor nooit bereikbaar.
-        """
-        if including_existing_tables:
-            metadata = copy.deepcopy(Base.metadata)
-            if engine is None:
-                engine = self.engine
-
-            metadata.bind = engine
-            metadata.reflect(extend_existing=True, bind=engine)
-            return metadata
-        else:
-            if self._base_metadata is None:
-                self._base_metadata = copy.deepcopy(Base.metadata)
-            return self._base_metadata
 
     def fix_views(self):
         """Niet van toepassing op de leggerdatabase.
@@ -234,10 +202,6 @@ class LeggerDatabase(object):
         -------
         sqlalchemy.MetaData
             Kopie van de metadata van ``Base``.
-
-        Notes
-        -----
-        Dit is de tweede definitie van ``get_metadata`` in de klasse en daarmee de geldende.
         """
         if including_existing_tables:
             metadata = copy.deepcopy(Base.metadata)

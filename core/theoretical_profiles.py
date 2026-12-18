@@ -16,7 +16,6 @@ from decimal import Decimal, getcontext
 from math import sqrt
 
 try:
-    from legger.db.legger import Varianten, get_or_create
     from legger.db.legger_database import load_spatialite
 except ImportError:
     from db.legger_database import load_spatialite
@@ -28,8 +27,6 @@ getcontext().prec = 8
 """
 Boundary Conditions
 """
-Km = 25  # Manning coefficient in m**(1/3/s)
-Kb = 23  # Bos and Bijkerk coefficient in 1/s
 
 DEFAULT_MINIMAL_WATER_DEPTH = Decimal(0.3)
 DEFAULT_MINIMAL_BOTTOM_WIDTH = Decimal(0.2)  # (m) Ditch bottom width can not be smaller dan 0,2m.
@@ -202,92 +199,6 @@ def calc_hydraulic_radius(ditch_bottom_width, water_depth, slope):
     # Formule: Hydraulische Straal = Nat Oppervlak/ Natte Omtrek
     hydraulic_radius = ditch_cross_section_area / ditch_circumference
     return ditch_circumference, ditch_cross_section_area, hydraulic_radius
-
-
-def calc_bos_bijkerk(normative_flow, ditch_bottom_width, water_depth, slope, friction_bos_bijkerk=Kb):
-    """Bereken het verhang van de waterspiegel volgens De Bos en Bijkerk.
-
-    Parameters
-    ----------
-    normative_flow : float
-        Maatgevend debiet [m3/s].
-    ditch_bottom_width : float
-        Bodembreedte [m].
-    water_depth : float
-        Waterdiepte [m].
-    slope : float
-        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
-    friction_bos_bijkerk : float, optional
-        Coëfficiënt van De Bos en Bijkerk [1/s]; standaard ``Kb`` (23).
-
-    Returns
-    -------
-    float
-        Verhang [cm/km].
-
-    Notes
-    -----
-    Formule, met ``A`` en ``R`` uit ``calc_hydraulic_radius``::
-
-        verhang = (Q / (A * Kb * d^(1/3) * R^(1/2)))^2 * 100000
-
-    Wordt nergens in de plugin aangeroepen.
-    """
-    ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
-        ditch_bottom_width, water_depth, slope
-    )
-
-    # Formule: Gradient = Q / (((A*Kb*(waterdiepte^1/3))*(hydraulische straal^1/2)^2)*100000)
-    gradient_bos_bijkerk = (
-        (
-            normative_flow
-            / (ditch_cross_section_area * friction_bos_bijkerk * (water_depth**0.333333) * (hydraulic_radius**0.5))
-        )
-        ** 2
-    ) * 100000
-
-    return gradient_bos_bijkerk
-
-
-def calc_manning(normative_flow, ditch_bottom_width, water_depth, slope, friction_manning=Km):
-    """Bereken het verhang van de waterspiegel volgens Manning.
-
-    Parameters
-    ----------
-    normative_flow : float
-        Maatgevend debiet [m3/s].
-    ditch_bottom_width : float
-        Bodembreedte [m].
-    water_depth : float
-        Waterdiepte [m].
-    slope : float
-        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
-    friction_manning : float, optional
-        Ruwheid volgens Manning [m^(1/3)/s]; standaard ``Km`` (25).
-
-    Returns
-    -------
-    float
-        Verhang [cm/km].
-
-    Notes
-    -----
-    Formule, met ``A`` en ``R`` uit ``calc_hydraulic_radius``::
-
-        verhang = (Q / (A * Km * R^(2/3)))^2 * 100000
-
-    Wordt nergens in de plugin aangeroepen.
-    """
-    ditch_circumference, ditch_cross_section_area, hydraulic_radius = calc_hydraulic_radius(
-        ditch_bottom_width, water_depth, slope
-    )
-
-    # Formule: Verhang = ((Q / (A*Km*(hydraulische straal^(2/3)))^2)*100000
-    gradient_manning = (
-        (normative_flow / (ditch_cross_section_area * friction_manning * (hydraulic_radius**0.666667))) ** 2
-    ) * 100000
-
-    return gradient_manning
 
 
 def get_depth_list(from_depth, to_depth):
@@ -526,31 +437,6 @@ class HydroObject(object):
         for row in table:
             if row.get("max_width_m") is None or row.get("max_width_m") >= water_width:
                 return row.get("over_depth")
-
-    @staticmethod
-    def bottom_width_from_water_width(water_width, slope, depth):
-        """Bereken de bodembreedte uit de waterbreedte.
-
-        Parameters
-        ----------
-        water_width : Decimal
-            Waterbreedte [m].
-        slope : Decimal
-            Talud (1:x).
-        depth : Decimal
-            Diepte [m].
-
-        Returns
-        -------
-        Decimal
-            Bodembreedte [m]: ``water_width - 2 * slope * depth``. Kan negatief uitvallen.
-
-        Notes
-        -----
-        Deze methode staat twee keer in de klasse, met dezelfde inhoud; de tweede definitie
-        (verderop) is de definitie die geldt.
-        """
-        return Decimal(water_width - Decimal(2) * slope * depth)
 
     @staticmethod
     def water_width_from_bottom_width(bottom_width, slope, depth):
@@ -849,7 +735,7 @@ def create_variants(legger_db_filepath):
     Als er geen enkele variant is berekend, bevat het INSERT-statement geen waarden; dat geval
     wordt niet apart afgehandeld.
 
-    De variabelen ``last_slope`` en ``is_first_variant`` worden gezet maar nergens gebruikt.
+    De variabele ``last_slope`` wordt bijgehouden, maar er gebeurt niets mee als het talud wijzigt.
     """
     conn = load_spatialite(legger_db_filepath)
 
@@ -858,11 +744,11 @@ def create_variants(legger_db_filepath):
 
     # Step 1: Read the database
     cursor.execute("""
-        Select ho.id, ho.code, km.diepte, (ho.zomerpeil - ho.streefpeil) as zpeil_diff, km.breedte, 
-        ho.categorieoppwaterlichaam, km.taludvoorkeur, km.grondsoort, 
-        ST_LENGTH(ST_TRANSFORM(ho.geometry, 28992)) as length, ho.debiet, ho.debiet_inlaat 
-        from hydroobject ho 
-        left outer join kenmerken km on ho.id = km.hydro_id 
+        Select ho.id, ho.code, km.diepte, (ho.zomerpeil - ho.streefpeil) as zpeil_diff, km.breedte,
+        ho.categorieoppwaterlichaam, km.taludvoorkeur, km.grondsoort,
+        ST_LENGTH(ST_TRANSFORM(ho.geometry, 28992)) as length, ho.debiet, ho.debiet_inlaat
+        from hydroobject ho
+        left outer join kenmerken km on ho.id = km.hydro_id
         where km.soort_vak is NULL
         """)
 
@@ -1099,8 +985,6 @@ def create_variants(legger_db_filepath):
                             bottom_width += Decimal(0.1)
                             bottom_width = round(bottom_width, 1)
 
-                    is_first_variant = False
-
         except ValueError as e:
             log.info("can not calculate variant for profile %s", hydro_object.object_id)
             log.critical(e)
@@ -1187,28 +1071,28 @@ def create_variants(legger_db_filepath):
         """
         BEGIN;
         CREATE TEMP TABLE tmp_varianten(
-            id TEXT PRIMARY KEY, 
-            hydro_id TEXT, 
-            begroeiingsvariant_id TEXT, 
-            diepte REAL, 
-            waterbreedte REAL, 
-            bodembreedte REAL, 
+            id TEXT PRIMARY KEY,
+            hydro_id TEXT,
+            begroeiingsvariant_id TEXT,
+            diepte REAL,
+            waterbreedte REAL,
+            bodembreedte REAL,
             talud REAL,
             hydraulische_diepte REAL,
             hydraulische_waterbreedte REAL,
-            hydraulische_bodembreedte REAL, 
+            hydraulische_bodembreedte REAL,
             hydraulische_talud REAL,
             verhang REAL,
             verhang_inlaat  REAL,
             afvoer_leidend INT,
             opmerkingen TEXT
         );
-        
+
         INSERT INTO tmp_varianten(id, hydro_id, begroeiingsvariant_id, diepte, waterbreedte, bodembreedte, talud,
             hydraulische_diepte, hydraulische_waterbreedte, hydraulische_bodembreedte, hydraulische_talud,
             verhang, verhang_inlaat, afvoer_leidend, opmerkingen) VALUES {data};
-            
-        UPDATE varianten 
+
+        UPDATE varianten
         SET
             diepte = tmp_varianten.diepte,
             waterbreedte = tmp_varianten.waterbreedte,
@@ -1224,7 +1108,7 @@ def create_variants(legger_db_filepath):
             opmerkingen = tmp_varianten.opmerkingen
         FROM tmp_varianten
         WHERE varianten.id = tmp_varianten.id;
-        
+
         INSERT INTO varianten (id, hydro_id, begroeiingsvariant_id, diepte, waterbreedte, bodembreedte, talud,
             hydraulische_diepte, hydraulische_waterbreedte, hydraulische_bodembreedte, hydraulische_talud,
             verhang, verhang_inlaat, afvoer_leidend, opmerkingen)
@@ -1247,10 +1131,10 @@ def create_variants(legger_db_filepath):
         FROM tmp_varianten
         LEFT OUTER JOIN varianten ON varianten.id = tmp_varianten.id
         WHERE varianten.id IS NULL;
-        
+
         DROP TABLE tmp_varianten;
-        
-        --COMMIT;        
+
+        --COMMIT;
     """.format(data=data)
     )
 

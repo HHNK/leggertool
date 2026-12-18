@@ -25,75 +25,6 @@ from legger.db.legger_database import LeggerDatabase
 log = logging.getLogger(__name__)
 
 
-def nonfloat(value, default_value=None):
-    """Zet een waarde om naar een kommagetal.
-
-    Parameters
-    ----------
-    value : object
-        De waarde die omgezet wordt.
-    default_value : object, optional
-        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
-
-    Returns
-    -------
-    float or object
-        Het getal, of ``default_value``.
-    """
-    if value is None:
-        return default_value
-    try:
-        return float(value)
-    except ValueError:
-        return default_value
-
-
-def nonint(value, default_value=None):
-    """Zet een waarde om naar een geheel getal.
-
-    Parameters
-    ----------
-    value : object
-        De waarde die omgezet wordt.
-    default_value : object, optional
-        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
-
-    Returns
-    -------
-    int or object
-        Het getal, of ``default_value``.
-    """
-    if value is None:
-        return default_value
-    try:
-        return int(value)
-    except ValueError:
-        return default_value
-
-
-def nonwkt(value, default_value=None):
-    """Zet een waarde om naar EWKT met SRID 28992.
-
-    Parameters
-    ----------
-    value : object
-        De waarde die omgezet wordt.
-    default_value : object, optional
-        Wat teruggegeven wordt als ``value`` ``None`` is of het omzetten een ``ValueError`` geeft.
-
-    Returns
-    -------
-    str or object
-        De tekst ``SRID=28992;`` gevolgd door ``value.wkt``, of ``default_value``.
-    """
-    if value is None:
-        return default_value
-    try:
-        return "SRID=28992;" + value.wkt
-    except ValueError:
-        return default_value
-
-
 class CreateLeggerSpatialite(object):
     """Maakt een leggerdatabase (SpatiaLite) uit een export van DAMO in een bestandsgeodatabase.
 
@@ -235,7 +166,7 @@ class CreateLeggerSpatialite(object):
             text("""
         INSERT INTO profielpunten  (pbp_id, prw_id, pbpident, osmomsch, iws_volgnr, iws_hoogte, afstand, pro_pro_id, geometry)
         SELECT pbp_id, prw_id, pbpident, osmomsch, iws_volgnr, iws_hoogte, iws_afstand, pro_pro_id, CastToXY(ipp.geometry)
-        FROM imp_gw_pbp pbp, imp_iws_geo_beschr_profielpunten ipp, imp_gw_prw prw 
+        FROM imp_gw_pbp pbp, imp_iws_geo_beschr_profielpunten ipp, imp_gw_prw prw
         WHERE pbp.pbp_id = ipp.pbp_pbp_id AND pbp.prw_prw_id = prw.prw_id
         """)
         )
@@ -246,7 +177,7 @@ class CreateLeggerSpatialite(object):
         INSERT INTO profielen  (proident, bron_profiel, pro_id, hydro_id)
         SELECT proident, pro.osmomsch, pro_id, ho.hydroobject_id as hydroobject_id
         FROM imp_gw_pro pro
-        LEFT JOIN imp_hydroobject ho ON st_intersects(pro.geometry, ho.geometry)  
+        LEFT JOIN imp_hydroobject ho ON st_intersects(pro.geometry, ho.geometry)
         -- where betrouwbaar =1 -- hierdoor geen profielen, iets gewijzigd in de export
         """)
         )
@@ -265,9 +196,9 @@ class CreateLeggerSpatialite(object):
             grondsoort,
             soort_vak,
             hydro_id)
-        SELECT 
+        SELECT
             hydroobject_id as id,
-            diepte as diepte, 
+            diepte as diepte,
             bodemhoogtenap as bodemhoogte,
             breedte as waterbreedte,
             ST_Length(geometry) as lengte,
@@ -283,18 +214,18 @@ class CreateLeggerSpatialite(object):
         session.execute(
             text("""
         INSERT INTO hydroobject  (
-            id, 
-            code, 
-            categorieoppwaterlichaam, 
-            streefpeil, 
-            zomerpeil, 
-            debiet_inlaat, 
+            id,
+            code,
+            categorieoppwaterlichaam,
+            streefpeil,
+            zomerpeil,
+            debiet_inlaat,
             debiet_opgelegd,
-            debiet_fme,  
-            richting_fme, 
+            debiet_fme,
+            richting_fme,
             eindpunt_geselecteerd,
             geometry)
-        SELECT 
+        SELECT
             hydroobject_id as id,
             code,
             categorieoppwaterlichaam,
@@ -305,7 +236,7 @@ class CreateLeggerSpatialite(object):
             debiet_afvoer_prof,
             richting,
             CASE WHEN eindpunt = 1 THEN TRUE ELSE FALSE END,
-            geometry            
+            geometry
         FROM imp_hydroobject
         """)
         )
@@ -338,23 +269,23 @@ class CreateLeggerSpatialite(object):
         session.execute(
             text("""
          INSERT INTO duikersifonhevel(
-             id, 
-             code, 
-             categorie, 
-             lengte, 
-             hoogteopening, 
+             id,
+             code,
+             categorie,
+             lengte,
+             hoogteopening,
              breedteopening,
              hoogtebinnenonderkantbene,
              hoogtebinnenonderkantbov,
              vormkoker,
              debiet,
              geometry)
-         SELECT 
-             ogc_fid, 
-             code, 
-             ws_categorie, 
-             lengte, 
-             hoogteopening, 
+         SELECT
+             ogc_fid,
+             code,
+             ws_categorie,
+             lengte,
+             hoogteopening,
              breedteopening,
              hoogtebinnenonderkantbene,
              hoogtebinnenonderkantbov,
@@ -368,7 +299,7 @@ class CreateLeggerSpatialite(object):
         # debiet 3di
         session.execute(
             text("""
-         CREATE TABLE debiet_3di AS 
+         CREATE TABLE debiet_3di AS
          SELECT
              fid as id,
              CASE WHEN richting > 0 THEN q_abs ELSE -1 * q_abs END as debiet,
@@ -400,33 +331,33 @@ class CreateLeggerSpatialite(object):
                     ), pnt_buf as (
                             SELECT p.*, ST_Expand(p.geom, MIN(1, length/ 11 )) as geom_buffer from pnt p)
                     ,link as (
-                            SELECT 
-                                p.id as h_id, 
-                                d.id as d_id, 
-                                p.fraction, 1 - st_distance(p.geom, d.geometry) as score, 
-                                abs(d.debiet) as flow 
-                            FROM pnt_buf p, debiet_3di d 
-                            WHERE st_intersects(p.geom_buffer, d.geometry) 
-                                AND d.ROWID IN (SELECT ROWID 
+                            SELECT
+                                p.id as h_id,
+                                d.id as d_id,
+                                p.fraction, 1 - st_distance(p.geom, d.geometry) as score,
+                                abs(d.debiet) as flow
+                            FROM pnt_buf p, debiet_3di d
+                            WHERE st_intersects(p.geom_buffer, d.geometry)
+                                AND d.ROWID IN (SELECT ROWID
                                                 FROM SpatialIndex
                                                 WHERE f_table_name = 'debiet_3di' AND search_frame = p.geom_buffer)),
                     score as (SELECT h_id, d_id, sum(score) as score, max(flow) as flow, count(*) as cnt
-                            FROM link 
-                            GROUP BY h_id, d_id 
+                            FROM link
+                            GROUP BY h_id, d_id
                             ORDER BY h_id, 3 DESC, 4 DESC),
                     linked as (SELECT distinct * FROM score WHERE cnt >= 2 GROUP BY h_id),
-                    matched as (SELECT  
-                                    h.id as hydro_id, 
-                                    CASE WHEN Line_Locate_Point(h.geometry, st_startpoint(d.geometry)) <= Line_Locate_Point(h.geometry, st_endpoint(d.geometry)) 
-                                        THEN d.debiet 
+                    matched as (SELECT
+                                    h.id as hydro_id,
+                                    CASE WHEN Line_Locate_Point(h.geometry, st_startpoint(d.geometry)) <= Line_Locate_Point(h.geometry, st_endpoint(d.geometry))
+                                        THEN d.debiet
                                         ELSE -1 * d.debiet
                                     END as debiet_3di,
                                     round (l.score / 45.0 * 100.0, 2) as score
-                                FROM linked l, hydroobject h, debiet_3di d  
+                                FROM linked l, hydroobject h, debiet_3di d
                                 WHERE l.h_id = h.id and l.d_id = d.id)
 
                     UPDATE hydroobject
-                    SET 
+                    SET
                         debiet_score_matched = (
                             SELECT m.debiet_3di FROM matched m
                                 --, hydroobject -- FOR DEBUGGING
@@ -439,7 +370,7 @@ class CreateLeggerSpatialite(object):
         session.execute(
             text("""
             UPDATE hydroobject
-            SET debiet_3di = debiet_fme * richting_fme   
+            SET debiet_3di = debiet_fme * richting_fme
             """)
         )
 
@@ -452,7 +383,7 @@ class CreateLeggerSpatialite(object):
 
         session.execute(
             text("""
-            WITH 
+            WITH
                 max_diepte as (Select pr.hydro_id as hydro_id, min(pp.iws_hoogte) as bodemhoogte, ho.streefpeil - min(pp.iws_hoogte)  as diepte, 'meting' as bron
                 from profielpunten pp, profielen pr, hydroobject ho
                 where pp.pro_pro_id = pr.pro_id AND ho.id = pr.hydro_id AND pp.osmomsch='Z1'
@@ -460,7 +391,7 @@ class CreateLeggerSpatialite(object):
 
             UPDATE kenmerken
             SET (bodemhoogte, diepte, bron_diepte) = (SELECT bodemhoogte, diepte, bron FROM max_diepte WHERE kenmerken.hydro_id = max_diepte.hydro_id)
-            WHERE kenmerken.hydro_id in (SELECT hydro_id FROM max_diepte)    
+            WHERE kenmerken.hydro_id in (SELECT hydro_id FROM max_diepte)
             """)
         )
 
@@ -506,8 +437,8 @@ class CreateLeggerSpatialite(object):
         session.execute(
             text(
                 """
-                    INSERT INTO begroeiingsvariant(id, naam, is_default, friction_manning, friction_begroeiing, begroeiingsdeel) 
-                    VALUES 
+                    INSERT INTO begroeiingsvariant(id, naam, is_default, friction_manning, friction_begroeiing, begroeiingsdeel)
+                    VALUES
                         (3, 'vol', 1, 34, 65, 0.9),
                         (2, 'half', 0, 34, 30, 0.5),
                         (1, 'kwart', 0, 34, 30, 0.25)

@@ -368,13 +368,8 @@ class LeggerWidget(
             -------
             AreaTreeItem or None
                 Het gevonden item, of None.
-
-            Notes
-            -----
-            De variabele ``index`` wordt gemaakt maar niet gebruikt.
             """
             if node.data_item and node.data_item.get("line_nr") == line_nr:
-                index = self.area_model.createIndex(node.row(), 0, node)
                 # self.startpoint_tree_widget.setExpanded(index, True)
                 return node
             for child in node.childs:

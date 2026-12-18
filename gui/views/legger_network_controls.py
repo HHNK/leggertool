@@ -65,10 +65,6 @@ SHOW_ALL = "alle"
 PRE_SELECTED = "opgegeven"
 STANDARD = "standaard"
 
-STRATEGY_THIS = "dit hydrovak"
-STRATEGY_DONWSTREAM_ALL = "benedenstr. altijd"
-STRATEGY_DONWSTREAM_LESS = "benedenstr. of meer"
-
 
 class ExtendedCombo(QComboBox):
     """Keuzelijst waarin getypt kan worden om de opties te filteren.

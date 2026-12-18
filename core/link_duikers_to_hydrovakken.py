@@ -54,7 +54,7 @@ def link_duikers_to_hydrovakken(path_legger_db):
         cur.execute("ALTER TABLE hydroobject ADD COLUMN duiker_count INTEGER;")
         conn.commit()
 
-    cur.executescript("""    
+    cur.executescript("""
     UPDATE duikersifonhevel
     SET hydro_id = subquery.hydroobject_id
     FROM (

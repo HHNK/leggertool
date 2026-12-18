@@ -5,7 +5,7 @@ import logging
 from qgis.core import Qgis
 
 try:
-    from legger.core.network import Network, load_spatialite
+    from legger.core.network import Network
     from legger.gui.user_message import messagebar_message
 except ImportError:
     import os
@@ -13,7 +13,7 @@ except ImportError:
 
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
-    from legger.core.network import Network, load_spatialite
+    from legger.core.network import Network
     from legger.gui.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
@@ -40,9 +40,6 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
     Lukt de herverdeling bij ``change_flow_direction=False`` ook de tweede keer niet, dan krijgt de
     gebruiker een waarschuwing in de meldingenbalk met de ids van de hydrovakken rond de delen
     zonder oplossing. De uitkomst wordt ook dan opgeslagen.
-
-    Aan het eind wordt nog een verbinding met de database geopend (``con_legger``) die niet wordt
-    gebruikt.
     """
     network = Network(path_legger_db)
     network.build_graph_tables()
@@ -87,8 +84,6 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
 
     network.save_network_values()
     log.info("Save redirecting flow result (update) to database ")
-
-    con_legger = load_spatialite(path_legger_db)
 
     #
     # con_legger = load_spatialite(path_legger_db)

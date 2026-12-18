@@ -6,7 +6,6 @@ uitleg. Onderaan staat een tekstvak met de terugkoppeling van de laatst uitgevoe
 
 import datetime
 import logging
-import time
 import traceback
 
 from qgis.PyQt import QtCore, QtWidgets
@@ -20,7 +19,7 @@ from legger.core.redirect_flows_to_main_branches import redirect_flows
 from legger.core.snap_points import snap_points
 from legger.core.theoretical_profiles import create_variants
 from legger.core.validate_database import ERROR, WARNING, run_validation
-from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import load_spatialite
 from legger.gui.views.validation_dialog import ValidationDialog
 
 # tmp for testing
@@ -79,7 +78,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         errormessage = "Kies eerst 3di output (model en netCDF) in de 'Select 3di results' van 3di plugin."
         try:
             self.path_model_db = self.ts_datasource.model_spatialite_filepath
-        except:
+        except Exception:
             self.path_model_db = errormessage
 
         try:
@@ -87,12 +86,12 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
                 "\\", "/"
             )
 
-        except:
+        except Exception:
             self.path_result_db = errormessage
 
         try:
             self.path_result_nc = self.ts_datasource.rows[0].file_path.value
-        except:
+        except Exception:
             self.path_result_nc = errormessage
 
         if self.path_model_db is None:
@@ -448,34 +447,6 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         """
         self.close()
 
-    def explain_step_old_3di(self):
-        """Toon uitleg over het kiezen van een tijdstap uit de 3Di-resultaten.
-
-        Notes
-        -----
-        Wordt nergens aangeroepen en verwijst naar ``self.box_step3diold``, dat niet bestaat.
-        """
-        # detailed information on UPPER ROW groupbox
-        self.msg_upper_row = QtWidgets.QMessageBox(self)
-        self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
-        self.msg_upper_row.setText("<b>Het selecteren van een tijdstap voor de leggerdatabase<b>")
-        self.msg_upper_row.setInformativeText(
-            "In het netCDF bestand waar de 3di resultaten zijn opgeslagen is per "
-            "'flowline' voor elke tijdstap informatie beschikbaar. Dit betekent dat "
-            "eerst een tijdstap gekozen moet worden om de resultaten van deze tijdstap "
-            "op te kunnen halen.\n"
-            "In het geval van de hydraulische toets, wat gebruikt wordt voor de legger, "
-            "zijn we geinteresseerd in de debieten over de 'flowlines' waarbij "
-            "de neerslag som een stationair evenwicht heeft berijkt.\n\n"
-            "Tip: In de BWN studie rekenen we een som door van 1 dag droog, 5 "
-            "dagen regen en weer 2 dagen droog. Voor het meest stationaire moment "
-            "selecteer de tijdstap aan het einde van de bui. Standaard is dit de"
-            "tijdstap net onder de waarde 518400, maar kan afwijken. De slider van"
-            "de tijdstappen moet tussen ongeveer 2/3 en 3/4 van de grootste tijdstap"
-        )
-
-        self.box_step3diold.addWidget(self.msg_upper_row)
-
     def execute_redirect_flows(self):
         """Herverdeel de debieten naar het primaire watersysteem (stap 2).
 
@@ -506,45 +477,12 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         msg.setInformativeText(explanation)
         msg.exec_()
 
-    def explain_step3(self):
-        """Voeg een berichtvenster met uitleg over het berekenen van de profielvarianten toe aan de groep van stap 3.
-
-        Notes
-        -----
-        Wordt nergens aangeroepen; de uitlegknop van stap 3 gebruikt ``show_step_help``.
-        """
-        # detailed information on UPPER ROW groupbox
-        self.msg_middle_row = QtWidgets.QMessageBox(self)
-        self.msg_middle_row.setIcon(QtWidgets.QMessageBox.Information)
-        self.msg_middle_row.setText("<b>Het berekenen van de varianten voor de leggerdatabase<b>")
-        self.msg_middle_row.setInformativeText(
-            "Alle randvoorwaarden zijn nu bekend:\n"
-            "breedte, diepte, Q, talud.\n"
-            "Met de gekozen norm voor verhang wordt met iteraties berekend "
-            "welke mogelijke leggerprofielen er mogelijk zijn. Dit betekent dat "
-            "per hydro-object idealiter een hele lijst van 'mogelijke profielen' "
-            "wordt berekend. Dat betekent dat er vanuit hydraulisch oogpunt dus "
-            "ruimte is voor keuze.\n"
-            "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
-            "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
-            "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is."
-        )
-
-        self.box_step3.addWidget(self.msg_middle_row)
-
     def execute_step3_calculate_variants(self):
         """Bereken de profielvarianten van alle hydrovakken (stap 3).
 
         Begin en einde van de berekening komen met tijdstip in het tekstvak met terugkoppeling. Gaat de
         berekening fout, dan wordt de fout gelogd en komt de melding met traceback in het tekstvak.
-
-        Notes
-        -----
-        Er wordt een ``LeggerDatabase`` aangemaakt die verder niet wordt gebruikt.
         """
-        db = LeggerDatabase(self.polder_datasource)
-        # do one query, don't know what the reason was for this...
-
         self.feedbackmessage = ""
 
         try:

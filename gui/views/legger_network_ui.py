@@ -342,25 +342,3 @@ class LeggerWidgetUi:
 
             self.make_dockable_button.setText("onderdelen bijelkaar")
             self.subwindows_docked = True
-
-    def on_variantdockwidget_close(self):
-        """Zet het deel met de varianten terug in de indeling van het hoofdvenster.
-
-        Notes
-        -----
-        Wordt nergens in de plugin aangeroepen; ``toggle_dockable`` gebruikt
-        een eigen functie voor het sluiten van het deelvenster.
-        """
-        self.contentLayout.addWidget(self.variantWidget)
-
-    def on_graph_dockwidget_close(self):
-        """Zet de grafieken terug in de indeling van het hoofdvenster.
-
-        Notes
-        -----
-        Wordt nergens in de plugin aangeroepen; ``toggle_dockable`` gebruikt
-        een eigen functie voor het sluiten van het deelvenster. Anders dan
-        daar komen de grafieken hier in ``contentLayout`` en niet in de
-        splitter naast de boom.
-        """
-        self.contentLayout.addWidget(self.graph_widget)

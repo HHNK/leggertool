@@ -280,7 +280,6 @@ class LeggerWidgetTree:
           met ``==``.
         - Het commentaar in de code spreekt van "downstream", maar
           ``node.younger()`` geeft de bovenstroomse items.
-        - De variabele ``did_select_depth`` wordt gezet maar niet gebruikt.
         """
         profile_variant_count = None
 
@@ -296,7 +295,6 @@ class LeggerWidgetTree:
             # stop here, already value there
             return
 
-        did_select_depth = False
         if initial and variant_id is None:
             pass
         elif node.hydrovak["variant_min_depth"] is None or node.hydrovak.get("soort_vak") in [3, 4]:
@@ -317,9 +315,9 @@ class LeggerWidgetTree:
                 if (
                     begroeiings_strategy == "all_upstream"
                     and begroeiingsvariant is not None
-                    and type(begroeiingsvariant) != str
+                    and type(begroeiingsvariant) is not str
                 ):
-                    if type(begroeiingsvariant) == int:
+                    if type(begroeiingsvariant) is int:
                         begroeiingsvariant_int = begroeiingsvariant
                     else:
                         begroeiingsvariant_int = begroeiingsvariant.id
@@ -336,7 +334,7 @@ class LeggerWidgetTree:
                         or_(
                             Varianten.hydro.has(HydroObject.begroeiingsvariant_id == Varianten.begroeiingsvariant_id),
                             and_(
-                                Varianten.hydro.has(HydroObject.begroeiingsvariant_id == None),
+                                Varianten.hydro.has(HydroObject.begroeiingsvariant_id.is_(None)),
                                 Varianten.begroeiingsvariant.has(is_default=True),
                             ),
                         ),
@@ -351,7 +349,6 @@ class LeggerWidgetTree:
                 if hover:
                     # self.legger_model.setDataItemKey(node, 'sel d', depth)
                     self.legger_model.setDataItemKey(node, "selected_depth_tmp", depth)
-                    did_select_depth = True
                 else:
                     profilev = profile_variants[0]
                     self._update_tree_node(node, profilev, depth=depth)

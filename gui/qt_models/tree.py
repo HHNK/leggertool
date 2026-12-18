@@ -453,7 +453,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         Binnen één niveau wordt ``changed`` per kind overschreven; de returnwaarde zegt daardoor
         alleen iets over het laatst behandelde kind en de knopen daaronder.
         """
-        if type(column) != int:
+        if type(column) is not int:
             column = self.headers.index(self.headers_dict.get(column))
 
         def loop_nodes(node):

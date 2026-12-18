@@ -50,54 +50,61 @@ def calc_pitlo_griffioen(
 
 # %%
 
-with sqlite3.connect(path) as conn:
-    # varianten = pd.read_sql("SELECT * FROM varianten;", conn)
-    hydro_objects_kenmerken = pd.read_sql("SELECT * FROM hydroobjects_selected_legger;", conn)
-    begroeiingsvariants = pd.read_sql(
-        """Select  id, naam, friction_manning, friction_begroeiing, begroeiingsdeel from begroeiingsvariant ORDER BY begroeiingsdeel""",
-        conn,
-    )
 
-# alles = hydro_objects_kenmerken.merge(varianten,how="left",left_on="id",right_on="")
+def main():
+    """Reken het verhang na voor de varianten in het bestand ``path`` en druk de verschillen af."""
+    with sqlite3.connect(path) as conn:
+        # varianten = pd.read_sql("SELECT * FROM varianten;", conn)
+        hydro_objects_kenmerken = pd.read_sql("SELECT * FROM hydroobjects_selected_legger;", conn)
+        begroeiingsvariants = pd.read_sql(
+            """Select  id, naam, friction_manning, friction_begroeiing, begroeiingsdeel from begroeiingsvariant ORDER BY begroeiingsdeel""",
+            conn,
+        )
 
-# %%
-varhang = []
-for index, variant in hydro_objects_kenmerken.iterrows():
-    # variant_id = variant['id']
-    debiet = abs(variant["debiet"])
-    debiet_inlaat = variant["debiet_inlaat"]
-    # peil_diff_inlaat = variant['peil_diff_inlaat']
-    hydraulische_talud = variant["geselecteerd_talud"]
-    hydraulische_bodembreedte = variant["geselecteerde_hydraulische_bodembreedte"]
-    hydraulische_diepte = variant["geselecteerde_hydraulische_diepte"]
-    begroeiingsvariant_id = variant["geselecteerde_begroeiingsvariant"]
+    # alles = hydro_objects_kenmerken.merge(varianten,how="left",left_on="id",right_on="")
 
-    friction_manning = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
-        "friction_manning"
-    ].to_numpy()
-    friction_begroeiing = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
-        "friction_begroeiing"
-    ].to_numpy()
-    begroeiingsdeel = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
-        "begroeiingsdeel"
-    ].to_numpy()
+    # %%
+    varhang = []
+    for index, variant in hydro_objects_kenmerken.iterrows():
+        # variant_id = variant['id']
+        debiet = abs(variant["debiet"])
+        debiet_inlaat = variant["debiet_inlaat"]
+        # peil_diff_inlaat = variant['peil_diff_inlaat']
+        hydraulische_talud = variant["geselecteerd_talud"]
+        hydraulische_bodembreedte = variant["geselecteerde_hydraulische_bodembreedte"]
+        hydraulische_diepte = variant["geselecteerde_hydraulische_diepte"]
+        begroeiingsvariant_id = variant["geselecteerde_begroeiingsvariant"]
 
-    verhang = calc_pitlo_griffioen(
-        flow=debiet,
-        ditch_bottom_width=hydraulische_bodembreedte,
-        water_depth=hydraulische_diepte,
-        slope=hydraulische_talud,
-        friction_manning=friction_manning,
-        friction_begroeiing=friction_begroeiing,
-        begroeiingsdeel=begroeiingsdeel,
-    )
-    # verhang_inlaat = calc_pitlo_griffioen(
-    #     flow=debiet_inlaat,
-    #     ditch_bottom_width=hydraulische_bodembreedte,
-    #     water_depth=hydraulische_diepte + peil_diff_inlaat,
-    #     slope=hydraulische_talud,
-    #     friction_manning=friction_manning,
-    #     friction_begroeiing=friction_begroeiing,
-    #     begroeiingsdeel=begroeiingsdeel
-    #     )
-# %%
+        friction_manning = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
+            "friction_manning"
+        ].to_numpy()
+        friction_begroeiing = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
+            "friction_begroeiing"
+        ].to_numpy()
+        begroeiingsdeel = begroeiingsvariants[begroeiingsvariants["id"] == begroeiingsvariant_id][
+            "begroeiingsdeel"
+        ].to_numpy()
+
+        verhang = calc_pitlo_griffioen(
+            flow=debiet,
+            ditch_bottom_width=hydraulische_bodembreedte,
+            water_depth=hydraulische_diepte,
+            slope=hydraulische_talud,
+            friction_manning=friction_manning,
+            friction_begroeiing=friction_begroeiing,
+            begroeiingsdeel=begroeiingsdeel,
+        )
+        # verhang_inlaat = calc_pitlo_griffioen(
+        #     flow=debiet_inlaat,
+        #     ditch_bottom_width=hydraulische_bodembreedte,
+        #     water_depth=hydraulische_diepte + peil_diff_inlaat,
+        #     slope=hydraulische_talud,
+        #     friction_manning=friction_manning,
+        #     friction_begroeiing=friction_begroeiing,
+        #     begroeiingsdeel=begroeiingsdeel
+        #     )
+    # %%
+
+
+if __name__ == "__main__":
+    main()

@@ -23,12 +23,12 @@ def create_legger_views(session: sqlite3.Connection):
     session.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_kenmerken;
-            
-            CREATE VIEW hydroobjects_kenmerken AS 
-            SELECT 
-                h.id, 
-                h.code, 
-                h.categorieoppwaterlichaam, 
+
+            CREATE VIEW hydroobjects_kenmerken AS
+            SELECT
+                h.id,
+                h.code,
+                h.categorieoppwaterlichaam,
                 h.streefpeil,
                 h.zomerpeil,
                 ABS(debiet) as debiet,
@@ -37,14 +37,14 @@ def create_legger_views(session: sqlite3.Connection):
                 ABS(debiet_aangepast) as debiet_aangepast,
                 ABS(h.debiet_opgelegd) as debiet_opgelegd,
                 h.eindpunt_geselecteerd,
-                diepte, 
-                breedte, 
+                diepte,
+                breedte,
                 grondsoort,
                 taludvoorkeur,
-                begroeiingsvariant_id, 
-                min_diepte, 
-                max_diepte, 
-                min_breedte, 
+                begroeiingsvariant_id,
+                min_diepte,
+                max_diepte,
+                min_breedte,
                 max_breedte,
                 CASE WHEN k.soort_vak = 4 THEN 0 ELSE ST_LENGTH("GEOMETRY") END as lengte,
                 geselecteerd_diepte,
@@ -62,25 +62,25 @@ def create_legger_views(session: sqlite3.Connection):
                 h.kijkp_diepte,
                 h.kijkp_talud,
                 h.kijkp_reden,
-                CASE 
+                CASE
                   WHEN h.debiet_aangepast >= 0 THEN "GEOMETRY"
                   WHEN h.debiet_aangepast THEN ST_REVERSE("GEOMETRY")
-                    ELSE "GEOMETRY" 
+                    ELSE "GEOMETRY"
                 END AS "GEOMETRY",
-                CASE 
+                CASE
                   WHEN h.debiet_aangepast >= 0 THEN MakeLine(StartPoint("GEOMETRY"), EndPoint("GEOMETRY"))
                   WHEN h.debiet_aangepast THEN MakeLine(EndPoint("GEOMETRY"), StartPoint("GEOMETRY"))
                     ELSE MakeLine(StartPoint("GEOMETRY"), EndPoint("GEOMETRY"))
                 END AS line,
                 CASE WHEN h.debiet_aangepast >= 0 or h.debiet_aangepast is null  THEN 1
-                    ELSE 3 
+                    ELSE 3
                 END AS direction,
                 CASE WHEN h.debiet_aangepast >= 0 or h.debiet_aangepast is null THEN CAST(0 AS BIT)
                     ELSE CAST(1 AS BIT)
                 END AS reversed
-            FROM hydroobject h 
-            JOIN kenmerken k ON h.id = k.hydro_id 
-            LEFT OUTER JOIN ( 
+            FROM hydroobject h
+            JOIN kenmerken k ON h.id = k.hydro_id
+            LEFT OUTER JOIN (
                 SELECT
                 hydro_id,
                 min(diepte) AS min_diepte,
@@ -88,7 +88,7 @@ def create_legger_views(session: sqlite3.Connection):
                 min(waterbreedte) AS min_breedte,
                 max(waterbreedte) AS max_breedte
                 FROM varianten
-                GROUP BY hydro_id) AS mm 
+                GROUP BY hydro_id) AS mm
                 ON mm.hydro_id = h.id
             LEFT OUTER JOIN (
                 SELECT
@@ -103,21 +103,21 @@ def create_legger_views(session: sqlite3.Connection):
                 FROM geselecteerd g, varianten v
                 WHERE g.variant_id = v.id) as sel
                 ON sel.hydro_id = h.id;
-         
+
         DELETE FROM views_geometry_columns WHERE view_name = 'hydroobjects_kenmerken';
         INSERT INTO views_geometry_columns(view_name, view_geometry, view_rowid, f_table_name, f_geometry_column, read_only)
             VALUES ('hydroobjects_kenmerken', 'line', 'id', 'hydroobject', 'geometry', 1);
         INSERT INTO views_geometry_columns(view_name, view_geometry, view_rowid, f_table_name, f_geometry_column, read_only)
             VALUES ('hydroobjects_kenmerken', 'geometry', 'id', 'hydroobject', 'geometry', 1);
-        
+
         SELECT RecoverGeometryColumn( 'hydroobjects_kenmerken' , 'geometry' , 28992 , 'LINESTRING');
         SELECT RecoverGeometryColumn( 'hydroobjects_kenmerken' , 'line' , 28992 , 'LINESTRING');
-        
+
         SELECT InvalidateLayerStatistics('hydroobject');
         SELECT UpdateLayerStatistics('hydroobject');
         SELECT InvalidateLayerStatistics('hydroobjects_kenmerken');
         SELECT UpdateLayerStatistics('hydroobjects_kenmerken');
-          
+
         """
     )
 
@@ -156,22 +156,22 @@ def create_legger_views(session: sqlite3.Connection):
     session.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_selected_legger;
-        
-            CREATE VIEW hydroobjects_selected_legger AS 
-            SELECT 
-                h.id, 
-                h.code, 
+
+            CREATE VIEW hydroobjects_selected_legger AS
+            SELECT
+                h.id,
+                h.code,
                 h.categorieoppwaterlichaam,
                 k.soort_vak,
-                h.streefpeil, 
+                h.streefpeil,
                 h.zomerpeil,
                 h.debiet,
                 h.debiet_inlaat,
                 h.debiet_3di,
                 h.debiet_aangepast,
                 k.diepte,
-                k.breedte, 
-                k.grondsoort, 
+                k.breedte,
+                k.grondsoort,
                 k.taludvoorkeur,
                 h.kijkp_breedte,
                 h.kijkp_diepte,
@@ -201,13 +201,13 @@ def create_legger_views(session: sqlite3.Connection):
                 p.t_overbreedte_l as overbreedte_links,
                 p.t_overbreedte_r as overbreedte_rechts
             FROM hydroobject h
-            JOIN kenmerken k ON h.id = k.hydro_id 	
+            JOIN kenmerken k ON h.id = k.hydro_id
             LEFT OUTER JOIN geselecteerd s ON h.id = s.hydro_id
             LEFT OUTER JOIN varianten v ON s.variant_id = v.id
             LEFT OUTER JOIN profielfiguren p ON v.id = p.profid;
-         
+
          --DELETE FROM views_geometry_columns WHERE view_name = 'hydroobjects_selected_legger';
-         SELECT RecoverGeometryColumn( 'hydroobjects_selected_legger' , 'geometry' , 28992 , 'LineString' );      
+         SELECT RecoverGeometryColumn( 'hydroobjects_selected_legger' , 'geometry' , 28992 , 'LineString' );
         """
     )
 
@@ -225,14 +225,14 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
     """
     conn.executescript("""
     DROP VIEW IF EXISTS hydroobj_sel_export_damo;
-    CREATE VIEW hydroobj_sel_export_damo AS 
+    CREATE VIEW hydroobj_sel_export_damo AS
     WITH
         begr_variant_to_nr AS (
           SELECT 1 AS id, 25 AS nr
           UNION ALL
           SELECT 2 AS id, 50 AS nr
           UNION ALL
-          SELECT 3 AS id, 100 AS nr) 
+          SELECT 3 AS id, 100 AS nr)
     SELECT DISTINCT
         code as CODE,
         categorieoppwaterlichaam AS CATEGORIE,
@@ -254,10 +254,10 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
         CAST(round(verhang_inlaat, 2)  AS DOUBLE) AS inlaatverhang,
         CAST(round(streefpeil - geselecteerde_hydraulische_diepte, 2)  AS DOUBLE) AS WS_BODEMHOOGTE,
         CAST(NULL AS DOUBLE) AS WS_DIEPTE_DROGE_BEDDING,
-        opmerkingen,   
+        opmerkingen,
         waarschuwing,
         CAST(round(geselecteerde_bodembreedte, 2)  AS DOUBLE) AS geselecteerde_bodembreedte_onderhoud,
-        CAST(round(geselecteerde_diepte, 2)  AS DOUBLE) AS geselecteerde_diepte_onderhoud,            
+        CAST(round(geselecteerde_diepte, 2)  AS DOUBLE) AS geselecteerde_diepte_onderhoud,
         geometry
     FROM
         hydroobjects_selected_legger hsel_leg
@@ -286,17 +286,17 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     """
     conn.executescript(
         """
-            UPDATE varianten 
-            SET hydraulische_bodembreedte = sub.hydraulische_bodembreedte, 
+            UPDATE varianten
+            SET hydraulische_bodembreedte = sub.hydraulische_bodembreedte,
                 hydraulische_waterbreedte = sub.waterbreedte,
                 verhang = NULL,
                 verhang_inlaat = NULL
             FROM (
-                SELECT 
+                SELECT
                     id,
                     waterbreedte - 2 * hydraulische_diepte * talud as hydraulische_bodembreedte,
                     waterbreedte
-                FROM varianten 
+                FROM varianten
                 WHERE id LIKE 'm_%' AND hydraulische_bodembreedte = bodembreedte
                 ) sub
             WHERE varianten.id = sub.id
@@ -358,7 +358,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
 
         cursor.execute(
             """
-            UPDATE varianten 
+            UPDATE varianten
             SET verhang = ?, verhang_inlaat = ?
             WHERE id = ?
             """,

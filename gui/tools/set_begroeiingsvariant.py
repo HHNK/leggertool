@@ -151,9 +151,8 @@ class SetBegroeiingsvariant(QObject):
         -----
         De code gebruikt ``iface.legendInterface()``, ``layer.pendingFields()``,
         ``layer.setCacheImage()`` en ``QgsMessageBar.INFO``; die horen bij QGIS 2 en bestaan niet
-        meer in QGIS 3. De toekenning ``a = 1`` wordt niet gebruikt.
+        meer in QGIS 3.
         """
-        a = 1
         for layer in self.iface.legendInterface().selectedLayers():
             if any([a.name() == "begroeiingsvariant_id" for a in layer.pendingFields()]):
                 # if not layer.isEditable():

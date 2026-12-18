@@ -63,27 +63,28 @@ class AutomaticFillLegger(object):
 
         Notes
         -----
-        Het bestand wordt bij elke aanroep opnieuw gelezen en niet expliciet gesloten.
+        Het bestand wordt bij elke aanroep opnieuw gelezen.
         """
-        settings = csv.DictReader(open(self.legger_table, "r"))
+        with open(self.legger_table, "r") as f:
+            settings = csv.DictReader(f)
 
-        tmp = {}
+            tmp = {}
 
-        for setting in settings:
-            if setting["grondsoort"] not in tmp:
-                tmp[setting["grondsoort"]] = {}
+            for setting in settings:
+                if setting["grondsoort"] not in tmp:
+                    tmp[setting["grondsoort"]] = {}
 
-            debiet = setting["debiet"]
+                debiet = setting["debiet"]
 
-            if debiet not in tmp[setting["grondsoort"]]:
-                tmp[setting["grondsoort"]][debiet] = {"debiet": float(debiet), "varianten": []}
-            tmp[setting["grondsoort"]][debiet]["varianten"].append(dict(setting))
+                if debiet not in tmp[setting["grondsoort"]]:
+                    tmp[setting["grondsoort"]][debiet] = {"debiet": float(debiet), "varianten": []}
+                tmp[setting["grondsoort"]][debiet]["varianten"].append(dict(setting))
 
-        out = tmp
-        # for key, value in tmp.items():
-        #     out[key] = list(value.values())
+            out = tmp
+            # for key, value in tmp.items():
+            #     out[key] = list(value.values())
 
-        return out
+            return out
 
     def filter_table_on_talud(self, table, taludvoorkeur):
         """Houd alleen de standaardprofielen over met het gevraagde talud.
@@ -126,9 +127,9 @@ class AutomaticFillLegger(object):
             ``taludvoorkeur``.
         """
         self._db_cursor.execute("""
-            SELECT 
-                ho.id, 
-                ho.code, 
+            SELECT
+                ho.id,
+                ho.code,
                 ho.debiet,
                 k.diepte,
                 k.breedte,
@@ -137,8 +138,8 @@ class AutomaticFillLegger(object):
                 (ho.zomerpeil - ho.streefpeil) as zpeil_diff,
                 ho.debiet_inlaat,
                 k.taludvoorkeur
-            FROM 
-                hydroobject ho 
+            FROM
+                hydroobject ho
             INNER JOIN kenmerken k ON k.hydro_id = ho.id
             WHERE k.soort_vak is NULL
         """)
@@ -294,15 +295,15 @@ class AutomaticFillLegger(object):
             """
                 INSERT INTO varianten (
                 id,
-                begroeiingsvariant_id, 
+                begroeiingsvariant_id,
                 diepte, waterbreedte, bodembreedte, talud,
                 verhang, verhang_inlaat,
-                hydraulische_diepte, hydraulische_waterbreedte, hydraulische_bodembreedte, hydraulische_talud, 
+                hydraulische_diepte, hydraulische_waterbreedte, hydraulische_bodembreedte, hydraulische_talud,
                 afvoer_leidend,
-                hydro_id, standaard_profiel_code) 
-                VALUES 
+                hydro_id, standaard_profiel_code)
+                VALUES
                 (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (id) DO 
+                ON CONFLICT (id) DO
                 UPDATE SET
                     begroeiingsvariant_id = excluded.begroeiingsvariant_id,
                     diepte = excluded.diepte,
@@ -381,11 +382,11 @@ class AutomaticFillLegger(object):
             """
         INSERT INTO geselecteerd(hydro_id, variant_id, selected_on)
         VALUES (?, ?, datetime('now'))
-        ON CONFLICT(hydro_id) DO 
+        ON CONFLICT(hydro_id) DO
           UPDATE SET
             variant_id=excluded.variant_id,
             selected_on=datetime('now')
-          --WHERE hydro_id = excluded.hydro_id;     
+          --WHERE hydro_id = excluded.hydro_id;
         """,
             items,
         )
@@ -393,10 +394,6 @@ class AutomaticFillLegger(object):
         self._db_cursor.connection.commit()
 
         # hydrovak = begroeiingsvariant_id
-
-    def get_network(self):
-        """Doet niets; lege methode."""
-        pass
 
     def get_profile_options_for_hydrovak(self, grondsoort, taludvoorkeur):
         """Geef de standaardprofielen die bij de grondsoort en het voorkeurstalud van een hydrovak horen.
@@ -632,36 +629,6 @@ class AutomaticFillLegger(object):
         """
         self.add_default_profiles()
         self.fill_default_profiles()
-
-    def get_profile_options(self, debiet, grondsoort):
-        """Zoek de standaardprofielen bij een debiet en een grondsoort.
-
-        Parameters
-        ----------
-        debiet : float
-            Debiet [m3/s].
-        grondsoort : str
-            Grondsoort.
-
-        Returns
-        -------
-        object or None
-            Zoals de code er staat: ``debiet_settings[grondsoort]`` van het eerste element uit
-            ``get_table`` waarvan ``debiet`` kleiner dan of gelijk aan het gevraagde debiet is;
-            None als er geen is.
-
-        Notes
-        -----
-        Wordt nergens aangeroepen en past niet meer bij de opbouw van ``get_table``: de lus loopt
-        over de namen van de grondsoorten (tekst), waarop ``.get`` niet bestaat.
-        """
-        prof_table = self.get_table()
-
-        for debiet_settings in prof_table:
-            if debiet >= debiet_settings.get("debiet"):
-                return debiet_settings[grondsoort]
-
-        return None
 
 
 def automatic_fill_legger(polder_sqlite_path, add_only=False, fill_where_possible=False):

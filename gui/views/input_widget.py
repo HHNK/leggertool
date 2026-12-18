@@ -283,10 +283,10 @@ class NewWindow(QtWidgets.QWidget):
         # Step 1: Read the database
         cursor.execute(
             """
-            Select ho.id, ho.code, km.diepte, (ho.zomerpeil - ho.streefpeil) as zpeil_diff, km.breedte, 
-            ho.categorieoppwaterlichaam, km.taludvoorkeur, km.grondsoort, 1, ho.debiet, ho.debiet_inlaat 
-            from hydroobject ho 
-            left outer join kenmerken km on ho.id = km.hydro_id 
+            Select ho.id, ho.code, km.diepte, (ho.zomerpeil - ho.streefpeil) as zpeil_diff, km.breedte,
+            ho.categorieoppwaterlichaam, km.taludvoorkeur, km.grondsoort, 1, ho.debiet, ho.debiet_inlaat
+            from hydroobject ho
+            left outer join kenmerken km on ho.id = km.hydro_id
             where ho.id = ?
             """,
             (hydro_id,),
@@ -309,14 +309,14 @@ class NewWindow(QtWidgets.QWidget):
 
         # begroeiingsvariant
         cursor.execute("""
-            SELECT 
-            naam, 
-            friction_manning, 
+            SELECT
+            naam,
+            friction_manning,
             friction_begroeiing,
             begroeiingsdeel,
             is_default,
             id
-            FROM begroeiingsvariant 
+            FROM begroeiingsvariant
             ORDER BY friction_manning""")
 
         self.variant_mapping = {
@@ -351,14 +351,14 @@ class NewWindow(QtWidgets.QWidget):
         if variant_id is not None:
             cursor.execute(
                 """
-                SELECT 
+                SELECT
                 begroeiingsvariant_id,
                 talud,
                 waterbreedte,
                 diepte,
                 opmerkingen,
                 hydraulische_diepte
-                FROM varianten 
+                FROM varianten
                 WHERE id = ?
                 """,
                 (variant_id,),

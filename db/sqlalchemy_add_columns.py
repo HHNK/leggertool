@@ -71,7 +71,7 @@ def create_and_upgrade(engine, metadata):
                     sql = "ALTER TABLE %s ADD %s" % (model_table.name, model_col_spec)
                     with engine.connect() as connection:
                         connection.execute(text(sql))
-                except:
+                except Exception:
                     log.warning("Could not add column %s.%s" % (model_table.name, model_column.name))
 
             # It's difficult to reliably determine if the model has changed
@@ -84,8 +84,6 @@ def create_and_upgrade(engine, metadata):
             for c in to_check:
                 model_column = model_table.c[c]
                 db_column = db_table.c[c]
-                x = model_column == db_column
-
                 log.info("Checking column %s.%s" % (model_table.name, model_column.name))
                 try:
                     model_col_spec = ddl_c.get_column_specification(model_column)

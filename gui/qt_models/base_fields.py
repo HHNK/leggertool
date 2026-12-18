@@ -88,7 +88,7 @@ class RowFieldValue(object):
             doorgegeven).
         """
         if self.field.field_type == CHECKBOX_FIELD:
-            if type(value) == bool:
+            if type(value) is bool:
                 self._set_value(value)
             elif value == Qt.Checked:
                 self._set_value(True)

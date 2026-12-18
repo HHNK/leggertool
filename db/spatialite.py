@@ -37,7 +37,6 @@ def set_spatial_extension(con, connection_record):
         # SpatiaLite < 4.2 (linux)
         ("libspatialite.so", "sqlite3_extension_init"),
     ]
-    found = False
     for lib, entry_point in libs:
         try:
             cur.execute("select load_extension('{}', '{}')".format(lib, entry_point))
@@ -46,7 +45,6 @@ def set_spatial_extension(con, connection_record):
             continue
         else:
             logger.info("Successfully loaded extension %s from %s.", entry_point, lib)
-            found = True
             break
     # if not found:
     #     raise RuntimeError("Cannot find any suitable spatialite module")

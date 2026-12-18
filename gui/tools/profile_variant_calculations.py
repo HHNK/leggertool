@@ -74,14 +74,14 @@ class ProfileCalculations(QObject):
 
         Notes
         -----
-        De 3Di-gegevensbron komt uit de plugin ThreeDiToolbox. Lukt dat niet, om welke reden ook
-        (kale ``except``), dan gaat in plaats van de gegevensbron een tekst met een aanwijzing voor
+        De 3Di-gegevensbron komt uit de plugin ThreeDiToolbox. Lukt dat niet, om welke reden ook,
+        dan gaat in plaats van de gegevensbron een tekst met een aanwijzing voor
         de gebruiker als ``ts_datasource`` naar het scherm.
         """
         try:
             tdi_plugin = plugins["ThreeDiToolbox"]
             ts_datasource = tdi_plugin.ts_datasource
-        except:
+        except Exception:
             ts_datasource = "Kies eerst 3Di output (model, simulatie (nc), sqlite1)"
 
         if not self.is_active:

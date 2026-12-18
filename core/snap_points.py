@@ -20,7 +20,7 @@ def snap_points(db_cursor):
     -- maak alle begin en eindpunten
         DROP TABLE IF EXISTS nodes
         ;
-        
+
         CREATE TABLE nodes AS
         SELECT ST_Startpoint(GEOMETRY) AS geometry, id, 'start' as type, CreateUUID() as uuid
         FROM hydroobject
@@ -28,14 +28,14 @@ def snap_points(db_cursor):
         SELECT ST_Endpoint(GEOMETRY) AS geometry, id, 'end' as type, CreateUUID() as uuid
         FROM hydroobject
         ;
-        
+
         -- registreer de geometry (alleen bij debuggen)
         --SELECT RecoverGeometryColumn( 'nodes' , 'geometry' , 28992 , 'POINT' );
-        
+
         -- koppel begin en eindpunten die binnen 50 cm van elkaar liggen
         DROP TABLE IF EXISTS nodes_join
         ;
-        
+
         CREATE TABLE nodes_join AS
         SELECT a.*, b.uuid as target
         FROM nodes as a
@@ -43,14 +43,14 @@ def snap_points(db_cursor):
         ON ST_Distance(a.geometry,b.geometry) < 0.5
         ORDER BY b.uuid
         ;
-        
+
         -- registreer de geometry (alleen bij debuggen)
         --SELECT RecoverGeometryColumn( 'nodes_join' , 'geometry' , 28992 , 'POINT' );
-        
+
         -- maak nieuwe bgin en eindpunten, neem er willekeurig eenje die de ander(e) vervangt
         DROP TABLE IF EXISTS nodes_new
         ;
-        
+
         CREATE TABLE nodes_new AS
         WITH aggre AS (
         SELECT DISTINCT uuid, MIN(target) as replace, geometry
@@ -62,10 +62,10 @@ def snap_points(db_cursor):
         LEFT JOIN nodes as b
         ON a.replace = b.uuid
         ;
-        
+
         -- registreer de geometry (alleen bij debuggen)
         --SELECT RecoverGeometryColumn( 'nodes_new' , 'newgeom' , 28992 , 'POINT' )
-        
+
         -- update de begin en eindpunten
         UPDATE nodes
         set geometry = (
@@ -78,7 +78,7 @@ def snap_points(db_cursor):
         WHERE uuid = nodes.uuid
         )
         ;
-        
+
         -- vervang de bein en eindpunten in de hydroobjecten
         UPDATE hydroobject
         SET geometry = SetStartPoint(geometry,
@@ -106,7 +106,7 @@ def snap_points(db_cursor):
         AND type = 'end'
         )
         ;
-        
+
         -- ruim de rommel op
         DROP TABLE IF EXISTS nodes
         ;

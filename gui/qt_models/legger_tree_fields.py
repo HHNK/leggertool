@@ -379,7 +379,7 @@ class hydrovak_class(object):
             Of de waarde is veranderd.
         """
         if HORIZONTAL_HEADERS[column].get("field_type") == CHECKBOX_FIELD:
-            if type(value) == bool:
+            if type(value) is bool:
                 value = value
             elif value == Qt.Checked:
                 value = True

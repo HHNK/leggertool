@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tabelmodel met de mogelijke profielvarianten van een hydrovak."""
 
-from collections import OrderedDict
-from random import randint
-
 import numpy as np
 
 from .base import CheckboxField, ColorField, ModifiedBaseModel, ValueField
@@ -87,43 +84,6 @@ class ValueWithChangeSignal(object):
         """
         self.value = value
         getattr(instance, self.signal_name).emit(self.signal_setting_name, value)
-
-
-def select_default_color(item_field):
-    """Kies een kleur voor een lijn die nog niet door een andere rij wordt gebruikt.
-
-    Eerst worden de kleuren uit ``COLOR_LIST`` gebruikt; zijn die op, dan volgt een willekeurige
-    kleur.
-
-    Parameters
-    ----------
-    item_field : RowFieldValue
-        Veldwaarde waarvoor de kleur wordt gekozen.
-
-    Returns
-    -------
-    tuple of int
-        De drie RGB-banden van de kleur; bij een willekeurige kleur een vierde waarde (180) voor
-        de dekking.
-
-    Notes
-    -----
-    De code leest ``item_field.item.model``, terwijl ``RowFieldValue`` het attribuut ``row``
-    heeft, en indexeert ``colors.values()[0]``, wat in Python 3 niet kan. De functie wordt in de
-    plugin niet aangeroepen.
-    """
-    model = item_field.item.model
-    colors = OrderedDict([(str(color), color) for color in COLOR_LIST])
-
-    for item in model.rows:
-        if str(item.color.value) in colors:
-            del colors[str(item.color.value)]
-
-    if len(colors) >= 1:
-        return colors.values()[0]
-
-    # predefined colors are all used, return random color
-    return (randint(0, 256), randint(0, 256), randint(0, 256), 180)
 
 
 class ProfileModel(ModifiedBaseModel):

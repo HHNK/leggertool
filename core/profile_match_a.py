@@ -13,18 +13,8 @@ het gemeten profiel past. De uitkomsten komen in de tabel ``profielfiguren``.
 import logging
 import os
 
-import matplotlib
-
-matplotlib.use("AGG")
-
-import sqlite3
-
-import matplotlib.pyplot as plt
 import shapely
 import shapely.geometry
-
-# from descartes import PolygonPatch
-from matplotlib.pyplot import savefig
 from shapely.errors import TopologicalError
 
 try:
@@ -33,111 +23,6 @@ except ImportError:
     from db.legger_database import load_spatialite
 
 logger = logging.getLogger(__name__)
-
-
-def mk_pro_x_hy_kompas(cur, straal=0.5, aantalstappen=90, srid=28992):
-    """Maak per gemeten profiel het snijpunt met het hydrovak en de kompasrichting ter plekke.
-
-    De uitkomst komt in de tabel ``pro_x_hy_kompas``, die opnieuw wordt aangemaakt. Op de loodlijn
-    op het hydrovak ter plekke van het snijpunt kunnen later het gemeten profiel en de theoretische
-    profielen worden geprojecteerd.
-
-    Parameters
-    ----------
-    cur : sqlite3.Cursor
-        Cursor op de database met gemeten profielen (tabel ``pro``) en hydrovakken.
-    straal : float, optional
-        Straal [m] van het cirkeltje rond het snijpunt van gemeten profiel en hydrovak.
-    aantalstappen : int, optional
-        Aantal lijnstukken waaruit het cirkeltje wordt opgebouwd.
-    srid : int, optional
-        Nummer van het coördinatenstelsel; 28992 is de Rijksdriehoeksmeting.
-
-    Notes
-    -----
-    Het snijpunt wordt bepaald met de spatialite-functie ``Intersection(profiellijn, hydroobject)``.
-    De kompasrichting wordt bepaald met ``Azimuth(punt1, punt2)``, waarbij ``punt1`` en ``punt2``
-    de snijpunten zijn van de profiellijn met het cirkeltje ``Buffer(snijpunt, straal, aantalstappen)``.
-
-    Wordt nergens in de plugin aangeroepen.
-    """
-    cur.execute("drop table if exists pro_x_hy_kompas")
-    cur.execute(
-        "create table pro_x_hy_kompas (pro_id bigint primary key, ovk_ovk_id bigint, kompas float,"
-        "CONSTRAINT fk_pro  FOREIGN KEY (pro_id) REFERENCES pro(pro_id), "
-        "CONSTRAINT fk_hy  FOREIGN KEY (ovk_ovk_id) REFERENCES hydroobject(id)) "
-    )
-    cur.execute('select DiscardGeometryColumn("pro_x_hy_kompas","geometry")')
-    cur.execute('select AddGeometryColumn("pro_x_hy_kompas", "geometry", %d, "POINT")' % srid)
-    cur.execute(
-        "insert into pro_x_hy_kompas (pro_id, ovk_ovk_id, geometry, kompas)"
-        " select pro_id, ovk_ovk_id, Intersection(pro.GEOMETRY, hydroobject.GEOMETRY),"
-        "Azimuth("
-        "PointN(Intersection(pro.GEOMETRY,Buffer(Intersection(pro.GEOMETRY, hydroobject.GEOMETRY),%f,%d)),1), "
-        "PointN(Intersection(pro.GEOMETRY,Buffer(Intersection(pro.GEOMETRY, hydroobject.GEOMETRY),%f,%d)),2)) "
-        "from pro inner join hydroobject on "
-        "(pro.ovk_ovk_id=hydroobject.id)" % (straal, aantalstappen, straal, aantalstappen)
-    )
-    return
-
-
-def peilperprofiel(cur, peilcriterium="min", debug=0):
-    """Haal per gemeten profiel het heersende peil op.
-
-    Het peil is de laagste of hoogste waterhoogte uit de tabel ``streefpeil`` van het peilgebied
-    waarin het hydrovak volgens de administratieve koppeling ligt. Daarnaast wordt per hydrovak het
-    peil toegevoegd aan de tabel ``hyob_voorkeurpeil``.
-
-    Parameters
-    ----------
-    cur : sqlite3.Cursor
-        Cursor op de database met gemeten profielen, hydrovakken en peilen.
-    peilcriterium : str, optional
-        ``"min"`` of ``"max"``: kies de laagste of de hoogste waterhoogte. Een andere waarde wordt
-        gelezen als ``"min"``.
-    debug : int, optional
-        Wordt niet gebruikt.
-
-    Returns
-    -------
-    dict
-        Per id van een gemeten profiel een tuple van het id van het hydrovak en het peil.
-
-    Notes
-    -----
-    Er wordt alleen op de administratieve koppeling gezocht, niet ruimtelijk. In het testgebied
-    Geestmerambacht gaf dat 43 profielen zonder waterhoogte; steekproeven wezen erop dat dat vooral
-    profielen zijn die met een buffer rond het gebied zijn geselecteerd.
-
-    Volgens de oorspronkelijke toelichting niet meer nodig; wordt nergens in de plugin aangeroepen.
-    """
-    if peilcriterium != "min" and peilcriterium != "max":
-        peilcriterium = "min"
-        # logger.debug("PEILCRITERIUM AANGEPAST NAAR %s", peilcriterium)
-
-    q = (
-        """select pro.pro_id, pro.ovk_ovk_id, %s(streefpeil.waterhoogte) from 
-            pro left outer join hydroobject on (pro.ovk_ovk_id = hydroobject.id) 
-            left outer join peilgebiedpraktijk on (hydroobject.ws_in_peilgebied = peilgebiedpraktijk.code) 
-            left outer join streefpeil on (peilgebiedpraktijk.id=streefpeil.peilgebiedpraktijkid)
-        group by pro.pro_id, pro.ovk_ovk_id
-        """
-        % peilcriterium
-    )
-    prof = {}
-    for r in cur.execute(q):
-        prof[r[0]] = (r[1], r[2])
-    q = (
-        """insert into hyob_voorkeurpeil select hydroobject.id, %s(streefpeil.waterhoogte) from 
-            hydroobject left outer join peilgebiedpraktijk on (hydroobject.ws_in_peilgebied = peilgebiedpraktijk.code) 
-            left outer join streefpeil on (peilgebiedpraktijk.id=streefpeil.peilgebiedpraktijkid)
-        group by hydroobject.id"""
-        % peilcriterium
-    )
-    cur.execute(q)
-    # logger.debug("aantal gemeten profielen in een hydro_object met een peil: %d ", len(prof))
-
-    return prof
 
 
 def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
@@ -181,7 +66,7 @@ def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
 
     q_punten = """select pl.pro_id, pp.iws_volgnr, X(pp.GEOMETRY), Y(pp.GEOMETRY), pp.iws_hoogte, pl.hydro_id
            from profielen as pl inner join profielpunten as pp on (pl.pro_id = pp.pro_pro_id)
-           where pl.pro_id = %d and pp.osmomsch = "%s" 
+           where pl.pro_id = %d and pp.osmomsch = "%s"
            order by pp.iws_volgnr"""
     cur.execute(q)
 
@@ -238,29 +123,6 @@ def interpoleerafstand(l, r, p):
     """
     factor = (p - l[3]) / (r[3] - l[3])
     return l[0] + factor * (r[0] - l[0]), p
-
-
-def verrijkgemprof(cur, prof):
-    """Schrijf de geprojecteerde afstanden van de profielpunten naar de tabel ``profielpunten``.
-
-    Parameters
-    ----------
-    cur : sqlite3.Cursor
-        Cursor op de leggerdatabase.
-    prof : dict
-        Gemeten profielen met de sleutel ``proj``, zoals ``haal_meetprofielen1`` ze teruggeeft.
-
-    Notes
-    -----
-    Het vijfde element van een punt wordt gebruikt als ``OGC_FID`` van het profielpunt, maar
-    ``haal_meetprofielen1`` zet daar het id van het hydrovak. Wordt nergens in de plugin aangeroepen.
-    """
-    q = "update profielpunten set afstand = %f where OGC_FID= %d"
-    for proid in prof:
-        for p in prof[proid]["proj"]:
-            if p[4] != 0:
-                cur.execute(q % (p[0], p[4]))
-    return
 
 
 def mkmogelijktheoprofiel(talud, waterdiepte, bodembreedte, peil):
@@ -443,7 +305,6 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     """
     waterbreedte_gemeten = profgem.bounds[2] - profgem.bounds[0]
     waterbreedte_theo = proftheo.bounds[2] - proftheo.bounds[0]
-    waterdiepte_theo = proftheo.bounds[3] - proftheo.bounds[1]
     rhlb = proftheo.exterior.coords[1]  # de linkerbovenhoek resp rechterbovenhoek van een rechthoek onder
     rhrb = proftheo.exterior.coords[2]  # het rechte stuk van het theoretisch profiel (tbv overdiepte)
     oblijn = shapely.geometry.LineString(
@@ -534,40 +395,13 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
                     if (hlijn[0].coords[1][0] == xlinks) and (hlijn[2].coords[1][0] == xrechts):
                         linksover = hlijn[1].length
                         rechtsover = hlijn[2].length
-            except:
+            except Exception:
                 # logger.info("hlijn is geen MultiLineString")
                 pass
-        except:
+        except Exception:
             # logger.info("clijn is geen LineString")
             pass
     return fit, optimaal, fractie, overdiepte, linksover, rechtsover
-
-
-def altertable(cur, tabelnaam, veldnaam, veldtype):
-    """Voeg een kolom toe aan een tabel als die nog niet bestaat.
-
-    Parameters
-    ----------
-    cur : sqlite3.Cursor
-        Cursor op de database.
-    tabelnaam : str
-        Naam van de tabel.
-    veldnaam : str
-        Naam van de kolom.
-    veldtype : str
-        Type van de kolom, bijvoorbeeld ``float``, ``integer`` of ``double``.
-
-    Notes
-    -----
-    Wordt nergens in de plugin aangeroepen.
-    """
-    gevonden = 0
-    for r in cur.execute('pragma table_info("%s")' % tabelnaam):
-        if r[1] == veldnaam:
-            gevonden = 1
-    if not gevonden:
-        cur.execute('alter table "%s" add column "%s" "%s"' % (tabelnaam, veldnaam, veldtype))
-    return
 
 
 def maaktabellen(cur):
@@ -602,94 +436,6 @@ def maaktabellen(cur):
         "g_rest float, t_overdiepte float, t_overbreedte_l float, t_overbreedte_r float)"
     )
     cur.execute("vacuum")
-    return
-
-
-def controlefig(
-    gemprof,
-    theoprof,
-    afstand,
-    fit,
-    fractie,
-    overdiepte,
-    overlinks,
-    overrechts,
-    hydroid,
-    profid,
-    talud,
-    diepte,
-    breedte,
-    peil,
-):
-    """Sla een controlefiguur op van een theoretisch profiel in een gemeten profiel.
-
-    De figuur komt in de map ``cf`` (relatief aan de werkmap), met de ids en maten in de bestandsnaam.
-
-    Parameters
-    ----------
-    gemprof : shapely.geometry.Polygon
-        Gemeten profiel.
-    theoprof : shapely.geometry.Polygon
-        Theoretisch profiel, nog niet verschoven.
-    afstand : float
-        Verschuiving van het theoretisch profiel.
-    fit : float
-        Deel van het theoretisch profiel dat binnen het gemeten profiel past.
-    fractie : float
-        Deel van het gemeten profiel dat niet wordt bedekt.
-    overdiepte : float
-        Overdiepte [m].
-    overlinks : float
-        Overbreedte links [m].
-    overrechts : float
-        Overbreedte rechts [m].
-    hydroid : int
-        Id van het hydrovak.
-    profid : int
-        Id van het gemeten profiel.
-    talud : float
-        Talud (1:x) van het theoretisch profiel.
-    diepte : float
-        Waterdiepte van het theoretisch profiel [m].
-    breedte : float
-        Bodembreedte van het theoretisch profiel [m].
-    peil : float
-        Hoogte van de waterspiegel [m].
-
-    Notes
-    -----
-    Gebruikt ``PolygonPatch``, waarvan de import bovenaan de module uitstaat; een aanroep geeft dus
-    een ``NameError``. Wordt nergens in de plugin aangeroepen.
-    """
-    fnm = "cf/%d_%d_%d_%.2f_%.2f" % (profid, hydroid, talud, diepte, breedte)
-    fnm = fnm.replace(".", ",")
-    txt1 = "Hydroid: %d, profid: %d, peil: %.2f; Talud: %d; Waterdiepte: %.2f; Bodembreedte: %2f." % (
-        hydroid,
-        profid,
-        peil,
-        talud,
-        diepte,
-        breedte,
-    )
-    txt2 = "Fit: %.2f; Fractie %.2f, Overdiepte %.3f; Overbreedte links: %.1f; Overbreedte rechts: %.1f." % (
-        fit,
-        fractie,
-        overdiepte,
-        overlinks,
-        overrechts,
-    )
-    blue = "#6699cc"
-    orange = "#cc9933"
-    fig, ax = plt.subplots()
-    fig.text(0.95, 0.15, txt1, fontsize=7, color="black", ha="right", va="bottom", alpha=0.9)
-    fig.text(0.95, 0.10, txt2, fontsize=7, color="black", ha="right", va="bottom", alpha=0.9)
-    p2 = PolygonPatch(gemprof, fc=blue, ec=blue, alpha=0.5)
-    ax.add_patch(p2)
-    p1 = PolygonPatch(shapely.affinity.translate(theoprof, afstand, 0.0, 0.0), fc=orange, ec=orange, alpha=0.5)
-    ax.add_patch(p1)
-    ax.axis("scaled")
-    savefig(fnm, dpi=200)
-    plt.close()
     return
 
 
@@ -738,8 +484,8 @@ def doe_profinprof(
     # alleen theoretische profielen die liggen in hydro-objecten waar ook gemeten profielen zijn ophalen
     q = """select id, id, talud, diepte, bodembreedte from varianten where hydro_id='%s'"""
     qm = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil) values (%d, "%s", "m", "%s", %f)"""
-    qt = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil, t_talud, t_waterdiepte, t_bodembreedte, 
-            t_fit, t_afst, g_rest, t_overdiepte, t_overbreedte_l, t_overbreedte_r) values 
+    qt = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil, t_talud, t_waterdiepte, t_bodembreedte,
+            t_fit, t_afst, g_rest, t_overdiepte, t_overbreedte_l, t_overbreedte_r) values
             (%d, "%s", "t", "%s", %f, %f, %f, %f, %f, %f, %f, %f, %f, %f)"""
     for profielid, profiel in gemetenprofielen.items():
         try:

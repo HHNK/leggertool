@@ -161,7 +161,7 @@ class LayerManager:
         -----
         Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt. De eerste ``QgsDataSourceUri``
         (voor de tabel ``legger_source``) wordt opgebouwd maar niet gebruikt; de code die daar een
-        laag van maakte staat in commentaar. Het gelezen stijlbestand wordt niet expliciet gesloten.
+        laag van maakte staat in commentaar.
         """
         # {layer_name: [(name, layer, field, style, geometry_field, range, is_view), ...], ... }
 
@@ -409,16 +409,16 @@ class LayerManager:
                         "legger",
                         layer.style + ".qml",
                     )
-                    style = open(style_path, "r").read()
+                    with open(style_path, "r") as style_file:
+                        style = style_file.read()
 
                     # replace by column name
                     style = style.replace("<<variable>>", layer.field)
 
                     new_style_path = os.path.join(tmp_dir, "cr_" + layer.style + "_" + layer.field + ".qml")
 
-                    new_style_file = open(new_style_path, "w")
-                    new_style_file.write(style)
-                    new_style_file.close()
+                    with open(new_style_path, "w") as new_style_file:
+                        new_style_file.write(style)
 
                     log.info("add layer %s", layer.name)
                     self.add_layer_to_group(qgroup, vector_layer, new_style_path, visible=False, position=100)

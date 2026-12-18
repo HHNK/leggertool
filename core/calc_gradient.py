@@ -128,8 +128,8 @@ def calc_gradient(path_legger_db):
         """
         UPDATE geselecteerd SET
             tot_verhang=?
-        WHERE 
-            hydro_id=?      
+        WHERE
+            hydro_id=?
     """,
         [(line.tot_verhang, line.id) for line in network.graph.lines if line.tot_verhang is not None],
     )

@@ -15,7 +15,6 @@ if __name__ == "__main__":
     os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR2.app/Contents/Resources/gdal"
 
 
-from legger.db.spatialite import load_spatialite
 from legger.gui.user_message import messagebar_message
 
 VIEW_NAME = "hydroobj_sel_export_damo"
@@ -36,18 +35,16 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
 
     Notes
     -----
-    Er wordt een verbinding met de database geopend die verder niet wordt gebruikt of gesloten; de
-    view zelf wordt hier niet aangemaakt of bijgewerkt.
+    De view zelf wordt hier niet aangemaakt of bijgewerkt.
     """
     # 1. Controleer of de SQLite database bestaat
 
     # make sure (last version) of view exists
-    session = load_spatialite(sqlite_path)
 
     settings = QSettings("leggertool", "filepaths")
     try:
         init_path = settings.value("last_used_damo_export_path", type=str)
-    except:
+    except Exception:
         init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
     output_path, _ = QFileDialog.getSaveFileName(

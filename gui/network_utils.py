@@ -140,27 +140,3 @@ class LeggerMapVisualisation(object):
                         point = part[4].geometry().interpolate(length)
                         self.hover_marker.setCenter(transform.transform(point.asPoint()))
                         return
-
-    def hover_map(self, point_geometry):
-        """Niet uitgewerkt; doet niets.
-
-        Parameters
-        ----------
-        point_geometry : object
-            Niet gebruikt.
-        """
-        pass
-
-    def show_selectable_points(self, graph_tree):
-        """Niet uitgewerkt; doet niets.
-
-        Parameters
-        ----------
-        graph_tree : object
-            Niet gebruikt.
-        """
-        pass
-
-    def hide_selectable_points(self):
-        """Niet uitgewerkt; doet niets."""
-        pass

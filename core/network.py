@@ -12,34 +12,9 @@ from typing import List
 
 from legger.db.spatialite import load_spatialite
 
-DISTANCE_PROPERTER_NR = 0
-FEAT_ID_PROPERTER_NR = 1
-
 min_flow = 0.0000001
 
 logger = logging.getLogger(__name__)
-
-
-def merge_dicts(x, y):
-    """Voeg twee dictionaries samen tot een nieuwe dictionary.
-
-    Stamt uit de tijd van Python 2; in Python 3 kan dit met ``{**x, **y}``.
-
-    Parameters
-    ----------
-    x : dict
-        Eerste dictionary; wordt gekopieerd en niet gewijzigd.
-    y : dict
-        Tweede dictionary; bij gelijke sleutels gaat de waarde uit ``y`` voor.
-
-    Returns
-    -------
-    dict
-        Nieuwe dictionary met de inhoud van ``x`` en ``y``.
-    """
-    z = x.copy()
-    z.update(y)
-    return z
 
 
 class Definitions(object):
@@ -318,26 +293,6 @@ class Line(Definitions):
         else:  # self.debiet_3di < 0:
             return self.length * 5
 
-    def weight_rev(self):
-        """Geef een routeringsgewicht dat tegen het 3Di-debiet in lopen goedkoop maakt.
-
-        Returns
-        -------
-        float
-            De lengte als het 3Di-debiet ontbreekt, de lengte maal 5 bij een positief debiet en
-            de lengte gedeeld door 5 in de overige gevallen (negatief of nul).
-
-        Notes
-        -----
-        Wordt binnen de plugin nergens aangeroepen.
-        """
-        if self.debiet_3di is None:
-            return self.length
-        elif self.debiet_3di > 0:
-            return self.length * 5
-        else:  # self.debiet_3di < 0:
-            return self.length / 5
-
     def reverse(self):
         """Draai de vastgelegde richting van de lijn om.
 
@@ -563,23 +518,6 @@ class Node(Definitions):
             "outflow_debiet": sum([(abs(getattr(l, field)) if getattr(l, field) is not None else 0) for l in outflow]),
         }
 
-    def flow_modified(self):
-        """Geef ``flow`` met als modus de tekst ``"debiet_modified"``.
-
-        Returns
-        -------
-        dict
-            Zie ``flow``.
-
-        Notes
-        -----
-        ``"debiet_modified"`` is geen modus uit ``Definitions`` (``DEBIET_CORRECTED`` is
-        ``"corrected"``). ``flow`` valt daardoor terug op ``debiet_3di``, zodat de uitkomst gelijk
-        is aan ``flow()`` in de modus ``DEBIET_3DI`` en niet het herverdeelde debiet bevat. Wordt
-        binnen de plugin nergens aangeroepen.
-        """
-        return self.flow("debiet_modified")
-
 
 class Graph(Definitions):
     """Gerichte graaf van knopen en lijnen (hydrovakken).
@@ -679,18 +617,6 @@ class Graph(Definitions):
             De lijn op die index.
         """
         return self.lines[nr]
-
-    def correct_direction_on_debiet_3di(self):
-        """Draai elke lijn met een negatief 3Di-debiet om, zodat alle 3Di-debieten niet negatief zijn."""
-        for line in self.lines:
-            if line.debiet_3di is not None and line.debiet_3di < 0:
-                line.reverse()
-
-    def correct_direction_on_debiet_modified(self):
-        """Draai elke lijn met een negatief herverdeeld debiet om."""
-        for line in self.lines:
-            if line.debiet_modified is not None and line.debiet_modified < 0:
-                line.reverse()
 
     def get_startnodes(self, modus=Definitions.DEBIET_3DI, ignore_manual=False) -> List[Node]:
         """Geef de startknopen: de benedenstroomse eindpunten van het netwerk.
@@ -918,8 +844,8 @@ class Network(object):
                 routing_gewicht=?,
                 debiet_aangepast=?,
                 debiet=COALESCE(debiet_opgelegd, ?)
-            WHERE 
-                id=?      
+            WHERE
+                id=?
         """,
             [
                 (
@@ -939,8 +865,8 @@ class Network(object):
             UPDATE graph_nodes SET
                 org_wb=?,
                 new_wb=?
-            WHERE 
-                id=?      
+            WHERE
+                id=?
         """,
             [
                 (
@@ -953,9 +879,9 @@ class Network(object):
         )
 
         self.db_cursor.execute("""
-                    UPDATE graph_nodes 
+                    UPDATE graph_nodes
                     SET
-                        wb_diff= (org_wb - new_wb)      
+                        wb_diff= (org_wb - new_wb)
                 """)
 
         self.db_cursor.execute("""SELECT UpdateLayerStatistics(\'hydroobject\');""")
@@ -988,15 +914,15 @@ class Network(object):
             -- registreer de geometry (alleen bij debuggen)
             --SELECT RecoverGeometryColumn( 'tmp_line_nodes' , 'geometry' , 28992 , 'POINT' );
 
-            -- combineer begin en eindpunten tot unieke punten voor elke locatie 
+            -- combineer begin en eindpunten tot unieke punten voor elke locatie
             DROP TABLE IF EXISTS graph_nodes;
 
             CREATE TABLE graph_nodes AS
-            SELECT 
-            ROW_NUMBER() OVER (ORDER BY id) as id, 
-            geometry, 
-            0.0 as org_wb, 
-            0.0 as new_wb, 
+            SELECT
+            ROW_NUMBER() OVER (ORDER BY id) as id,
+            geometry,
+            0.0 as org_wb,
+            0.0 as new_wb,
             0.0 as wb_diff,
             group_concat(id) as tmp_line_node_id, group_concat(ids) as tmp_line_node_ids
             FROM
@@ -1011,11 +937,11 @@ class Network(object):
             DROP TABLE IF EXISTS graph_lines;
 
             CREATE TABLE graph_lines AS
-            SELECT 
-                ho.id as hydro_id, 
-                gns.id as startnode_id, 
-                gns.tmp_line_node_ids, 
-                gne.id as endnode_id, 
+            SELECT
+                ho.id as hydro_id,
+                gns.id as startnode_id,
+                gns.tmp_line_node_ids,
+                gne.id as endnode_id,
                 gne.tmp_line_node_ids,
                 ST_X(gns.geometry) as startx,
                 ST_Y(gns.geometry) as starty,
@@ -1065,10 +991,10 @@ class Network(object):
 
             # pseudovak length is 0
             self.db_cursor.execute("""
-                SELECT gl.hydro_id as hydro_id, gl.startnode_id, gl.endnode_id, ho.categorieoppwaterlichaam, 
-                CASE WHEN kn.soort_vak = 4 THEN 0 ELSE ST_LENGTH(ho.geometry) END, ho.debiet_3di, ho.debiet, ho.streefpeil, kn.soort_vak, 
+                SELECT gl.hydro_id as hydro_id, gl.startnode_id, gl.endnode_id, ho.categorieoppwaterlichaam,
+                CASE WHEN kn.soort_vak = 4 THEN 0 ELSE ST_LENGTH(ho.geometry) END, ho.debiet_3di, ho.debiet, ho.streefpeil, kn.soort_vak,
                 ho.duiker_count, v.verhang, ho.eindpunt_geselecteerd
-                FROM 
+                FROM
                     graph_lines gl
                 INNER JOIN hydroobject ho ON ho.id = gl.hydro_id
                 INNER JOIN kenmerken kn ON ho.id = kn.hydro_id
@@ -1198,9 +1124,7 @@ class Network(object):
         - De vlag ``ignore`` van ``only_without_flow`` wordt na afloop niet teruggezet.
         - De modus ``DEBIET_DB`` overschrijft vier parameters, ook als de aanroeper ze meegeeft.
         - Een lijn zonder categorie geeft in fase 2 en 3 een ``TypeError`` bij de vergelijking.
-        - Er staan resten van debuggen in de code (``if line.nr == 957: a = 1`` en
-          ``if True and ...``); die hebben geen effect op de uitkomst. De filter van
-          ``primary_start_nodes`` is gelijk aan die van ``all_start_nodes``.
+        - De filter van ``primary_start_nodes`` is gelijk aan die van ``all_start_nodes``.
         """
         # line_nr, weight, freeze
         tree = [[None, float("inf"), False, n.min_category] for n in self.graph.nodes]
@@ -1239,9 +1163,6 @@ class Network(object):
         while len(queue) > 0:
             node, tot_weight = queue.pop()
             for line in node.inflow(mode, include_nones=True):
-                if line.nr == 957:
-                    a = 1
-
                 if line.ignore:
                     continue
 
@@ -1276,9 +1197,6 @@ class Network(object):
                 line: Line
                 if line.ignore:
                     continue
-
-                if line.id == 957:
-                    a = 1
 
                 if line.category <= primary_forced_category:
                     to_node = line.end_node()
@@ -1338,9 +1256,6 @@ class Network(object):
                 if line.ignore:
                     continue
                 line: Line
-
-                if line.nr == 957:
-                    a = 1
 
                 to_node = line.inflow_node(mode)
                 if tree[to_node.nr][2]:
@@ -1455,7 +1370,7 @@ class Network(object):
                 weight_inflow = tree[line.inflow_node(mode).nr][1]
                 weight_outflow = tree[line.outflow_node(mode).nr][1]
                 if weight_inflow is not None and weight_outflow is not None:
-                    if True and line.debiet(mode) is not None:
+                    if line.debiet(mode) is not None:
                         line.extra_data["weight"] = weight_outflow
                     elif weight_inflow < weight_outflow:
                         line.extra_data["weight"] = weight_outflow
@@ -1551,7 +1466,7 @@ class Network(object):
                 weight_inflow = tree[line.inflow_node(mode).nr][1]
                 weight_outflow = tree[line.outflow_node(mode).nr][1]
                 if weight_inflow is not None and weight_outflow is not None:
-                    if True and line.debiet(mode) is not None:
+                    if line.debiet(mode) is not None:
                         line.extra_data["weight"] = weight_outflow
                     elif weight_inflow < weight_outflow:
                         line.extra_data["weight"] = weight_outflow
@@ -1772,7 +1687,6 @@ class Network(object):
 
                     # at this moment nothing has processed last loop
                     if node == last_node:
-                        print(node.id)
                         category = 3
                         all_category = 3
                         if c_last_repeated >= 4:

@@ -295,7 +295,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         settings = QSettings("leggertool", "filepaths")
         try:
             init_path = settings.value("last_used_DAMO_path", type=str)
-        except:
+        except Exception:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
         DAMO_datasource = QFileDialog.getExistingDirectory(
@@ -322,7 +322,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         settings = QSettings("leggertool", "filepaths")
         try:
             init_path = settings.value("last_used_legger_spatialite_path", type=str)
-        except:
+        except Exception:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
         database = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
@@ -368,7 +368,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         settings = QSettings("leggertool", "filepaths")
         try:
             init_path = settings.value("last_used_legger_spatialite_path", type=str)
-        except:
+        except Exception:
             init_path = os.path.expanduser("~")  # get path to respectively "user" folder
 
         database = QFileDialog.getSaveFileName(

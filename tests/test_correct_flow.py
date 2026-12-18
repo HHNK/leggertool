@@ -151,8 +151,6 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
         input order (to make sure order of input don't influence results)"""
         self.lines[0].debiet_3di = -self.lines[0].debiet_3di
 
-        oid = self.nodes[1].id
-
         for i in range(0, 5):
             lines = deepcopy(self.lines)
             nodes = deepcopy(self.nodes)

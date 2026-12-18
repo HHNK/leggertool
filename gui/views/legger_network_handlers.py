@@ -240,8 +240,6 @@ class LeggerWidgetHandlers:
         Kolom ``hover``: de kaartlaag voor de hover van startpunten wordt
         geleegd. Staat de hover aan, dan komt het punt van het gebied in die
         laag.
-
-        De variabele ``value`` wordt gelezen maar niet gebruikt.
         """
         if self.area_model.columns[index.column()].get("field") == "selected":
             # clear display elements
@@ -278,8 +276,6 @@ class LeggerWidgetHandlers:
         elif self.area_model.columns[index.column()].get("field") == "hover":
             ids = [feat.id() for feat in self.vl_startpoint_hover_layer.getFeatures()]
             self.vl_startpoint_hover_layer.dataProvider().deleteFeatures(ids)
-
-            value = self.area_model.data(index, role=Qt.DisplayRole)
 
             if self.area_model.data(index, role=Qt.CheckStateRole) == Qt.Checked:
                 features = []

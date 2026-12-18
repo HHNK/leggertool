@@ -484,7 +484,7 @@ class TreeNetwork(Network):
 
                 if upstream_hydrovak["target_level"] is not None and upstream_hydrovak["target_level"] != target_level:
                     # do something with keeping last target_level
-                    endpoint_feature = add_point(hydrovak["feat_id"], "target", hydrovak["in_node"])
+                    add_point(hydrovak["feat_id"], "target", hydrovak["in_node"])
                     # stop for this branch
                     hydrovak["end_arc_type"] = "target"
                     continue
@@ -537,7 +537,7 @@ class TreeNetwork(Network):
                     new_parent_tree_item = split_item
 
                 if len(upstream_hydrovak["upstream_line_nrs"]) == 0:
-                    endpoint_feature = add_point(upstream_hydrovak["feat_id"], "end", upstream_hydrovak["in_node"])
+                    add_point(upstream_hydrovak["feat_id"], "end", upstream_hydrovak["in_node"])
                     upstream_hydrovak["end_arc_type"] = "end"
 
                 loop_upstream_arcs(
@@ -563,7 +563,7 @@ class TreeNetwork(Network):
             }
         )
 
-        feature = add_line(hydrovak)
+        add_line(hydrovak)
 
         new_tree_item = LeggerTreeItem(hydrovak, root_node)
         root_node.appendChild(new_tree_item)

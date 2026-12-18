@@ -3,7 +3,7 @@
 
 import os
 
-from qgis.core import QgsDataSourceUri, QgsField, QgsProject, QgsVectorLayer
+from qgis.core import QgsDataSourceUri, QgsField, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
 from legger.gui.map_layers import LayerManager

@@ -118,7 +118,7 @@ class LeggerWidgetVariants:
                 self.session.query(Varianten)
                 .join(BegroeiingsVariant)
                 .filter(Varianten.hydro == hydro_object)
-                .filter(Varianten.standaard_profiel_code != None)
+                .filter(Varianten.standaard_profiel_code.is_not(None))
                 .order_by(Varianten.diepte)
             )
         elif self.active_begroeiings_variant is not None:
@@ -131,7 +131,6 @@ class LeggerWidgetVariants:
 
         from legger import settings
 
-        verhang = 3.0
         color_map = (
             (1.0, settings.LOW_COLOR),
             (3.0, settings.OK_COLOR),

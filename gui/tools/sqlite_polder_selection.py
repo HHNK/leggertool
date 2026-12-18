@@ -9,7 +9,7 @@ Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 import logging
 import os
 
-from qgis.PyQt.QtCore import QObject, Qt
+from qgis.PyQt.QtCore import QObject
 
 from legger.gui.views.polder_selection import PolderSelectionWidget
 
