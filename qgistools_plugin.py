@@ -4,7 +4,7 @@ import logging
 import os.path
 
 from qgis.core import QgsSettings
-from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings, QTranslator, pyqtSignal, qVersion
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QTranslator, pyqtSignal
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
@@ -37,11 +37,6 @@ class Legger(QObject):
         super(Legger, self).__init__(iface)
 
         self.iface = iface
-
-        try:
-            from . import remote_debugger_settings
-        except ImportError:
-            pass
 
         # initialize plugin directory
         self.plugin_dir = os.path.join(os.path.dirname(__file__), os.path.pardir)
@@ -175,12 +170,6 @@ class Legger(QObject):
         self.tools.append(self.load_profiles)
         self.tools.append(self.network_tool)
         self.tools.append(self.set_begroeiingsvariant)
-
-        try:
-            import remote_debugger_settings
-        except:
-            log.info("no remote debugger activated")
-            pass
 
         for tool in self.tools:
             if hasattr(tool, "get_action"):

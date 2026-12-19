@@ -8,8 +8,6 @@ extend-exclude = [
     # gegenereerd door pyrcc en pyuic
     "resources.py",
     "gui/views/ui",
-    # lokale instelling voor de debugger; staat in .gitignore
-    "remote_debugger_settings.py",
 ]
 
 [lint]
@@ -63,6 +61,5 @@ indent-style = "space"
 "gui/views/legger_network_widget.py" = ["N803"]
 "gui/views/network_graph_widgets.py" = ["E741"]
 "gui/views/polder_selection.py" = ["N803", "N806"]
-"qgistools_plugin.py" = ["E722", "F401"]
 "tests/test_correct_flow.py" = ["D209", "D403"]
 "tools/dev/debug_verhang_berekening.py" = ["F841", "N806"]
