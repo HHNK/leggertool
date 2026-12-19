@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog
 
 from legger.core.profile_match_a import haal_meetprofielen1
+from legger.core.theoretical_profiles import create_variants
 from legger.db.legger_database import load_spatialite
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 from legger.gui.views.polder_selection import PolderSelectionWidget
@@ -80,3 +81,17 @@ def test_keuze_voor_verdwenen_variant_laat_gekozen_profiel_staan(hoofdvenster):
 
     assert gekozen is not None
     assert node.hydrovak.get("selected_variant_id") == gekozen
+
+
+def test_varianten_berekenen_zonder_hydrovakken_om_te_berekenen(ketendatabase):
+    con = load_spatialite(ketendatabase)
+    con.execute("UPDATE kenmerken SET soort_vak = 1")
+    con.commit()
+    voor = con.execute("SELECT count(*) FROM varianten").fetchone()
+    con.close()
+
+    create_variants(ketendatabase)
+
+    con = load_spatialite(ketendatabase)
+    assert con.execute("SELECT count(*) FROM varianten").fetchone() == voor
+    con.close()

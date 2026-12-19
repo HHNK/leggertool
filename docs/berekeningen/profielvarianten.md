@@ -139,10 +139,9 @@ afvoer en inlaat alleen als de betreffende hydraulische diepte minstens 0,05 m i
 - De omtrek `P` wordt berekend met de waterbreedte, niet met de lengte van bodem en taluds.
 - Is na 1000 stappen geen profiel gevonden, dan komt er voor die diepte en begroeiingsvariant
   geen variant, zonder melding.
-- Is er geen enkele variant berekend, dan bevat het INSERT-statement geen waarden. Dat geval
-  wordt niet apart afgehandeld (vermoedelijk een SQL-fout; niet getest).
-- De bovengrens van 15 m staat in een variabele met de naam `last_category`;
-  `HydroObject.bottom_width_from_water_width` staat twee keer in de klasse.
+- Is er geen enkele variant berekend, dan wordt er niets weggeschreven en blijft de tabel
+  `varianten` zoals hij was.
+- De bovengrens van 15 m staat in een variabele met de naam `last_category`.
 - `HydroObject.set_grondsoort` past de norm aan, maar niet de lijst met breedtegrenzen
   (`check_water_widths`); die blijft horen bij de grondsoort waarmee het object is gemaakt.
 - `get_profile_and_gradient_from_water_width_and_legger_depth` berekent geen verhang, anders

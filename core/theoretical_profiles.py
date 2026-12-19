@@ -732,8 +732,8 @@ def create_variants(legger_db_filepath):
     Bestaande varianten met hetzelfde id worden bijgewerkt, nieuwe worden toegevoegd. Varianten die
     niet meer worden berekend, blijven staan. De waarden worden met twee decimalen weggeschreven.
 
-    Als er geen enkele variant is berekend, bevat het INSERT-statement geen waarden; dat geval
-    wordt niet apart afgehandeld.
+    Als er geen enkele variant is berekend, wordt er niets weggeschreven en blijft de tabel
+    ``varianten`` zoals hij was.
 
     De variabele ``last_slope`` wordt bijgehouden, maar er gebeurt niets mee als het talud wijzigt.
     """
@@ -991,6 +991,11 @@ def create_variants(legger_db_filepath):
             continue
 
     log.info("All potential profiles are created\n")
+
+    if not variants_table:
+        # zonder rijen is het INSERT-statement hieronder geen geldige SQL
+        log.info("Geen enkele variant berekend; de tabel varianten blijft ongewijzigd")
+        return
 
     def parse_string(value):
         """Zet een waarde om naar een tekstwaarde voor in het SQL-statement.
