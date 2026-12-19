@@ -5,7 +5,7 @@ import sqlite3
 from legger.core.theoretical_profiles import calc_pitlo_griffioen
 
 
-def create_legger_views(session: sqlite3.Connection):
+def create_legger_views(conn: sqlite3.Connection):
     """Maak de views ``hydroobjects_kenmerken`` en ``hydroobjects_selected_legger`` opnieuw aan.
 
     ``hydroobjects_kenmerken`` combineert per hydrovak de gegevens van het hydrovak, de kenmerken, het
@@ -17,10 +17,10 @@ def create_legger_views(session: sqlite3.Connection):
 
     Parameters
     ----------
-    session : sqlite3.Connection
+    conn : sqlite3.Connection
         Verbinding met de leggerdatabase, met SpatiaLite geladen.
     """
-    session.executescript(
+    conn.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_kenmerken;
 
@@ -118,39 +118,39 @@ def create_legger_views(session: sqlite3.Connection):
         """
     )
 
-    # session.execute(
+    # conn.execute(
     #     """
     #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
     #           f_geometry_column, read_only)
     #         VALUES('hydroobjects_kenmerken', 'geometry', 'id', 'hydroobject', 'geometry', 1);
     #     """)
     #
-    # session.execute(
+    # conn.execute(
     #     """
     #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
     #           f_geometry_column, read_only)
     #         VALUES('hydroobjects_kenmerken', 'line', 'id', 'hydroobject', 'geometry', 1);
     #     """)
     #
-    # session.execute(
+    # conn.execute(
     #     """
     #         SELECT InvalidateLayerStatistics('hydroobject');
     #     """)
     #
-    # session.execute(
+    # conn.execute(
     #     """
     #         SELECT UpdateLayerStatistics('hydroobject');
     #     """)
     #
-    # session.execute(
+    # conn.execute(
     #     """
     #         SELECT UpdateLayerStatistics('hydroobjects_kenmerken');
     #     """)
 
-    session.commit()
+    conn.commit()
 
     ### view for getting all legger results, including additional performance indicators
-    session.executescript(
+    conn.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_selected_legger;
 
@@ -361,19 +361,19 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
 
     conn.commit()
 
-    # session.execute(
+    # conn.execute(
     #     """
     #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
     #           f_geometry_column, read_only)
     #         VALUES('hydroobjects_selected_legger', 'geometry', 'id', 'hydroobject', 'geometry', 1);
     #     """)
     #
-    # session.execute(
+    # conn.execute(
     #     """
     #         SELECT UpdateLayerStatistics('hydroobjects_selected_legger');
     #     """)
 
-    # session.executescript(
+    # conn.executescript(
     #     """
     #     DROP VIEW IF EXISTS begroeiingsadvies;
     #     CREATE VIEW begroeiingsadvies AS
@@ -465,7 +465,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     #         SELECT RecoverGeometryColumn( 'begroeiingsadvies' , 'geometry' , 28992 , 'LINESTRING' );
     #      """)
 
-    # session.execute(
+    # conn.execute(
     #     """
     #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
     #           f_geometry_column, read_only)

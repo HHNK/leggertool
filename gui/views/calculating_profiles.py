@@ -293,7 +293,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
 
         # export button
         self.run_export_button = QtWidgets.QPushButton(self)
-        self.run_export_button.clicked.connect(self.export_to_gdb)
+        self.run_export_button.clicked.connect(self.export_to_gpkg)
         self.export_help_button = QtWidgets.QPushButton(self)
         self.export_help_button.setText("Uitleg")
         self.export_help_button.clicked.connect(
@@ -560,13 +560,8 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         calc_gradient(self.polder_datasource)
         self.feedbacktext.setText("Totaal gradient berekend")
 
-    def export_to_gdb(self):
-        """Schrijf de legger naar een GeoPackage dat de gebruiker in een dialoog kiest.
-
-        Notes
-        -----
-        De naam verwijst naar een geodatabase (gdb), maar de export gaat naar een GeoPackage.
-        """
+    def export_to_gpkg(self):
+        """Schrijf de legger naar een GeoPackage dat de gebruiker in een dialoog kiest."""
         from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
 
         gelukt = export_sqlite_view_to_geopackage(self.polder_datasource, self)

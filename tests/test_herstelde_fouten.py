@@ -51,7 +51,7 @@ def test_export_meldt_geen_succes_na_annuleren(ketendatabase, iface, monkeypatch
     widget = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
     monkeypatch.setattr(QFileDialog, "getSaveFileName", geannuleerd)
 
-    widget.export_to_gdb()
+    widget.export_to_gpkg()
 
     assert widget.feedbacktext.toPlainText() == "Geen bestand gekozen, er is niets geëxporteerd."
     widget.close()
@@ -62,7 +62,7 @@ def test_export_meldt_succes_na_schrijven(ketendatabase, iface, monkeypatch, tmp
     doel = str(tmp_path / "export.gpkg")
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (doel, ""))
 
-    widget.export_to_gdb()
+    widget.export_to_gpkg()
 
     assert widget.feedbacktext.toPlainText() == "Export gelukt."
     assert (tmp_path / "export.gpkg").exists()
