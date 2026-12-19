@@ -265,9 +265,13 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
         Notes
         -----
-        Het berichtvenster wordt niet met ``exec_`` of ``show`` geopend, maar als widget aan de groep "Uitleg"
-        toegevoegd; elke klik voegt er een toe.
+        Het berichtvenster wordt niet met ``exec_`` geopend, maar als widget aan de groep "Uitleg" toegevoegd.
+        Dat gebeurt één keer; een volgende klik toont hetzelfde bericht opnieuw.
         """
+        if getattr(self, "msg_upper_row", None) is not None:
+            self.msg_upper_row.show()
+            return
+
         self.msg_upper_row = QtWidgets.QMessageBox(self)
         self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
         self.msg_upper_row.setText("<b>Het selecteren van een leggerdatabase<b>")
