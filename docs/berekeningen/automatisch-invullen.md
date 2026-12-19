@@ -97,8 +97,10 @@ keuze terug en commit niet zelf.
 
 ## Bekende aandachtspunten
 
-- Een hydrovak zonder debiet geeft een fout bij het berekenen van het verhang (`abs(None)`), en
-  bij het invullen geeft een hydrovak zonder grondsoort een fout in `get_gradient_norm`. Daar
+- Een hydrovak zonder debiet telt als een hydrovak met debiet 0: de standaardprofielen worden
+  toegevoegd met een verhang van 0 en bij het invullen geldt de kleinste debietklasse. De
+  datacontrole meldt deze hydrovakken.
+- Bij het invullen geeft een hydrovak zonder grondsoort een fout in `get_gradient_norm`. Daar
   wordt niet op gecontroleerd.
 - De grondsoort wordt hoofdlettergevoelig met de csv vergeleken. In de csv staat `Veen`; een
   grondsoort `veen` krijgt dus de profielen van `overig`. `get_gradient_norm` vergelijkt wel

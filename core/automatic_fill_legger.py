@@ -253,8 +253,8 @@ class AutomaticFillLegger(object):
         ``hydro_id`` en ``standaard_profiel_code`` blijven dan zoals ze waren. De wijzigingen worden
         direct gecommit.
 
-        Een ``debiet`` van None geeft een ``TypeError`` (``abs(None)``); daar wordt niet op
-        gecontroleerd. Bij de inlaat is er geen ondergrens voor de diepte, anders dan in
+        Een ``debiet`` van None telt als 0: de standaardprofielen worden toegevoegd met een verhang
+        van 0. Bij de inlaat is er geen ondergrens voor de diepte, anders dan in
         ``theoretical_profiles.create_variants``.
         """
         options = [
@@ -265,7 +265,7 @@ class AutomaticFillLegger(object):
             option["afvoer_leidend"] = 1
 
             option["verhang"] = calc_pitlo_griffioen(
-                abs(debiet),
+                abs(debiet) if debiet is not None else 0.0,
                 float(option.get("hbbreedte")),
                 float(option.get("hdiepte")),
                 float(option.get("htalud")),
@@ -494,8 +494,8 @@ class AutomaticFillLegger(object):
         De keuzes worden bijgehouden per code van het hydrovak; hydrovakken met dezelfde code
         overschrijven elkaar.
 
-        Een hydrovak zonder debiet of zonder grondsoort geeft een fout (``abs(None)`` in
-        ``add_default_variants``, ``None.lower()`` in ``get_gradient_norm``); daar wordt niet op
+        Een hydrovak zonder debiet telt als een hydrovak met debiet 0. Een hydrovak zonder
+        grondsoort geeft een fout (``None.lower()`` in ``get_gradient_norm``); daar wordt niet op
         gecontroleerd. Voor de controle op None geldt hetzelfde als bij ``add_default_profiles``.
         """
         hydrovak_selected = {}
@@ -583,7 +583,7 @@ class AutomaticFillLegger(object):
                 len(selected_variants) == 0
                 and profiel_breedte is not None
                 and debiet_inlaat is not None
-                and debiet <= 0.042
+                and (debiet or 0.0) <= 0.042
                 and debiet_inlaat <= 0.042
             ):
                 for option in varianten:

@@ -20,7 +20,7 @@ naast [bevindingen.md](bevindingen.md).
 | `core/calc_gradient.py` | `UPDATE geselecteerd SET tot_verhang='NULL'` zet de tekst `'NULL'`, niet een lege waarde. |
 | `core/theoretical_profiles.py`, `calc_pitlo_griffioen` | Bij `B == 0` komt de vaste waarde 99999999 terug, zonder terugval op Manning. De omtrek is `waterbreedte + 2 * (1 - begroeiingsdeel) * diepte`. |
 | `core/theoretical_profiles.py`, `create_variants` | Na 1000 iteraties zonder uitkomst komt er stil geen variant. |
-| `core/automatic_fill_legger.py` | `abs(debiet)` geeft een `TypeError` bij een hydrovak zonder debiet. De grondsoort wordt hoofdlettergevoelig vergeleken (`veen` valt onder `overig`). Alleen het verhang bij inlaat wordt aan de norm getoetst. De kolom `prioriteit` van de csv wordt niet gebruikt. |
+| `core/automatic_fill_legger.py` | De grondsoort wordt hoofdlettergevoelig vergeleken (`veen` valt onder `overig`). Alleen het verhang bij inlaat wordt aan de norm getoetst. De kolom `prioriteit` van de csv wordt niet gebruikt. |
 | `core/automatic_fill_legger.py`, `save_to_database` | Filtert op `option["variant"]` (altijd gevuld) en niet op `variant_id`. |
 | `db/read_data_and_make_leggerdatabase.py` | `debiet_3di` (en daarmee `debiet`) wordt gevuld met `debiet_fme * richting_fme`; het 3Di-debiet komt alleen in `debiet_score_matched`. Dat is bewust: de debieten komen via FME. Het pad naar `ogr2ogr.exe` gaat uit van Windows. |
 | `db/sqlalchemy_add_columns.py` | Een kale `except:` slikt elke fout bij het toevoegen van een kolom. Na een `CompileError` gaat de vergelijking door met de gegevens van een eerdere kolom. |

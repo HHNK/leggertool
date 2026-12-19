@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from qgis.core import QgsFeature, QgsFields
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog
 
+from legger.core.automatic_fill_legger import automatic_fill_legger
 from legger.core.profile_match_a import haal_meetprofielen1
 from legger.core.theoretical_profiles import create_variants
 from legger.db.legger_database import load_spatialite
@@ -126,3 +127,27 @@ def test_variantlijnen_opnieuw_tekenen_geeft_geen_dubbele_lijnen(hoofdvenster):
     grafiek.add_variant_lines(None)
 
     assert len(grafiek.listDataItems()) == aantal
+
+
+def test_standaardprofielen_ook_voor_hydrovak_zonder_debiet(ketendatabase):
+    con = load_spatialite(ketendatabase)
+    hydro_id, code = con.execute(
+        "SELECT h.id, h.code FROM hydroobject h JOIN kenmerken k ON k.hydro_id = h.id "
+        "JOIN varianten v ON v.hydro_id = h.id WHERE k.soort_vak IS NULL AND v.standaard_profiel_code IS NOT NULL "
+        "ORDER BY h.id LIMIT 1"
+    ).fetchone()
+    con.execute("DELETE FROM geselecteerd WHERE hydro_id = ?", (hydro_id,))
+    con.execute("DELETE FROM varianten WHERE hydro_id = ? AND standaard_profiel_code IS NOT NULL", (hydro_id,))
+    con.execute("UPDATE hydroobject SET debiet = NULL WHERE id = ?", (hydro_id,))
+    con.commit()
+    con.close()
+
+    automatic_fill_legger(ketendatabase, add_only=True)
+    automatic_fill_legger(ketendatabase, fill_where_possible=True)
+
+    con = load_spatialite(ketendatabase)
+    (aantal,) = con.execute(
+        "SELECT count(*) FROM varianten WHERE hydro_id = ? AND standaard_profiel_code IS NOT NULL", (hydro_id,)
+    ).fetchone()
+    con.close()
+    assert aantal > 0
