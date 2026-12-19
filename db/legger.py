@@ -4,7 +4,7 @@ import datetime
 import logging
 
 from geoalchemy2.types import Geometry
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql.expression import ClauseElement
 
@@ -89,14 +89,9 @@ class Peilen(Base):
 
     Een rij is één peilgebied (multipolygoon) met code, zomerpeil, winterpeil en de kolommen
     ``peil_wsa`` en ``keuze_wsa``.
-
-    Notes
-    -----
-    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
     """
 
     __tablename__ = "peilen"
-    extend_existing = True
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(20))
@@ -121,14 +116,9 @@ class Waterdeel(Base):
     """Tabel ``waterdeel``: de watervlakken.
 
     Een rij is één watervlak (multipolygoon) met omtrek en oppervlak.
-
-    Notes
-    -----
-    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
     """
 
     __tablename__ = "waterdeel"
-    extend_existing = True
 
     id = Column(Integer, primary_key=True, index=True)
     shape_length = Column(Float)
@@ -151,14 +141,9 @@ class Categorie(Base):
 
     Een rij is één categorie (primair, secundair, ...) met de kleinste en grootste diepte waarvoor
     profielvarianten worden gemaakt en het standaard talud.
-
-    Notes
-    -----
-    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
     """
 
     __tablename__ = "categorie"
-    extend_existing = True
 
     categorie = Column(Integer(), primary_key=True, index=True)
     naam = Column(String(20))
@@ -184,15 +169,10 @@ class HydroObject(Base):
     verschillende bronnen en het debiet waarmee gerekend wordt, de koppeling met 3Di, de
     begroeiingsvariant, gegevens voor de routing (eindpunt, omgedraaid, gewicht), de maten van het
     kijkprofiel en opmerkingen en waarschuwingen.
-
-    Notes
-    -----
-    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
     De relatie ``profielen`` wordt na de klasse ``Profielen`` toegevoegd.
     """
 
     __tablename__ = "hydroobject"
-    extend_existing = True
 
     id = Column(Integer, primary_key=True, index=True)
     geometry = Column("GEOMETRY", Geometry(geometry_type="MULTILINESTRING", srid=28992, spatial_index=True))
@@ -469,10 +449,6 @@ class GeselecteerdeProfielen(Base):
 
     Een rij legt voor één hydrovak vast welke profielvariant gekozen is, wanneer dat gebeurde en wat
     het totale verhang is. ``hydro_id`` is de sleutel, dus er is hooguit één keuze per hydrovak.
-
-    Notes
-    -----
-    De ``UniqueConstraint`` staat als losse uitdrukking in de klasse en niet in ``__table_args__``.
     """
 
     __tablename__ = "geselecteerd"
@@ -482,12 +458,9 @@ class GeselecteerdeProfielen(Base):
     selected_on = Column(DateTime, default=datetime.datetime.utcnow)
     tot_verhang = Column(Float)
 
-    # hydro_verhang = Column(Float)
-
     hydro = relationship(HydroObject, back_populates="geselecteerd")
 
     variant = relationship(Varianten)
-    UniqueConstraint("hydro_id", "variant_id", name="hydro_variant_unique")
     # back_populates="geselecteerd")
 
 
@@ -547,14 +520,9 @@ class DuikerSifonHevel(Base):
 
     Een rij is één kunstwerk (lijn) met code, categorie, afmetingen van de opening en hoogtes van de
     binnenonderkant, aangevuld met debiet, de koppeling met 3Di en het hydrovak waar het bij hoort.
-
-    Notes
-    -----
-    ``extend_existing`` staat hier als los klasse-attribuut en niet in ``__table_args__``.
     """
 
     __tablename__ = "duikersifonhevel"
-    extend_existing = True
 
     id = Column(Integer, primary_key=True, index=True)
     geometry = Column("GEOMETRY", Geometry(geometry_type="MULTILINESTRING", srid=28992, spatial_index=True))
