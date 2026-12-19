@@ -110,9 +110,6 @@ def create_legger_views(session: sqlite3.Connection):
         INSERT INTO views_geometry_columns(view_name, view_geometry, view_rowid, f_table_name, f_geometry_column, read_only)
             VALUES ('hydroobjects_kenmerken', 'geometry', 'id', 'hydroobject', 'geometry', 1);
 
-        SELECT RecoverGeometryColumn( 'hydroobjects_kenmerken' , 'geometry' , 28992 , 'LINESTRING');
-        SELECT RecoverGeometryColumn( 'hydroobjects_kenmerken' , 'line' , 28992 , 'LINESTRING');
-
         SELECT InvalidateLayerStatistics('hydroobject');
         SELECT UpdateLayerStatistics('hydroobject');
         SELECT InvalidateLayerStatistics('hydroobjects_kenmerken');
@@ -205,9 +202,6 @@ def create_legger_views(session: sqlite3.Connection):
             LEFT OUTER JOIN geselecteerd s ON h.id = s.hydro_id
             LEFT OUTER JOIN varianten v ON s.variant_id = v.id
             LEFT OUTER JOIN profielfiguren p ON v.id = p.profid;
-
-         --DELETE FROM views_geometry_columns WHERE view_name = 'hydroobjects_selected_legger';
-         SELECT RecoverGeometryColumn( 'hydroobjects_selected_legger' , 'geometry' , 28992 , 'LineString' );
         """
     )
 
