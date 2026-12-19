@@ -10,3 +10,4 @@ en [berekeningen/](../berekeningen/README.md).
 | `stappenplan.md` | oorspronkelijk stappenplan met invoer en uitvoer per stap |
 | `uitgangspunten.md` | uitgangspunten van toen (QGIS 2.18, Python 2.7) |
 | `begroeiings_module.md` | aantekening over kaartbeelden voor de begroeiingsmodule |
+| `replace_varianten.sql` | handmatige sql-aantekeningen uit 2023 om varianten te vervangen en keuzes terug te zetten; vermoedelijk eenmalig gebruikt |

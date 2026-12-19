@@ -1,3 +1,13 @@
+-- Gearchiveerd op 19 december 2026.
+--
+-- Handmatige aantekeningen om de varianten in een bestaande leggerdatabase te vervangen en de
+-- eerdere keuzes terug te zetten. Toegevoegd op 11 december 2023 door Wouter van Esse (commit
+-- d175c42, toen sql_models/replace_varianten.sql); sindsdien niet gewijzigd.
+--
+-- Vermoedelijk eenmalig gebruikt, bij een correctie van de grondsoorten: de tabel
+-- HydroObject_grondsoort en de kolom geselecteerd.hydro_verhang bestaan niet in een database die
+-- de plugin aanmaakt. De plugin voert dit script niet uit en leest hydro_verhang nergens.
+
 -- backup bestaande varianten en geselecteerde varianten
 CREATE TABLE geselecteerd_backup AS
 SELECT * FROM geselecteerd
