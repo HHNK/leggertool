@@ -624,10 +624,9 @@ class AutomaticFillLegger(object):
 
         Notes
         -----
-        ``fill_default_profiles`` voegt de standaardprofielen zelf ook toe; dat gebeurt hier dus
-        twee keer.
+        ``fill_default_profiles`` voegt de standaardprofielen zelf toe voordat het een profiel
+        kiest; een aparte aanroep van ``add_default_profiles`` is daarom niet nodig.
         """
-        self.add_default_profiles()
         self.fill_default_profiles()
 
 
