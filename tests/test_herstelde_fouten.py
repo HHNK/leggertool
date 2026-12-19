@@ -114,3 +114,15 @@ def test_kolomnummer_buiten_de_kolommen_geeft_geen_waarde(iface):
 
     assert peilgebied.data(len(area_tree.HORIZONTAL_HEADERS)) is None
     assert hydrovak.data(len(legger_tree_fields.HORIZONTAL_HEADERS)) is None
+
+
+def test_variantlijnen_opnieuw_tekenen_geeft_geen_dubbele_lijnen(hoofdvenster):
+    hoofdvenster.select_hydrovak(HYDROVAK)
+    QApplication.processEvents()
+    grafiek = hoofdvenster.plot_widget
+    assert len(grafiek.variant_model.rows) > 0
+    aantal = len(grafiek.listDataItems())
+
+    grafiek.add_variant_lines(None)
+
+    assert len(grafiek.listDataItems()) == aantal

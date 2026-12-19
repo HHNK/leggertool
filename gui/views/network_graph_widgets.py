@@ -273,8 +273,8 @@ class LeggerPlotWidget(pg.PlotWidget):
 
         Notes
         -----
-        Alle rijen krijgen een nieuwe lijn, ook rijen die al een lijn hadden; een eerdere lijn wordt hier
-        niet uit de grafiek gehaald.
+        Alle rijen krijgen een nieuwe lijn; had een rij al een lijn, dan wordt die eerst uit de grafiek
+        gehaald.
 
         ``reference_level`` is het streefpeil van het hydrovak dat het laatst onder de muis lag of geselecteerd
         werd. Dat klopt omdat een hydrovak onder de muis ligt als het wordt geselecteerd, maar is niet
@@ -286,6 +286,9 @@ class LeggerPlotWidget(pg.PlotWidget):
             # is set. But this is probably not a fully bullet proof solution.
             width = [p[0] for p in item.points.value]
             height = [p[1] - self.reference_level for p in item.points.value]
+
+            if hasattr(item, "_plot"):
+                self.removeItem(item._plot)
 
             plot_item = pg.PlotDataItem(x=width, y=height, connect="finite")
 
@@ -391,9 +394,6 @@ class LeggerPlotWidget(pg.PlotWidget):
         -----
         Is ook gekoppeld aan ``rowsInserted`` en ``rowsAboutToBeRemoved``; ``index`` is dan de index van de
         bovenliggende rij.
-
-        Na het weghalen van het gekozen profiel bij ``hover`` blijft ``hover_selected_plot`` naar de
-        weggehaalde lijn verwijzen.
         """
         field = self.legger_model.column(index.column())["field"]
 
@@ -516,6 +516,7 @@ class LeggerPlotWidget(pg.PlotWidget):
 
                 if self.hover_selected_plot is not None:
                     self.removeItem(self.hover_selected_plot["plot"])
+                    self.hover_selected_plot = None
                 self.hover_measured_plots = []
 
         elif field == "selected":
