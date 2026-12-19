@@ -390,7 +390,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
             database_path,
         )
 
-        legger_class.full_import_ogr2ogr()
+        mislukte_tabellen = legger_class.full_import_ogr2ogr()
 
         # set root_tool as last, because this triggers other actions
         self.root_tool.polder_datasource = database
@@ -402,4 +402,14 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         create_legger_view_export_damo(con_legger)
         # update_handmatige_varianten_oude_versie(con_legger)
 
-        messagebar_message("Aanmaken leggerdatabase", "Aanmaken leggerdatabase is gelukt", level=3, duration=10)
+        if mislukte_tabellen:
+            messagebar_message(
+                "Aanmaken leggerdatabase",
+                "Leggerdatabase aangemaakt, maar deze brontabellen zijn niet ingelezen: {0}".format(
+                    ", ".join(mislukte_tabellen)
+                ),
+                level=1,
+                duration=0,
+            )
+        else:
+            messagebar_message("Aanmaken leggerdatabase", "Aanmaken leggerdatabase is gelukt", level=3, duration=10)

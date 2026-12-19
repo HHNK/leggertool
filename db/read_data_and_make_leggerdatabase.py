@@ -69,13 +69,20 @@ class CreateLeggerSpatialite(object):
         self.db = LeggerDatabase(self.database_path)
 
     def full_import_ogr2ogr(self):
-        """Voer de hele import uit: database aanmaken, brondata laden, tabellen vullen en opruimen."""
+        """Voer de hele import uit: database aanmaken, brondata laden, tabellen vullen en opruimen.
+
+        Returns
+        -------
+        list of str
+            Namen van de brontabellen waarvoor ``ogr2ogr`` een foutcode gaf. Leeg als alles is
+            ingelezen. De import gaat bij een foutcode door.
+        """
         # Volgende activiteiten:
         # stap 1: aanmaken lege sqlite met de juiste tabellen en de juiste kolommen in tabellen lukt niet in mijn testomgeving.
         self.create_spatialite()
 
         # Stap 2: Laad data uit DAMO in spatialite
-        self.dump_gdb_to_spatialite()
+        mislukte_tabellen = self.dump_gdb_to_spatialite()
 
         # Stap 3: vul tabellen met queries
         self.vul_queries()
@@ -85,6 +92,8 @@ class CreateLeggerSpatialite(object):
 
         # Stap 5: add default settings to tabellen
         self.add_default_settings()
+
+        return mislukte_tabellen
 
     def create_spatialite(self, delete_existing=True):
         """Maak een lege leggerdatabase aan.
@@ -115,10 +124,16 @@ class CreateLeggerSpatialite(object):
 
         Notes
         -----
-        Een foutcode van ``ogr2ogr`` wordt gelogd en in een lijst gezet, maar die lijst wordt niet
-        teruggegeven en de import gaat door.
+        Returns
+        -------
+        list of str
+            Namen van de brontabellen waarvoor ``ogr2ogr`` een foutcode gaf.
+
+        Notes
+        -----
+        Een foutcode van ``ogr2ogr`` wordt gelogd; de import gaat door met de volgende tabel.
         """
-        process_errors = []
+        mislukte_tabellen = []
 
         nr_tables = len(self.tables)
         for i, table in enumerate(self.tables):
@@ -143,8 +158,10 @@ class CreateLeggerSpatialite(object):
 
             if ret != 0:
                 msg = "ogr2ogr return code was '{ret}' unequal to 0 for table '{table}'".format(ret=ret, table=table)
-                process_errors.append(msg)
+                mislukte_tabellen.append(table)
                 log.error(msg)
+
+        return mislukte_tabellen
 
     def vul_queries(self):
         """Vul de leggertabellen uit de geïmporteerde ``imp``-tabellen.
