@@ -55,12 +55,6 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         Wordt afgegeven als het venster sluit.
     feedbacktext : QTextEdit
         Tekstvak met de terugkoppeling van de laatst uitgevoerde stap.
-
-    Notes
-    -----
-    De paden ``path_model_db``, ``path_result_db`` en ``path_result_nc`` worden bij het openen bepaald; lukt
-    dat niet, dan bevatten ze een foutmelding als tekst. Ze worden in deze klasse verder niet gebruikt, net
-    als ``timestep``, ``surge_selection``, ``timestamps``, ``last_timestep_text`` en ``last_surge_text``.
     """
 
     closingDialog = pyqtSignal()
@@ -72,39 +66,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.iface = iface
         self.polder_datasource = polder_datasource
         self.ts_datasource = ts_datasource
-        self.timestep = -1
-        self.surge_selection = -1
-
-        errormessage = "Kies eerst 3di output (model en netCDF) in de 'Select 3di results' van 3di plugin."
-        try:
-            self.path_model_db = self.ts_datasource.model_spatialite_filepath
-        except Exception:
-            self.path_model_db = errormessage
-
-        try:
-            self.path_result_db = self.ts_datasource.rows[0].datasource_layer_helper.sqlite_gridadmin_filepath.replace(
-                "\\", "/"
-            )
-
-        except Exception:
-            self.path_result_db = errormessage
-
-        try:
-            self.path_result_nc = self.ts_datasource.rows[0].file_path.value
-        except Exception:
-            self.path_result_nc = errormessage
-
-        if self.path_model_db is None:
-            self.path_model_db = errormessage
-
-        # timestep combobox
-        self.last_timestep_text = "laatste tijdstap"
-        self.timestamps = []
-
         self.setup_ui()
-
-        # surge combobox
-        self.last_surge_text = "kies opstuwingsnorm"
 
     def setup_ui(self):
         """Bouw het venster op: per stap een groep met een knop en een uitlegknop, daaronder de terugkoppeling.

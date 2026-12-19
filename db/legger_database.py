@@ -30,10 +30,6 @@ class LeggerDatabase(object):
         Pad van het SQLite-bestand; een lege tekst geeft een database in het geheugen.
     echo : bool, optional
         Als ``True`` logt SQLAlchemy alle SQL.
-
-    Notes
-    -----
-    De attributen ``_combined_base`` en ``_base`` worden gezet maar nergens gebruikt.
     """
 
     def __init__(self, path, echo=False):
@@ -42,8 +38,6 @@ class LeggerDatabase(object):
         self.echo = echo
 
         self._engine = None
-        self._combined_base = None  # TODO: unused?
-        self._base = None  # TODO: unused?
         self._base_metadata = None
 
     def create_db(self, overwrite=False):

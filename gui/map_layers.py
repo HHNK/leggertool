@@ -159,9 +159,7 @@ class LayerManager:
 
         Notes
         -----
-        Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt. De eerste ``QgsDataSourceUri``
-        (voor de tabel ``legger_source``) wordt opgebouwd maar niet gebruikt; de code die daar een
-        laag van maakte staat in commentaar.
+        Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt.
         """
         # {layer_name: [(name, layer, field, style, geometry_field, range, is_view), ...], ... }
 
@@ -369,17 +367,6 @@ class LayerManager:
 
         maplayer_group, new = self.get_or_create_maplayers_root()
         maplayer_group.removeAllChildren()
-
-        # add source stat metadata
-        uri = QgsDataSourceUri()
-        uri.setDatabase(self.spatialite_path.replace("\\", "/"))
-        uri.setDataSource("", "legger_source", "")
-
-        # vector_layer = QgsVectorLayer(uri.uri(), 'metadata statistiek bronnen', 'spatialite')
-        # QgsProject.instance().addMapLayer(
-        #     vector_layer,
-        #     False)
-        # stat_group.insertLayer(0, vector_layer)
 
         tmp_dir = tempfile.gettempdir()
 

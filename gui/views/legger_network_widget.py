@@ -131,7 +131,6 @@ class LeggerWidget(
         self._new_window = None
 
         # init parameters
-        self.measured_model = ProfileModel()
         self.variant_model = ProfileModel()
         self.legger_model = LeggerTreeModel()
         self.area_model = AreaTreeModel()
@@ -159,7 +158,6 @@ class LeggerWidget(
         # line_nr of start arc of the area shown in the legger tree
         self.current_area_line_nr = None
         self.active_begroeiings_variant = SHOW_ALL
-        self.active_begroeiings_variant_strategy = None
 
         # setup ui
         log.warning("starting: setup ui")

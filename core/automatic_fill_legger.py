@@ -440,16 +440,12 @@ class AutomaticFillLegger(object):
 
         Notes
         -----
-        De controle op ``soort_vak`` 3 of 4 heeft geen effect: ``get_hydrovakken`` geeft die sleutel
-        niet terug en selecteert al alleen hydrovakken zonder ``soort_vak``. Ook de controle op None
-        na ``get_profile_options_for_hydrovak`` heeft geen effect; die methode geeft altijd een dict.
+        De controle op None na ``get_profile_options_for_hydrovak`` heeft geen effect; die methode
+        geeft altijd een dict.
         """
         hydrovakken = self.get_hydrovakken()
 
         for hydrovak in hydrovakken:
-            if hydrovak.get("soort_vak") in (3, 4):
-                continue
-
             hydro_id = hydrovak.get("id")
             code = hydrovak.get("code")
             debiet = hydrovak.get("debiet")
@@ -500,8 +496,7 @@ class AutomaticFillLegger(object):
 
         Een hydrovak zonder debiet of zonder grondsoort geeft een fout (``abs(None)`` in
         ``add_default_variants``, ``None.lower()`` in ``get_gradient_norm``); daar wordt niet op
-        gecontroleerd. Voor de controles op ``soort_vak`` en op None geldt hetzelfde als bij
-        ``add_default_profiles``.
+        gecontroleerd. Voor de controle op None geldt hetzelfde als bij ``add_default_profiles``.
         """
         hydrovak_selected = {}
         hydrovakken = self.get_hydrovakken()
@@ -539,9 +534,6 @@ class AutomaticFillLegger(object):
             return options_out
 
         for hydrovak in hydrovakken:
-            if hydrovak.get("soort_vak") in (3, 4):
-                continue
-
             hydro_id = hydrovak.get("id")
             code = hydrovak.get("code")
             debiet = hydrovak.get("debiet")

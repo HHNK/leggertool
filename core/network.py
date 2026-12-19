@@ -272,27 +272,6 @@ class Line(Definitions):
         else:
             return self.graph.node(self.startnode_nr)
 
-    def weight(self):
-        """Geef een routeringsgewicht dat meestromen met het 3Di-debiet goedkoop maakt.
-
-        Returns
-        -------
-        float
-            De lengte als het 3Di-debiet ontbreekt, de lengte gedeeld door 5 bij een positief
-            debiet en de lengte maal 5 in de overige gevallen (negatief of nul).
-
-        Notes
-        -----
-        Wordt binnen de plugin nergens aangeroepen; ``Network.force_direction`` rekent met eigen
-        factoren.
-        """
-        if self.debiet_3di is None:
-            return self.length
-        elif self.debiet_3di > 0:
-            return self.length / 5
-        else:  # self.debiet_3di < 0:
-            return self.length * 5
-
     def reverse(self):
         """Draai de vastgelegde richting van de lijn om.
 

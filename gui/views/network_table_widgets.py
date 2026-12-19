@@ -98,28 +98,6 @@ class VariantenTable(QTableView):
 
         self.setStyleSheet("QTableView::item:hover{background-color:#FFFF00;}")
 
-    def destroy(self, event):
-        """Zet het volgen van de muis uit en verwijder het gebeurtenisfilter.
-
-        Parameters
-        ----------
-        event : QEvent
-            Wordt doorgegeven aan ``QTableView.destroy`` en daarna geaccepteerd.
-
-        Returns
-        -------
-        None
-
-        Notes
-        -----
-        Overschrijft ``QWidget.destroy``. Die methode van Qt krijgt geen gebeurtenis maar twee booleans
-        (``destroyWindow`` en ``destroySubWindows``). In de plugin wordt deze methode nergens aangeroepen.
-        """
-        self.setMouseTracking(False)
-        self.viewport().removeEventFilter(self)
-        super(VariantenTable, self).destroy(event)
-        event.accept()
-
     def eventFilter(self, widget, event):
         """Volg de muis over de tabel en houd bij welke rij eronder ligt.
 

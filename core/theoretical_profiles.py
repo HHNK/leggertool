@@ -734,8 +734,6 @@ def create_variants(legger_db_filepath):
 
     Als er geen enkele variant is berekend, wordt er niets weggeschreven en blijft de tabel
     ``varianten`` zoals hij was.
-
-    De variabele ``last_slope`` wordt bijgehouden, maar er gebeurt niets mee als het talud wijzigt.
     """
     conn = load_spatialite(legger_db_filepath)
 
@@ -849,7 +847,6 @@ def create_variants(legger_db_filepath):
                     # the next begroeiingsvariant will start with the bottom width of the previous to save iterations
                     # a variant with higher friction must be wider than the previous bottom width
                     bottom_width = bottom_width
-                    last_slope = None
 
                     # calculate width for selected depth, limit iteration to prevent endless loop
                     while i < 1000:
@@ -863,10 +860,6 @@ def create_variants(legger_db_filepath):
                         if maximum_profile.get("water_width") <= profile_size.get("water_width"):
                             bottom_width = maximum_profile.get("bottom_width")
                             profile_size = maximum_profile
-
-                        if last_slope != profile_size.get("slope"):
-                            # todo: slope has changed, so change profile_width setting
-                            last_slope = profile_size.get("slope")
 
                         # Begin berekenen verhang
                         gradient_pitlo_griffioen = calc_pitlo_griffioen(
