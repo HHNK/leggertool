@@ -138,13 +138,7 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         )
 
     def setup_ui(self):
-        """Bouw het venster op: de vier invoervelden en de knoppen "Maak leeg", "Sluiten" en "Opslaan".
-
-        Notes
-        -----
-        De knoppen "Maak leeg" en "Sluiten" hebben allebei de objectnaam ``Close`` en ``bottom_row`` wordt twee
-        keer aan de layout toegevoegd.
-        """
+        """Bouw het venster op: de vier invoervelden en de knoppen "Maak leeg", "Sluiten" en "Opslaan"."""
         self.setMinimumWidth(300)
 
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
@@ -193,11 +187,9 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         self.bottom_row.setObjectName("Bottom row")
 
         self.clear_button = QtWidgets.QPushButton(self)
-        self.clear_button.setObjectName("Close")
+        self.clear_button.setObjectName("Clear")
         self.clear_button.clicked.connect(self.clear)
         self.bottom_row.addWidget(self.clear_button)
-
-        self.verticalLayout.addLayout(self.bottom_row)
 
         self.cancel_button = QtWidgets.QPushButton(self)
         self.cancel_button.setObjectName("Close")

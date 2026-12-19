@@ -7,6 +7,6 @@ KijkProfielPopup titel "Definieer brede kijkprofiel"
   QLabel "Talud"
   QComboBox Invoer_reden gekozen "" keuzes ["", "Waterkwaliteit & ecologie", "Baggeren", "Oeverstabiliteit", "Maaien", "Wateraanvoer", "Vis(sserij)", "Zwemwater", "Vaarwegen", "Woonboten", "Belangen omgeving"]
   QLabel "Reden"
-  QPushButton Close "Maak leeg"
+  QPushButton Clear "Maak leeg"
   QPushButton Close "Sluiten"
   QPushButton Save "Opslaan"
