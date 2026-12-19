@@ -2,8 +2,6 @@
 
 import shutil
 
-import pytest
-
 from legger.core.snap_points import snap_points
 from legger.db.legger_database import load_spatialite
 
@@ -97,10 +95,6 @@ def test_snappen_zonder_losse_punten_wijzigt_niets(testdatabase):
     assert snap(testdatabase) == before
 
 
-@pytest.mark.skip(
-    reason="punten snappen kiest willekeurig welk punt blijft liggen, de uitkomst is niet herhaalbaar "
-    "(docs/plannen/bevindingen.md, punt 14); aanzetten zodra dat is opgelost"
-)
 def test_snappen_is_herhaalbaar(testdatabase, tmp_path):
     verschuif_beginpunt(testdatabase)
 

@@ -5,8 +5,9 @@ def snap_points(db_cursor):
     """Leg begin- en eindpunten van hydrovakken die dicht bij elkaar liggen op hetzelfde punt.
 
     Van alle hydrovakken worden het begin- en eindpunt genomen. Punten die minder dan 0,5 m van
-    elkaar liggen worden gekoppeld; elk punt krijgt de plek van één van de punten waaraan het is
-    gekoppeld (het punt met het kleinste uuid, dus willekeurig). Daarna worden het begin- en
+    elkaar liggen worden gekoppeld; elk punt krijgt de plek van het gekoppelde punt met de kleinste
+    sleutel. De sleutel is vast (het kleinste hydrovak-id, en het beginpunt vóór het eindpunt), zodat
+    de uitkomst elke keer dezelfde is. Daarna worden het begin- en
     eindpunt van de geometrie in ``hydroobject`` vervangen. De hulptabellen ``nodes``,
     ``nodes_join`` en ``nodes_new`` worden weer verwijderd en de database wordt opgeschoond met
     ``vacuum``.
@@ -17,15 +18,16 @@ def snap_points(db_cursor):
         Cursor op de leggerdatabase, met spatialite geladen.
     """
     db_cursor.executescript("""
-    -- maak alle begin en eindpunten
+    -- maak alle begin en eindpunten; de sleutel (kolom uuid) is vast: het beginpunt van een
+    -- hydrovak krijgt id * 2, het eindpunt id * 2 + 1
         DROP TABLE IF EXISTS nodes
         ;
 
         CREATE TABLE nodes AS
-        SELECT ST_Startpoint(GEOMETRY) AS geometry, id, 'start' as type, CreateUUID() as uuid
+        SELECT ST_Startpoint(GEOMETRY) AS geometry, id, 'start' as type, id * 2 as uuid
         FROM hydroobject
         UNION ALL
-        SELECT ST_Endpoint(GEOMETRY) AS geometry, id, 'end' as type, CreateUUID() as uuid
+        SELECT ST_Endpoint(GEOMETRY) AS geometry, id, 'end' as type, id * 2 + 1 as uuid
         FROM hydroobject
         ;
 
@@ -47,7 +49,7 @@ def snap_points(db_cursor):
         -- registreer de geometry (alleen bij debuggen)
         --SELECT RecoverGeometryColumn( 'nodes_join' , 'geometry' , 28992 , 'POINT' );
 
-        -- maak nieuwe bgin en eindpunten, neem er willekeurig eenje die de ander(e) vervangt
+        -- maak nieuwe bgin en eindpunten, het punt met de kleinste sleutel vervangt de ander(e)
         DROP TABLE IF EXISTS nodes_new
         ;
 
