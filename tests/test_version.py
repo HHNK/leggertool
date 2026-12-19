@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from legger.utils.version import UNKNOWN_VERSION, get_version, with_version
+from legger.core.version import UNKNOWN_VERSION, get_version, with_version
 
 
 class TestVersion(unittest.TestCase):
@@ -18,9 +18,7 @@ class TestVersion(unittest.TestCase):
         self.assertEqual(get_version(path), "9.8.7")
 
     def test_multiline_values_and_percent_sign(self):
-        path = self.write_metadata(
-            "[general]\ndescription=eerste regel\n    tweede regel met 100%\nversion=1.2.3\n"
-        )
+        path = self.write_metadata("[general]\ndescription=eerste regel\n    tweede regel met 100%\nversion=1.2.3\n")
         self.assertEqual(get_version(path), "1.2.3")
 
     def test_missing_file(self):
@@ -34,6 +32,4 @@ class TestVersion(unittest.TestCase):
         self.assertRegex(get_version(), r"^\d+\.\d+\.\d+$")
 
     def test_with_version(self):
-        self.assertEqual(
-            with_version("Legger"), "Legger (versie {0})".format(get_version())
-        )
+        self.assertEqual(with_version("Legger"), "Legger (versie {0})".format(get_version()))

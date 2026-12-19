@@ -1,0 +1,12 @@
+KijkProfielPopup titel "Definieer brede kijkprofiel"
+  QDoubleSpinBox Invoer_waterbreedte "1.00 m"
+  QLabel "Waterbreedte"
+  QDoubleSpinBox Invoer_diepte "0.80 m"
+  QLabel "Diepte"
+  QDoubleSpinBox Invoer_talud "2.00 b:h"
+  QLabel "Talud"
+  QComboBox Invoer_reden gekozen "" keuzes ["", "Waterkwaliteit & ecologie", "Baggeren", "Oeverstabiliteit", "Maaien", "Wateraanvoer", "Vis(sserij)", "Zwemwater", "Vaarwegen", "Woonboten", "Belangen omgeving"]
+  QLabel "Reden"
+  QPushButton Close "Maak leeg"
+  QPushButton Close "Sluiten"
+  QPushButton Save "Opslaan"

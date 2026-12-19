@@ -1,0 +1,4 @@
+ValidationDialog titel "Controle leggerdatabase"
+  QTextBrowser "Info: Hydrovakken zonder waterbreedte (1)\nDe overbreedte kan voor deze hydrovakken niet worden bepaald.\nOAF-M-1456"
+  QDialogButtonBox
+    QPushButton "Close"

@@ -4,8 +4,8 @@ import unittest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from legger.sql_models.legger import GeselecteerdeProfielen
-from legger.utils.selected_profile import set_selected_variant
+from legger.core.selected_profile import set_selected_variant
+from legger.db.legger import GeselecteerdeProfielen
 
 
 class TestSetSelectedVariant(unittest.TestCase):
@@ -33,11 +33,7 @@ class TestSetSelectedVariant(unittest.TestCase):
         GeselecteerdeProfielen or None
             De rij, of None als het hydrovak geen keuze heeft.
         """
-        return (
-            self.session.query(GeselecteerdeProfielen)
-            .filter(GeselecteerdeProfielen.hydro_id == hydro_id)
-            .first()
-        )
+        return self.session.query(GeselecteerdeProfielen).filter(GeselecteerdeProfielen.hydro_id == hydro_id).first()
 
     def test_creates_row_when_missing(self):
         old = set_selected_variant(self.session, 1, "a", self.t1)
@@ -79,7 +75,7 @@ class TestSetSelectedVariant(unittest.TestCase):
         self.assertIsNone(self.get_row(1))
 
     def test_restore_after_delete(self):
-        """wissen gevolgd door undo: de rij moet terugkomen in de database"""
+        """Wissen gevolgd door undo: de rij moet terugkomen in de database."""
         set_selected_variant(self.session, 1, "a", self.t1)
         self.session.commit()
         old = set_selected_variant(self.session, 1, None, None)

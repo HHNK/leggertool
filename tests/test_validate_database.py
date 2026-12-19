@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from unittest import mock
 
-from legger.utils import validate_database as vd
+from legger.core import validate_database as vd
 
 
 class TestDeriveLevels(unittest.TestCase):
@@ -135,12 +135,8 @@ class TestFillAndValidate(unittest.TestCase):
         findings = vd.validate_database(self.con)
         by_title = {f["title"]: f for f in findings}
 
-        missing = by_title[
-            "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
-        ]
-        assumed = by_title[
-            "Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing')"
-        ]
+        missing = by_title["Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"]
+        assumed = by_title["Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing')"]
         self.assertEqual((missing["level"], missing["codes"]), (vd.ERROR, ["A-4"]))
         self.assertEqual((assumed["level"], assumed["codes"]), (vd.WARNING, ["A-2"]))
         self.assertEqual(len(findings), 2)

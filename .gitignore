@@ -105,6 +105,10 @@ external/
 
 tests/data/tdimodel/subgrid_map_original.nc
 tests/data/
+tests/data_lokaal/
 remote_debugger_settings.py
 layer_styles/generated/
 .DS_Store
+
+# pixi
+.pixi/

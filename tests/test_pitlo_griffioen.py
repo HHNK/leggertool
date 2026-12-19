@@ -1,11 +1,11 @@
 import unittest
 
-from legger.utils.theoretical_profiles import calc_pitlo_griffioen
+from legger.core.theoretical_profiles import calc_pitlo_griffioen
+
 
 # calc_pitlo_griffioen(flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing,
 #                         begroeiingsdeel)
 class TestProfileMatch(unittest.TestCase):
-
     def test1(self):
 
         gradient = calc_pitlo_griffioen(0.4508, 7.55, 0.76, 1.8, 34, 30, 0.25)
@@ -27,7 +27,6 @@ class TestProfileMatch(unittest.TestCase):
             slope=1.5,
             friction_manning=34,
             friction_begroeiing=30,
-            begroeiingsdeel=0.25)
+            begroeiingsdeel=0.25,
+        )
         self.assertAlmostEqual(gradient, 6.04, 2)
-
-

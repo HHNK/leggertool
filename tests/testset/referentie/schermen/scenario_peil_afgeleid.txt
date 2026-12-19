@@ -1,0 +1,4 @@
+ValidationDialog titel "Controle leggerdatabase"
+  QTextBrowser "Waarschuwing: Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing') (1)\nControleer of het aangenomen peil klopt en vul het aan in de invoer.\nOAF-Q-130631\nInfo: Hydrovakken zonder waterbreedte (1)\nDe overbreedte kan voor deze hydrovakken niet worden bepaald.\nOAF-M-1456\nInfo: Hydrovakken zonder profielvarianten (52)\nBereken de profielvarianten (stap 3 en 4) of voeg een aangepast profiel toe.\nOAF-A-18235, OAF-A-9519, OAF-CB-2159, OAF-JF-175, OAF-JF-176, OAF-JF-177, OAF-JF-178, OAF-M-1456, OAF-M-1457, OAF-Q-130626, OAF-Q-130631, OAF-Q-130632, OAF-Q-130633, OAF-Q-130634, OAF-Q-130635, OAF-Q-130636, OAF-Q-72402, OAF-Q-72403, OAF-Q-72404, OAF-Q-72499, OAF-Q-72528, OAF-Q-73666, OAF-Q-73667, OAF-Q-74348, OAF-Q-74349 en nog 27"
+  QDialogButtonBox
+    QPushButton "Close"
