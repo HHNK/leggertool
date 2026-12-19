@@ -341,14 +341,9 @@ class hydrovak_class(object):
         Returns
         -------
         object
-            De waarde van het veld.
-
-        Notes
-        -----
-        De grenscontrole gebruikt ``<=``; een kolomnummer gelijk aan het aantal kolommen geeft
-        daardoor een ``IndexError`` en niet ``None``.
+            De waarde van het veld; ``None`` voor een kolomnummer buiten de kolommen.
         """
-        if column_nr <= len(HORIZONTAL_HEADERS):
+        if column_nr < len(HORIZONTAL_HEADERS):
             if qvalue:
                 if HORIZONTAL_HEADERS[column_nr].get("field_type") == CHECKBOX_FIELD:
                     if self.get(HORIZONTAL_HEADERS[column_nr]["field"]):
