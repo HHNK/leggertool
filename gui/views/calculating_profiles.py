@@ -20,6 +20,7 @@ from legger.core.snap_points import snap_points
 from legger.core.theoretical_profiles import create_variants
 from legger.core.validate_database import ERROR, WARNING, run_validation
 from legger.db.legger_database import load_spatialite
+from legger.gui.user_message import messagebar_message
 from legger.gui.views.validation_dialog import ValidationDialog
 
 # tmp for testing
@@ -412,10 +413,13 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
     def execute_redirect_flows(self):
         """Herverdeel de debieten naar het primaire watersysteem (stap 2).
 
-        Het vinkje "stroomrichting aanpasbaar" bepaalt of de stroomrichting daarbij mag worden omgekeerd.
+        Het vinkje "stroomrichting aanpasbaar" bepaalt of de stroomrichting daarbij mag worden omgekeerd. Is
+        de herverdeling niet helemaal gelukt, dan komt de waarschuwing van de rekenstap in de meldingenbalk.
         """
         change_flow_direction = self.change_flow_direction_checkbox.isChecked()
-        redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
+        waarschuwing = redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
+        if waarschuwing:
+            messagebar_message("Fout", waarschuwing, level=1, duration=-1)
         self.feedbacktext.setText("Debieten zijn aangepast.")
 
     def show_step_help(self, title, explanation):

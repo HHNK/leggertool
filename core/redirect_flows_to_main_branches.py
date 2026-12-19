@@ -2,11 +2,8 @@
 
 import logging
 
-from qgis.core import Qgis
-
 try:
     from legger.core.network import Network
-    from legger.gui.user_message import messagebar_message
 except ImportError:
     import os
     import sys
@@ -14,7 +11,6 @@ except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
     from legger.core.network import Network
-    from legger.gui.user_message import messagebar_message
 
 log = logging.getLogger(__name__)
 
@@ -35,12 +31,14 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
         bestaande stroomrichtingen. Lukt dat niet, dan wordt alleen voor hydrovakken zonder debiet
         de richting geforceerd en wordt het nog een keer geprobeerd.
 
-    Notes
-    -----
-    Lukt de herverdeling bij ``change_flow_direction=False`` ook de tweede keer niet, dan krijgt de
-    gebruiker een waarschuwing in de meldingenbalk met de ids van de hydrovakken rond de delen
-    zonder oplossing. De uitkomst wordt ook dan opgeslagen.
+    Returns
+    -------
+    str or None
+        Een waarschuwing voor de gebruiker als de herverdeling bij ``change_flow_direction=False``
+        ook de tweede keer niet is gelukt, met de ids van de hydrovakken rond de delen zonder
+        oplossing. Anders None. De uitkomst wordt ook bij een waarschuwing opgeslagen.
     """
+    waarschuwing = None
     network = Network(path_legger_db)
     network.build_graph_tables()
     if change_flow_direction:
@@ -79,29 +77,13 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
                         ", ".join(objs)
                     )
 
-                messagebar_message("Fout", msg, Qgis.MessageLevel.Warning, duration=-1)
+                waarschuwing = msg
                 log.warning(msg)
 
     network.save_network_values()
     log.info("Save redirecting flow result (update) to database ")
 
-    #
-    # con_legger = load_spatialite(path_legger_db)
-    #
-    # layer_manager = LeggerMapManager(iface, path_legger_db)
-    #
-    # line_layer = layer_manager.get_line_layer()
-    # # init network
-    # line_direct = layer_manager.get_line_layer(geometry_col='line')
-    #
-    # new_flows, arc_tree = redirect_flow_calculation(line_direct, line_layer)
-    #
-    # for arc in arc_tree.values():
-    #     con_legger.execute("UPDATE hydroobject SET debiet = {0}, debiet_aangepast = {0} WHERE id = {1};".format(
-    #         arc['flow_corrected'] if arc['flow_corrected'] is not None else 'NULL', arc['hydro_id']))
-    #
-    # log.info("Save redirecting flow result (update) to database ")
-    # con_legger.commit()
+    return waarschuwing
 
 
 if __name__ == "__main__":

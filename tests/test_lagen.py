@@ -13,11 +13,9 @@ import pytest
 ROOT = Path(__file__).parent.parent
 VERBODEN = ("qgis", "PyQt5", "PyQt6", "pyqtgraph", "legger.gui")
 
-# Bestaande uitzonderingen, vastgelegd bij het indelen in lagen (docs/plannen/bevindingen.md,
-# punt 30). Hier komt niets bij; een opgeloste uitzondering gaat uit de lijst.
-UITZONDERINGEN = {
-    "core/redirect_flows_to_main_branches.py": {"qgis.core", "legger.gui.user_message"},
-}
+# Uitzonderingen op de lagen. De lijst is leeg sinds de melding uit het herverdelen van debieten
+# door het scherm wordt getoond (docs/plannen/bevindingen.md, punt 30). Hier komt niets bij.
+UITZONDERINGEN = {}
 
 MAX_REGELS_GUI = 1000
 
