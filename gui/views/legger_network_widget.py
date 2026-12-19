@@ -28,7 +28,6 @@ from legger.db.legger import (
 from legger.db.legger_database import LeggerDatabase
 from legger.gui.legger_map_manager import LeggerMapManager
 from legger.gui.network_tree import TreeNetwork
-from legger.gui.network_utils import LeggerMapVisualisation
 from legger.gui.qt_models.area_tree import AreaTreeItem, AreaTreeModel, area_class
 from legger.gui.qt_models.legger_tree import LeggerTreeItem, LeggerTreeModel
 from legger.gui.qt_models.profile import ProfileModel
@@ -223,9 +222,6 @@ class LeggerWidget(
         self.vl_hover_layer = self.layer_manager.get_hover_layer(add_to_map=True)
         self.vl_selected_layer = self.layer_manager.get_selected_layer(add_to_map=True)
         self.vl_startpoint_hover_layer = self.layer_manager.get_hover_startpoint_layer(add_to_map=True)
-
-        log.warning("starting: map_visualisation")
-        self.map_visualisation = LeggerMapVisualisation(self.iface, self.line_layer.crs())
 
         log.warning("starting: clickTool")
         self.clickTool = clickTool(iface, self.line_layer, self.onMapClick)
