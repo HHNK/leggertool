@@ -7,7 +7,7 @@ import sqlite3
 logger = logging.getLogger(__name__)
 
 
-def set_spatial_extension(con, connection_record):
+def load_spatialite_base(con, connection_record):
     """Laad de SpatiaLite-extensie op een SQLite-verbinding.
 
     Probeert achtereenvolgens een aantal bibliotheeknamen en stopt bij de eerste die laadt. Werkwijze
@@ -18,12 +18,12 @@ def set_spatial_extension(con, connection_record):
     con : sqlite3.Connection
         Verbinding waarop de extensie wordt geladen.
     connection_record : object
-        Wordt niet gebruikt.
+        Wordt door SQLAlchemy meegegeven bij de gebeurtenis ``connect``; wordt hier niet gebruikt.
 
-    Notes
-    -----
-    Als geen van de bibliotheken laadt, volgt er geen foutmelding; de mislukte pogingen staan alleen
-    in het log.
+    Raises
+    ------
+    RuntimeError
+        Als geen van de bibliotheken geladen kan worden.
     """
     import sqlite3
 
@@ -37,17 +37,19 @@ def set_spatial_extension(con, connection_record):
         # SpatiaLite < 4.2 (linux)
         ("libspatialite.so", "sqlite3_extension_init"),
     ]
+    found = False
     for lib, entry_point in libs:
         try:
             cur.execute("select load_extension('{}', '{}')".format(lib, entry_point))
         except sqlite3.OperationalError:
-            logger.exception("Loading extension %s from %s failed, trying the next", entry_point, lib)
+            logger.info("Loading extension %s from %s failed, trying the next", entry_point, lib)
             continue
         else:
             logger.info("Successfully loaded extension %s from %s.", entry_point, lib)
+            found = True
             break
-    # if not found:
-    #     raise RuntimeError("Cannot find any suitable spatialite module")
+    if not found:
+        raise RuntimeError("Cannot find any suitable spatialite module")
     cur.close()
     con.enable_load_extension(False)
 
@@ -66,5 +68,5 @@ def load_spatialite(path: str):
         Verbinding met de database.
     """
     con = sqlite3.connect(path)
-    set_spatial_extension(con, "")
+    load_spatialite_base(con, "")
     return con
