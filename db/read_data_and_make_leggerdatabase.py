@@ -122,8 +122,6 @@ class CreateLeggerSpatialite(object):
     def dump_gdb_to_spatialite(self):
         """Kopieer de brontabellen met ``ogr2ogr`` naar tabellen ``imp_<naam>`` in de leggerdatabase.
 
-        Notes
-        -----
         Returns
         -------
         list of str
