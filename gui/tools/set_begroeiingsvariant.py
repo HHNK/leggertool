@@ -9,7 +9,6 @@ Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 import logging
 import os
 
-from qgis.gui import QgsMessageBar
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QAction, QMenu
 
@@ -149,40 +148,29 @@ class SetBegroeiingsvariant(QObject):
 
         Notes
         -----
-        De code gebruikt ``iface.legendInterface()``, ``layer.pendingFields()``,
-        ``layer.setCacheImage()`` en ``QgsMessageBar.INFO``; die horen bij QGIS 2 en bestaan niet
-        meer in QGIS 3.
+        De geselecteerde lagen zijn de lagen die in het lagenpaneel zijn aangeklikt. Lukt het
+        opslaan van een laag niet, dan worden de wijzigingen teruggedraaid en volgt een foutmelding.
         """
-        for layer in self.iface.legendInterface().selectedLayers():
-            if any([a.name() == "begroeiingsvariant_id" for a in layer.pendingFields()]):
-                # if not layer.isEditable():
-                #     messagebar_message('Fout', 'Laag is niet bewerkbaar', QgsMessageBar.WARNING, 15)
-                #     return
-
-                features = layer.selectedFeatures()
-                layer.startEditing()
-                count = 0
-                for feature in features:
-                    feature["begroeiingsvariant_id"] = variant_id
-                    count += 1
-                    layer.updateFeature(feature)
-
-                layer.commitChanges()
-
-                messagebar_message(
-                    "Gelukt", "{0} features op begroeiingsvariant gezet.".format(count), QgsMessageBar.INFO, 15
-                )
-
-                if self.iface.mapCanvas().isCachingEnabled():
-                    layer.setCacheImage(None)
-                else:
-                    self.iface.mapCanvas().refresh()
-
-            else:
-                pass
-                # todo: select editable layer with link to begroeiingsVariant
-                messagebar_message("Fout", "Laag bevat geen link naar begroeiingsVariant", QgsMessageBar.WARNING, 15)
+        for layer in self.iface.layerTreeView().selectedLayers():
+            if not hasattr(layer, "fields") or layer.fields().indexFromName("begroeiingsvariant_id") < 0:
+                messagebar_message("Fout", "Laag bevat geen link naar begroeiingsVariant", 1, 15)
                 return
+
+            features = layer.selectedFeatures()
+            layer.startEditing()
+            count = 0
+            for feature in features:
+                feature["begroeiingsvariant_id"] = variant_id
+                count += 1
+                layer.updateFeature(feature)
+
+            if not layer.commitChanges():
+                layer.rollBack()
+                messagebar_message("Fout", "Begroeiingsvariant kon niet worden opgeslagen in de laag", 2, 15)
+                return
+
+            messagebar_message("Gelukt", "{0} features op begroeiingsvariant gezet.".format(count), 0, 15)
+            layer.triggerRepaint()
 
     def on_unload(self):
         """Koppel het signaal van de leggerdatabase los als de plugin wordt uitgeladen."""
