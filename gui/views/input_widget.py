@@ -633,13 +633,15 @@ class NewWindow(QtWidgets.QWidget):
         -----
         Overschrijft ``QWidget.close``, maar geeft de returnwaarde daarvan niet door.
         """
-        self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_ditch_width.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_ditch_slope.valueChanged.disconnect(self.calculate_and_set_values)
-        self.input_extra_maintenance_depth.valueChanged.disconnect(self.calculate_and_set_values)
-        self.begroeiings_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
-        self.grondsoort_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
-        self.custom_talud.stateChanged.disconnect(self.change_custom_talud)
+        if hasattr(self, "input_waterdepth"):
+            # de velden bestaan niet als het hydrovak bij het openen niet is gevonden
+            self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
+            self.input_ditch_width.valueChanged.disconnect(self.calculate_and_set_values)
+            self.input_ditch_slope.valueChanged.disconnect(self.calculate_and_set_values)
+            self.input_extra_maintenance_depth.valueChanged.disconnect(self.calculate_and_set_values)
+            self.begroeiings_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
+            self.grondsoort_combo.currentIndexChanged.disconnect(self.calculate_and_set_values)
+            self.custom_talud.stateChanged.disconnect(self.change_custom_talud)
 
         self.closeSignal.emit()
 
