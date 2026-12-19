@@ -2,12 +2,17 @@
 
 from types import SimpleNamespace
 
+from qgis.core import QgsFeature, QgsFields
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog
 
 from legger.core.profile_match_a import haal_meetprofielen1
 from legger.core.theoretical_profiles import create_variants
 from legger.db.legger_database import load_spatialite
+from legger.gui.qt_models import area_tree, legger_tree_fields
+from legger.gui.qt_models.area_tree import area_class
+from legger.gui.qt_models.legger_tree_fields import hydrovak_class
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
+from legger.gui.views.input_widget import NewWindow
 from legger.gui.views.polder_selection import PolderSelectionWidget
 
 HYDROVAK = 169326
@@ -95,3 +100,17 @@ def test_varianten_berekenen_zonder_hydrovakken_om_te_berekenen(ketendatabase):
     con = load_spatialite(ketendatabase)
     assert con.execute("SELECT count(*) FROM varianten").fetchone() == voor
     con.close()
+
+
+def test_invoervenster_zonder_hydrovak_sluit_zonder_fout(ketendatabase, iface):
+    venster = NewWindow(-1, ketendatabase)
+
+    venster.close()
+
+
+def test_kolomnummer_buiten_de_kolommen_geeft_geen_waarde(iface):
+    peilgebied = area_class({})
+    hydrovak = hydrovak_class({}, QgsFeature(QgsFields()))
+
+    assert peilgebied.data(len(area_tree.HORIZONTAL_HEADERS)) is None
+    assert hydrovak.data(len(legger_tree_fields.HORIZONTAL_HEADERS)) is None
