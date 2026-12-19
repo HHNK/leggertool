@@ -24,9 +24,9 @@ Beschrijving: `docs/berekeningen/netwerk.md` en `docs/berekeningen/debieten-herv
   bestaande leggers.
 - `min_flow` (1e-07) is het debiet dat een lijn zonder aanvoer krijgt; vergelijk debieten
   daarom niet met nul.
-- De oude tests in `tests/test_network.py` en `tests/test_gradient.py` horen bij een vorige
-  netwerkklasse en staan met reden uit. Nieuwe tests bouwen een netwerk in het geheugen met
-  `tests/netwerk_opbouw.py`.
+- Tests op het netwerk bouwen een netwerk in het geheugen met `tests/netwerk_opbouw.py`. De
+  oude tests op een vorige netwerkklasse (`tests/test_network.py`, `tests/test_gradient.py`)
+  zijn op 19 december 2026 verwijderd; ze staan in de git-geschiedenis.
 - `core/redirect_flows_to_main_branches.py` toont een melding in de berichtenbalk van QGIS
   en is daarmee de enige uitzondering op "geen QGIS in core" (`tests/test_lagen.py`). Voeg
   geen tweede toe.

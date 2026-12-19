@@ -1,7 +1,8 @@
 """Tests voor verhang en herverdeling van debiet op kleine theoretische netwerken.
 
 De netwerken en de verwachte uitkomsten voor het verhang komen uit de oude test
-``tests/test_gradient.py``, die voor een niet meer bestaande netwerkklasse is geschreven.
+``tests/test_gradient.py``, die voor een niet meer bestaande netwerkklasse was geschreven en is
+verwijderd (git-geschiedenis).
 """
 
 import unittest
@@ -220,7 +221,7 @@ class TestHerverdelingHuidigGedrag(unittest.TestCase):
     """Legt het huidige gedrag van de herverdeling van debiet vast.
 
     De uitkomsten wijken af van de oude test ``test_rerouting_of_flow`` in
-    ``tests/test_network.py`` en hangen af van de volgorde van de lijnen; zie
+    ``tests/test_network.py`` (verwijderd, zie de git-geschiedenis) en hangen af van de volgorde van de lijnen; zie
     docs/plannen/bevindingen.md, punt 11. Deze test bewaakt alleen dat de refactor het
     gedrag niet verandert en zegt niets over de juistheid van de uitkomst.
     """

@@ -1,7 +1,7 @@
 """Opbouw van kleine theoretische netwerken voor de tests.
 
 De netwerken zijn overgenomen uit de oude tests ``tests/test_network.py`` en
-``tests/test_gradient.py``, in dezelfde beschrijving: per lijn een id, debiet, richting,
+``tests/test_gradient.py`` (beide verwijderd), in dezelfde beschrijving: per lijn een id, debiet, richting,
 categorie en een geometrie van twee punten.
 """
 

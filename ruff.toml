@@ -65,6 +65,4 @@ indent-style = "space"
 "gui/views/polder_selection.py" = ["N803", "N806"]
 "qgistools_plugin.py" = ["E722", "F401"]
 "tests/test_correct_flow.py" = ["D209", "D403"]
-"tests/test_gradient.py" = ["D403", "E402", "E741", "F821"]
-"tests/test_network.py" = ["D209", "D403", "E402", "E741", "F821", "F841"]
 "tools/dev/debug_verhang_berekening.py" = ["F841", "N806"]

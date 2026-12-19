@@ -21,8 +21,9 @@ Beschrijving: `docs/berekeningen/profielvarianten.md`, `automatisch-invullen.md`
   gebruikt om een gekozen profiel terug te vinden. Verander de opbouw niet zonder migratie.
 - `core/standaard_profielen.csv` staat naast `core/automatic_fill_legger.py` en wordt met een
   pad relatief aan dat bestand gelezen; verplaats ze samen.
-- `core/snap_points.py` kiest per groep punten een doelpunt op een willekeurig UUID en is
-  daardoor niet herhaalbaar; de test daarop staat uit in `tests/test_snap_points.py`.
+- `core/snap_points.py` kiest per groep punten het punt met de kleinste vaste sleutel (kleinste
+  hydrovak-id, beginpunt vóór eindpunt), zodat de uitkomst herhaalbaar is
+  (`tests/test_snap_points.py`).
 - De datacontrole (`core/validate_database.py`) vult ontbrekende peilen aan uit aanliggende
   hydrovakken en schrijft dan de kolom `waarschuwing`. Dat is een wijziging in de database,
   geen alleen-lezen controle.
