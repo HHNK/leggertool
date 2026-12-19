@@ -43,6 +43,9 @@ en `tests/test_snap_points.py`.
 | 52 | `db/legger.py` | `extend_existing` als los klasse-attribuut en een losse `UniqueConstraint`, beide zonder effect. | Verwijderd. |
 | 53 | `core`, `db`, `gui` | Ongebruikte attributen en controles zonder effect. | Verwijderd: `Line.weight`, `last_slope`, de controle op `soort_vak` 3 of 4, `_combined_base` en `_base`, `measured_model`, `active_begroeiings_variant_strategy`, de ongebruikte attributen van het rekenvenster, `VariantenTable.destroy` en de uri voor `legger_source`. Wat is blijven staan, staat in [bevindingen-docstrings.md](bevindingen-docstrings.md). |
 | 54 | `gui/views/calculating_profiles.py`, `db/legger_views.py` | `export_to_gdb` schrijft een GeoPackage; de parameter `session` is een `sqlite3.Connection`. | Hernoemd naar `export_to_gpkg` en `conn`. |
+| 56 | `gui/network_utils.py`, `LeggerMapVisualisation` | De klasse werd in het hoofdvenster aangemaakt maar nooit gebruikt; ze zette een lege lijn en een kruisje op coördinaat (0, 0) op de kaart, die bij sluiten niet werden opgeruimd. De methoden gebruikten `mapRenderer()` van QGIS 2. | Verwijderd, met het bestand. |
+| 57 | `core/automatic_fill_legger.py` | Een hydrovak zonder debiet gaf een `TypeError` bij het toevoegen en invullen van standaardprofielen. | Een ontbrekend debiet telt als 0: de standaardprofielen worden toegevoegd (verhang 0) en bij het invullen geldt de kleinste debietklasse. |
+| 58 | `gui/tools/set_begroeiingsvariant.py`, `attach_variant` | De knop "zet begroeiing" gebruikte de API van QGIS 2 en gaf in QGIS 3 bij elke keuze een fout. | Omgezet naar QGIS 3 (`tests/test_begroeiingsvariant.py`); mislukt het opslaan, dan volgt een foutmelding. Nog niet geprobeerd in QGIS zelf. |
 
 ## Opgelost op 18 december 2026
 

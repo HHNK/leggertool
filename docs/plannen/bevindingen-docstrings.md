@@ -33,7 +33,6 @@ naast [bevindingen.md](bevindingen.md).
 | `gui/qt_models/tree.py` | `setParent` roept `self.appendChild(self)` aan (de knoop komt in zijn eigen kinderlijst). `beginInsertRows` en `beginRemoveRows` krijgen één rij te veel. `set_column_value` geeft alleen de uitkomst van het laatste kind terug. |
 | `gui/qt_models/legger_tree.py` | In `find_endpoint_traject_without_legger_profile` wordt `end_point` in de lus overschreven. |
 | `gui/formats.py`, `make_type` | `if round is not None` test de ingebouwde `round` en niet `round_digits`; getallen worden altijd afgerond. |
-| `gui/tools/set_begroeiingsvariant.py`, `attach_variant` | Gebruikt de API van QGIS 2 (`legendInterface`, `pendingFields`, `QgsMessageBar.INFO`); dit pad kan in QGIS 3 niet werken. Hetzelfde geldt voor `mapRenderer()` in `gui/network_utils.py`. |
 | `core/profile_match_a.py` | `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
 
 ## Dode code en ongebruikte onderdelen
@@ -48,7 +47,6 @@ gebruikt, en per geval is na te gaan of er een bedoeling achter zat.
 | `core/network.py` | parameter `attempt` van `re_distribute_flow` ongebruikt. |
 | `core/profile_match_a.py` | parameter `debug` ongebruikt. |
 | `core/calc_gradient.py` | parameter `category` ongebruikt. |
-| `gui/views/legger_network_widget.py` | `map_visualisation` wordt gezet en nergens gelezen; het object maakt wel een lijn op de kaart aan en is daarom blijven staan. |
 | `gui/views/network_table_widgets.py` | een voorwaarde die nooit waar kan zijn; `on_select` ongebruikt. |
 | `gui/qt_models/legger_tree.py` | parameter `include_point` van `up()` ongebruikt; de tak voor het veld `add` is onbereikbaar; `close_other` doet niets. |
 | `gui/map_layers.py` | het veld `range` van `LayerDefinition` wordt niet gebruikt. |
