@@ -347,20 +347,15 @@ class BaseModel(QAbstractTableModel):
         Returns
         -------
         str or QSize or None
-            Horizontaal de kolomnaam bij ``DisplayRole`` en anders ``None``; verticaal een ``QSize``
-            met breedte 10, zodat de grijze balk voor de rij smal blijft.
-
-        Notes
-        -----
-        De verticale tak test ``if Qt.SizeHintRole`` en niet de meegegeven rol; die voorwaarde is
-        altijd waar, dus de ``QSize`` komt bij elke rol terug.
+            Horizontaal de kolomnaam bij ``DisplayRole`` en anders ``None``; verticaal bij
+            ``SizeHintRole`` een ``QSize`` met breedte 10, zodat de grijze balk voor de rij smal blijft.
         """
         if orientation == Qt.Horizontal:
             if role == Qt.DisplayRole:
                 return self.columns[col_nr].column_name
         else:
             # give grey balk at start of row a small dimension to select row
-            if Qt.SizeHintRole:
+            if role == Qt.SizeHintRole:
                 return QSize(10, 0)
 
     def setData(self, index, value, role):
@@ -474,14 +469,9 @@ class BaseModel(QAbstractTableModel):
         Raises
         ------
         RuntimeError
-            Als ``table_view.model`` ``None`` is.
-
-        Notes
-        -----
-        ``table_view.model`` is bij een ``QTableView`` een methode en dus nooit ``None``; de controle
-        slaat daardoor niet aan.
+            Als er geen model op de weergave is gezet.
         """
-        if table_view.model is None:
+        if table_view.model() is None:
             raise RuntimeError("No model set on view.")
 
         for col_nr in range(0, self.columnCount()):
@@ -556,13 +546,8 @@ class ModifiedBaseModel(BaseModel):
         Returns
         -------
         str or QSize or None
-            Horizontaal de kolomnaam (``DisplayRole``) of de tooltip (``ToolTipRole``); verticaal een
-            ``QSize`` met breedte 10, zodat de grijze balk voor de rij smal blijft.
-
-        Notes
-        -----
-        De verticale tak test ``if Qt.SizeHintRole`` en niet de meegegeven rol; die voorwaarde is
-        altijd waar, dus de ``QSize`` komt bij elke rol terug.
+            Horizontaal de kolomnaam (``DisplayRole``) of de tooltip (``ToolTipRole``); verticaal bij
+            ``SizeHintRole`` een ``QSize`` met breedte 10, zodat de grijze balk voor de rij smal blijft.
         """
         if orientation == Qt.Horizontal:
             if role == Qt.DisplayRole:
@@ -571,5 +556,5 @@ class ModifiedBaseModel(BaseModel):
                 return self.columns[col_nr].column_tooltip
         else:
             # give grey balk at start of row a small dimension to select row
-            if Qt.SizeHintRole:
+            if role == Qt.SizeHintRole:
                 return QSize(10, 0)
