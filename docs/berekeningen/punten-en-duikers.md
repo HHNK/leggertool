@@ -7,11 +7,13 @@ Code: `core/snap_points.py`, `core/link_duikers_to_hydrovakken.py` en `core/prof
 Functie `snap_points(db_cursor)`. Begin- en eindpunten van hydrovakken die vlak bij elkaar
 liggen worden op hetzelfde punt gelegd, zodat de hydrovakken een aaneengesloten netwerk vormen.
 
-1. Maak van elk hydrovak het beginpunt en het eindpunt, elk met een eigen uuid (tabel `nodes`).
+1. Maak van elk hydrovak het beginpunt en het eindpunt, elk met een vaste sleutel in de kolom
+   `uuid` (beginpunt: hydrovak-id maal 2, eindpunt: hydrovak-id maal 2 plus 1; tabel `nodes`).
 2. Koppel elk punt aan alle punten die op minder dan 0,5 m liggen, ook aan zichzelf (tabel
    `nodes_join`).
-3. Kies per punt één van de gekoppelde punten als nieuwe plek: het punt met het kleinste uuid.
-   Welke dat is, is dus willekeurig (tabel `nodes_new`).
+3. Kies per punt één van de gekoppelde punten als nieuwe plek: het punt met de kleinste
+   sleutel, dus van het kleinste hydrovak-id en het beginpunt vóór het eindpunt. De uitkomst is
+   daardoor elke keer dezelfde (tabel `nodes_new`).
 4. Zet de punten op hun nieuwe plek.
 5. Vervang in `hydroobject` het begin- en eindpunt van de geometrie (`SetStartPoint`,
    `SetEndPoint`).
@@ -80,7 +82,8 @@ gelogd, waarna het volgende profiel wordt verwerkt. Aan het eind worden indexen 
 
 Punten snappen en duikers:
 
-- Bij het snappen is de keuze van het punt dat de anderen vervangt willekeurig (kleinste uuid).
+- Bij het snappen blijft het punt van het kleinste hydrovak-id liggen; de koppeling is niet
+  transitief (A bij B en B bij C betekent niet dat A en C op hetzelfde punt komen).
 - Een duiker die eerder is gekoppeld en nu aan geen enkel hydrovak voldoet, houdt zijn oude
   `hydro_id`; `duiker_count` telt die duiker dan nog mee.
 - `link_duikers_to_hydrovakken` sluit de verbinding met de database niet.

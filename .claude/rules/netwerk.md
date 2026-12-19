@@ -27,6 +27,6 @@ Beschrijving: `docs/berekeningen/netwerk.md` en `docs/berekeningen/debieten-herv
 - Tests op het netwerk bouwen een netwerk in het geheugen met `tests/netwerk_opbouw.py`. De
   oude tests op een vorige netwerkklasse (`tests/test_network.py`, `tests/test_gradient.py`)
   zijn op 19 december 2026 verwijderd; ze staan in de git-geschiedenis.
-- `core/redirect_flows_to_main_branches.py` toont een melding in de berichtenbalk van QGIS
-  en is daarmee de enige uitzondering op "geen QGIS in core" (`tests/test_lagen.py`). Voeg
-  geen tweede toe.
+- `redirect_flows` geeft een waarschuwing terug als de herverdeling niet helemaal lukt; het
+  scherm toont hem. Een rekenstap in `core` toont zelf geen melding (`tests/test_lagen.py`
+  kent geen uitzonderingen meer).

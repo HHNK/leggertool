@@ -12,8 +12,9 @@ verdeeld, met voorrang voor primaire watergangen (categorie 1). Het rekenwerk st
    `re_distribute_flow`.
 3. Zonder het vinkje: eerst `re_distribute_flow` met de richting van 3Di. Lukt dat niet, dan
    `force_direction(only_without_flow=True)` (alleen voor lijnen die nog geen herverdeeld
-   debiet hebben) en nog een keer `re_distribute_flow`. Lukt het weer niet, dan volgt een
-   waarschuwing in de berichtenbalk met de hydrovakken rond de knopen die overbleven.
+   debiet hebben) en nog een keer `re_distribute_flow`. Lukt het weer niet, dan geeft
+   `redirect_flows` een waarschuwing terug met de hydrovakken rond de knopen die overbleven;
+   het rekenvenster toont die in de berichtenbalk.
 4. `save_network_values` schrijft de uitkomst naar de database.
 
 ## Modi en `min_flow`

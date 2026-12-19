@@ -103,20 +103,12 @@ opnieuw afgeleide hydraulische bodembreedte en een opnieuw berekend verhang.
   SQLAlchemy. `create_db` maakt het bestand met alle tabellen; `create_and_check_fields`
   voegt via `db/sqlalchemy_add_columns.py` (`create_and_upgrade`) ontbrekende tabellen en
   kolommen toe en logt afwijkingen.
-- SpatiaLite laden kan op twee manieren, die bijna gelijk zijn:
-  - `db/legger_database.py`: `load_spatialite` en `load_spatialite_base`. Geeft een
-    `RuntimeError` als geen van de bibliotheken laadt. Wordt ook door de engine gebruikt.
-  - `db/spatialite.py`: `load_spatialite` en `set_spatial_extension`. Geeft geen fout als
-    het laden mislukt; de mislukte pogingen staan alleen in het log.
+- SpatiaLite laden gebeurt met `load_spatialite` en `load_spatialite_base` in
+  `db/spatialite.py`; `db/legger_database.py` geeft dezelfde functies door en gebruikt ze voor
+  de engine. Laadt geen van de bibliotheken, dan volgt een `RuntimeError`.
 
 ## Bekende aandachtspunten
 
-- De twee `load_spatialite`-functies worden door elkaar geïmporteerd; alleen die in
-  `db/legger_database.py` meldt een mislukte lading als fout.
-- `extend_existing = True` staat in vijf modellen als los klasse-attribuut en niet in
-  `__table_args__`; het heeft waarschijnlijk geen effect.
-- De `UniqueConstraint` in `GeselecteerdeProfielen` staat als losse uitdrukking in de klasse
-  en komt waarschijnlijk niet op de tabel.
 - `create_and_upgrade` vangt elke fout bij het toevoegen van een kolom af en logt alleen
   een waarschuwing. Na een `CompileError` vergelijkt het verder met de specificatie van een
   eerdere kolom.

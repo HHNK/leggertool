@@ -257,7 +257,7 @@ class NewWindow(QtWidgets.QWidget):
     Notes
     -----
     Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak not found..." en stopt
-    de opbouw. De invoervelden bestaan dan niet, terwijl ``close`` daar wel naar verwijst.
+    de opbouw. De invoervelden bestaan dan niet; ``close`` koppelt ze in dat geval niet los.
 
     De databaseverbinding die bij het openen wordt gemaakt, wordt niet gesloten.
 

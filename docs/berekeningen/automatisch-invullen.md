@@ -114,7 +114,5 @@ keuze terug en commit niet zelf.
   `variant_id` ontbreekt.
 - Bij een bestaande variant worden `hydraulische_talud`, `hydro_id` en `standaard_profiel_code`
   niet bijgewerkt.
-- `run` voegt de standaardprofielen twee keer toe, omdat het invullen dat zelf ook doet.
-- De controles op `soort_vak` 3 of 4 en op een lege uitkomst van
-  `get_profile_options_for_hydrovak` hebben geen effect. Blijft er door het voorkeurstalud geen
+- De controle op een lege uitkomst van `get_profile_options_for_hydrovak` heeft geen effect. Blijft er door het voorkeurstalud geen
   profiel over, dan wordt er niets toegevoegd en niets gekozen.

@@ -43,8 +43,7 @@ In de hoofdmap: `__init__.py` (zoekpad naar `external/`, start van de plugin),
 `resources.qrc`) en `metadata.txt`.
 
 `tests/test_lagen.py` bewaakt de indeling: `core` importeert geen Qt, QGIS of `gui`, ook
-niet via een andere module, en geen bestand in `gui` is groter dan 1000 regels. Eén
-uitzondering staat in die test met naam genoemd.
+niet via een andere module, en geen bestand in `gui` is groter dan 1000 regels.
 
 Na het toevoegen van een pictogram aan `media/` en `resources.qrc` wordt `resources.py`
 opnieuw gemaakt met `pyrcc5 -o resources.py resources.qrc`.

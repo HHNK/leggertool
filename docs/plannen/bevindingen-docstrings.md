@@ -1,7 +1,8 @@
 # Opvallende punten uit de docstringronde
 
 Bij het schrijven van de docstrings (stap 7, 18 december 2026) is elke functie gelezen. Wat
-daarbij opviel staat hieronder, per bestand. Niets hiervan is opgelost; waar het voor de
+daarbij opviel staat hieronder, per bestand. Wat is opgelost staat met datum in
+[bevindingen.md](bevindingen.md) en is hier weggehaald; waar het voor de
 lezer van belang is staat het ook onder `Notes` in de docstring.
 
 De punten zijn uit de code gelezen en niet stuk voor stuk nagerekend, behalve waar
@@ -18,56 +19,46 @@ naast [bevindingen.md](bevindingen.md).
 | `core/network.py`, `force_direction` | In de geforceerde primaire fase staat categorie 1 vast in de code voor de beginwachtrij en de inkomende lijnen; `primary_forced_category` geldt alleen voor uitgaande lijnen. De fase "extra eindpunten" krijgt nooit iets in de wachtrij. |
 | `core/calc_gradient.py` | `UPDATE geselecteerd SET tot_verhang='NULL'` zet de tekst `'NULL'`, niet een lege waarde. |
 | `core/theoretical_profiles.py`, `calc_pitlo_griffioen` | Bij `B == 0` komt de vaste waarde 99999999 terug, zonder terugval op Manning. De omtrek is `waterbreedte + 2 * (1 - begroeiingsdeel) * diepte`. |
-| `core/theoretical_profiles.py`, `create_variants` | Is er geen enkele variant berekend, dan staat er `VALUES ;` in het INSERT-statement (vermoedelijk een SQL-fout; niet getest). Na 1000 iteraties zonder uitkomst komt er stil geen variant. |
-| `core/automatic_fill_legger.py` | `abs(debiet)` geeft een `TypeError` bij een hydrovak zonder debiet. De grondsoort wordt hoofdlettergevoelig vergeleken (`veen` valt onder `overig`). Alleen het verhang bij inlaat wordt aan de norm getoetst. De kolom `prioriteit` van de csv wordt niet gebruikt. `run()` voegt de standaardprofielen twee keer toe. |
+| `core/theoretical_profiles.py`, `create_variants` | Na 1000 iteraties zonder uitkomst komt er stil geen variant. |
+| `core/automatic_fill_legger.py` | `abs(debiet)` geeft een `TypeError` bij een hydrovak zonder debiet. De grondsoort wordt hoofdlettergevoelig vergeleken (`veen` valt onder `overig`). Alleen het verhang bij inlaat wordt aan de norm getoetst. De kolom `prioriteit` van de csv wordt niet gebruikt. |
 | `core/automatic_fill_legger.py`, `save_to_database` | Filtert op `option["variant"]` (altijd gevuld) en niet op `variant_id`. |
-| `db/read_data_and_make_leggerdatabase.py` | `debiet_3di` (en daarmee `debiet`) wordt gevuld met `debiet_fme * richting_fme`; het 3Di-debiet komt alleen in `debiet_score_matched`. Een mislukte `ogr2ogr` stopt de import niet; het pad naar `ogr2ogr.exe` gaat uit van Windows. |
+| `db/read_data_and_make_leggerdatabase.py` | `debiet_3di` (en daarmee `debiet`) wordt gevuld met `debiet_fme * richting_fme`; het 3Di-debiet komt alleen in `debiet_score_matched`. Dat is bewust: de debieten komen via FME. Het pad naar `ogr2ogr.exe` gaat uit van Windows. |
 | `db/sqlalchemy_add_columns.py` | Een kale `except:` slikt elke fout bij het toevoegen van een kolom. Na een `CompileError` gaat de vergelijking door met de gegevens van een eerdere kolom. |
-| `db/legger.py` | `extend_existing = True` staat als los klasse-attribuut en de `UniqueConstraint` in `GeselecteerdeProfielen` als losse uitdrukking; beide hebben waarschijnlijk geen effect. |
 | `gui/views/legger_network_tree.py`, `loop_tree` | De begroeiingsvariant wordt vergeleken met `.like(int)`. De lijst `traject_nodes` van de aanroeper wordt leeggemaakt. |
 | `gui/views/legger_network_variants.py` | `over_width` komt alleen in de rij als `over_depth` bekend is. Hover op een variant zonder eindpunt geeft altijd "Traject nodig". Bij het filter "standaard" wordt de gekozen variant niet toegevoegd. |
 | `gui/views/legger_network_handlers.py`, `save_remarks` | Leest het id uit `hydrovak["id"]`, terwijl de rest van het venster `"hydro_id"` gebruikt. |
 | `gui/views/legger_network_undo.py`, `_apply_history` | Lukt het wisselen van boom na bevestiging niet, dan wordt de stap toch doorgevoerd. |
-| `gui/views/polder_selection.py` | `explain_leggerdatabase` voegt bij elke klik een widget toe in plaats van een venster te tonen. |
 | `gui/views/calculating_profiles.py` | `save_spatialite` ("Opslaan en sluiten") slaat niets op. De resultaattekst van `doe_profinprof` wordt direct overschreven. |
-| `gui/views/kijk_legger_popup.py` | De reden wordt gezet voordat de keuzelijst is gevuld en wordt vermoedelijk niet getoond. Twee knoppen met objectnaam `Close`; `bottom_row` staat twee keer in de layout. |
-| `gui/views/input_widget.py` | Wordt het hydrovak niet gevonden, dan stopt `__init__` vroeg en bestaan de velden niet die `close` loskoppelt. |
-| `gui/views/network_graph_widgets.py` | `add_variant_lines` maakt voor alle rijen een nieuwe lijn zonder de eerdere weg te halen. `hover_selected_plot` wordt na weghalen niet op `None` gezet. |
+| `gui/views/kijk_legger_popup.py` | De reden wordt gezet voordat de keuzelijst is gevuld en wordt vermoedelijk niet getoond. |
 | `gui/qt_models/tree.py` | `setParent` roept `self.appendChild(self)` aan (de knoop komt in zijn eigen kinderlijst). `beginInsertRows` en `beginRemoveRows` krijgen één rij te veel. `set_column_value` geeft alleen de uitkomst van het laatste kind terug. |
-| `gui/qt_models/base.py` | `if Qt.SizeHintRole:` test de constante en niet `role`. `table_view.model is None` vergelijkt een methode. |
-| `gui/qt_models/legger_tree.py` | In `find_endpoint_traject_without_legger_profile` wordt `end_point` in de lus overschreven. De grenscontrole `column_nr <= len(...)` geeft bij gelijkheid een `IndexError` (ook in `area_tree.py`). |
+| `gui/qt_models/legger_tree.py` | In `find_endpoint_traject_without_legger_profile` wordt `end_point` in de lus overschreven. |
 | `gui/formats.py`, `make_type` | `if round is not None` test de ingebouwde `round` en niet `round_digits`; getallen worden altijd afgerond. |
 | `gui/tools/set_begroeiingsvariant.py`, `attach_variant` | Gebruikt de API van QGIS 2 (`legendInterface`, `pendingFields`, `QgsMessageBar.INFO`); dit pad kan in QGIS 3 niet werken. Hetzelfde geldt voor `mapRenderer()` in `gui/network_utils.py`. |
 | `core/profile_match_a.py` | `traject.find("1") > 0` mist een traject dat op de eerste stap begint. |
-| `db/spatialite.py`, `db/legger_database.py` | Twee functies `load_spatialite`; die in `db/spatialite.py` faalt stil als spatialite niet wordt gevonden, de andere geeft een `RuntimeError`. |
 
 ## Dode code en ongebruikte onderdelen
 
-Op 18 december 2026 is verwijderd wat nergens werd aangeroepen (bevinding 37). Wat hieronder
+Op 18 en 19 december 2026 is verwijderd wat nergens werd aangeroepen of gelezen (bevinding 37
+en 53). Wat hieronder
 staat is blijven staan: het zijn attributen, parameters of takken binnen code die wel wordt
 gebruikt, en per geval is na te gaan of er een bedoeling achter zat.
 
 | Bestand | Wat |
 |---|---|
-| `core/network.py` | `Line.weight` wordt nergens gebruikt; parameter `attempt` ongebruikt. |
-| `core/theoretical_profiles.py` | `last_slope` wordt bijgehouden, maar er gebeurt niets mee. |
-| `core/automatic_fill_legger.py` | De controle op `soort_vak in (3, 4)` doet niets. |
+| `core/network.py` | parameter `attempt` van `re_distribute_flow` ongebruikt. |
 | `core/profile_match_a.py` | parameter `debug` ongebruikt. |
 | `core/calc_gradient.py` | parameter `category` ongebruikt. |
-| `db/legger_database.py` | `_combined_base` en `_base` ongebruikt. |
-| `gui/views/legger_network_widget.py` | `measured_model`, `map_visualisation` en `active_begroeiings_variant_strategy` worden gezet en nergens gelezen. |
-| `gui/views/calculating_profiles.py` | `timestep`, `surge_selection`, `timestamps`, de `path_*`-attributen en `last_*_text` ongebruikt. |
-| `gui/views/network_table_widgets.py` | `VariantenTable.destroy(event)` overschrijft `QWidget.destroy` met een andere signatuur en wordt nergens aangeroepen; een voorwaarde die nooit waar kan zijn; `on_select` ongebruikt. |
+| `gui/views/legger_network_widget.py` | `map_visualisation` wordt gezet en nergens gelezen; het object maakt wel een lijn op de kaart aan en is daarom blijven staan. |
+| `gui/views/network_table_widgets.py` | een voorwaarde die nooit waar kan zijn; `on_select` ongebruikt. |
 | `gui/qt_models/legger_tree.py` | parameter `include_point` van `up()` ongebruikt; de tak voor het veld `add` is onbereikbaar; `close_other` doet niets. |
-| `gui/map_layers.py` | de uri voor `legger_source` en het veld `range` worden niet gebruikt. |
+| `gui/map_layers.py` | het veld `range` van `LayerDefinition` wordt niet gebruikt. |
 
 ## Namen en beschrijvingen die iets anders zeggen dan de code
 
-- `db/export_to_demo_gpkg.py`: de bestandsnaam zegt "demo" waar DAMO bedoeld is; `export_to_gdb` schrijft een GeoPackage.
+- `db/export_to_demo_gpkg.py`: de bestandsnaam zegt "demo" waar DAMO bedoeld is.
 - `core/theoretical_profiles.py`: `get_profile_and_gradient_from_water_width_and_legger_depth` berekent geen verhang; `last_category = 15` is een bovengrens van 15 m voor de diepte.
 - `gui/views/legger_network_variants.py`: `update_available_profiles` slaat een handmatige variant op en kiest die.
 - `gui/views/legger_network_tree.py`, `loop_tree`: het commentaar zegt "downstream" waar `younger()` bovenstrooms is; de standaardwaarde `begroeiings_strategy="pre_selected"` is geen van de afgehandelde strategieën.
 - `gui/network_tree.py`: `get_arc_by_hydro_id` vergelijkt met het veld `code`, niet met een hydro-id.
 - `gui/views/network_table_widgets.py`: bij `allCollapsed == True` wordt ingeklapt; de naam beschrijft de volgende actie.
-- `db/legger_views.py`: de parameter `session` van `create_legger_views` is een `sqlite3.Connection`.
 - `docs/bron_per_kolom.md` (opgenomen in `docs/berekeningen/database.md`): het deel over `debiet_3di` uit `Debieten_3Di_HR` klopte niet meer met de import.

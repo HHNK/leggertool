@@ -104,8 +104,9 @@ koppelt daarna de duikers aan de hydrovakken met
 
 - Het pad naar `ogr2ogr.exe` wordt afgeleid van de map van de Python-interpreter en gaat uit
   van Windows.
-- Een foutcode van `ogr2ogr` wordt gelogd en in de lijst `process_errors` gezet, maar die
-  lijst wordt niet teruggegeven: de import gaat door met een ontbrekende tabel.
+- Een foutcode van `ogr2ogr` wordt gelogd en de import gaat door met een ontbrekende tabel.
+  `full_import_ogr2ogr` geeft de namen van die tabellen terug; het scherm meldt ze na afloop
+  als waarschuwing in de berichtenbalk.
 - `ogr2ogr` wordt gestart met `subprocess.call` en `PIPE` voor de uitvoer, zonder dat die
   uitvoer wordt gelezen.
 - De kolomnaam `debiet_3di` op `hydroobject` bevat het debiet uit FME; het debiet uit 3Di
