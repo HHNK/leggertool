@@ -20,8 +20,8 @@ Beschrijving: `docs/berekeningen/database.md`, `import.md` en `damo-export.md`.
   kolom toevoegen betekent meestal beide aanpassen, plus de export.
 - SQL-teksten bevatten witruimte aan het eind van regels; ruff laat die staan. Haal ze niet
   weg in een commit die ook iets anders doet.
-- Er zijn twee functies `load_spatialite` (`db/spatialite.py` en `db/legger_database.py`)
-  die net anders reageren als spatialite niet wordt gevonden. Kijk welke een module importeert.
+- `load_spatialite` staat in `db/spatialite.py`; `db/legger_database.py` geeft dezelfde
+  functie door. Ontbreekt de extensie, dan volgt een `RuntimeError`.
 - `db/export_to_demo_gpkg.py`: `export_sqlite_view_to_geopackage` vraagt het bestand op met
   een dialoog, `write_view_to_geopackage` schrijft. Test het schrijven via de tweede.
 - De testdatabase wordt gebouwd met de aanmaakcode van de plugin (`tests/testset_opbouw.py`);
