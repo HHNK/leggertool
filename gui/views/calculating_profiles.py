@@ -22,6 +22,7 @@ from legger.core.validate_database import ERROR, WARNING, run_validation
 from legger.db.legger_database import load_spatialite
 from legger.gui.user_message import messagebar_message
 from legger.gui.views.validation_dialog import ValidationDialog
+from legger.gui.window_utils import keep_above_qgis
 
 # tmp for testing
 
@@ -62,6 +63,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
 
     def __init__(self, parent, iface, polder_datasource, ts_datasource, parent_class):
         super(ProfileCalculationWidget, self).__init__(parent)
+        keep_above_qgis(self)
 
         self.parent_class = parent_class
         self.iface = iface

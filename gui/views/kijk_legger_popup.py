@@ -12,6 +12,7 @@ from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
 from legger.db.legger_database import load_spatialite
+from legger.gui.window_utils import keep_above_qgis
 
 if TYPE_CHECKING:
     from legger.gui.views.legger_network_widget import LeggerWidget
@@ -104,6 +105,7 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
 
     def __init__(self, parent, iface, netwerktool: "LeggerWidget"):
         super().__init__()
+        keep_above_qgis(self)
 
         self.iface = iface
         self.setup_ui()

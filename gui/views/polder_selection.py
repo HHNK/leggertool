@@ -19,6 +19,7 @@ from legger.db.legger_views import (
 )
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.gui.user_message import messagebar_message
+from legger.gui.window_utils import keep_above_qgis
 
 log = logging.getLogger(__name__)
 
@@ -107,6 +108,7 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
     def __init__(self, parent, iface, parent_class, root_tool):
         super(PolderSelectionWidget, self).__init__(parent)
+        keep_above_qgis(self)
 
         self.parent_class = parent_class
         self.iface = iface

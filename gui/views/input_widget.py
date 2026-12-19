@@ -9,7 +9,7 @@ import os.path
 import sqlite3
 from decimal import Decimal
 
-from PyQt5.QtCore import QSettings, Qt, pyqtSignal
+from PyQt5.QtCore import QSettings, pyqtSignal
 
 if __name__ == "__main__":
     import sys
@@ -23,6 +23,7 @@ from qgis.PyQt import QtCore, QtWidgets
 from legger.core.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 from legger.db.legger_database import load_spatialite
 from legger.gui.formats import try_round
+from legger.gui.window_utils import keep_above_qgis
 
 
 class LeggerPlotWidget(pg.PlotWidget):
@@ -271,7 +272,7 @@ class NewWindow(QtWidgets.QWidget):
 
         super(NewWindow, self).__init__()
 
-        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+        keep_above_qgis(self)
         self.hydro_id = hydro_id
         self.callback_on_save = callback_on_save
 
