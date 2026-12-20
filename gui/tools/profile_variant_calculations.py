@@ -13,6 +13,7 @@ from qgis.PyQt.QtCore import QObject, Qt
 from qgis.utils import plugins
 
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
+from legger.gui.window_utils import release_window
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ class ProfileCalculations(QObject):
         """Ruim op als het scherm wordt gesloten: koppel het signaal los en laat het scherm los."""
         self.dialog.closingDialog.disconnect(self.on_close_dialog)
 
+        release_window(self.dialog)
         self.dialog = None
         self.is_active = False
 

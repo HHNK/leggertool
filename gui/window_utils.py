@@ -36,3 +36,20 @@ def keep_above_qgis(widget):
     if not isinstance(main_window, QWidget):
         return
     widget.setParent(main_window, WINDOW_FLAGS)
+
+
+def release_window(widget):
+    """Ruim een gesloten venster op dat aan het hoofdvenster van QGIS hangt.
+
+    Een venster met een ouder blijft na sluiten bestaan tot de ouder verdwijnt, ook als de
+    plugin de verwijzing loslaat. Roep deze functie aan op het moment dat de verwijzing wordt
+    losgelaten. Een venster zonder ouder (buiten QGIS, in de tests) wordt door Python opgeruimd;
+    daar gebeurt hier niets.
+
+    Parameters
+    ----------
+    widget : QWidget or None
+        Het venster dat niet meer wordt gebruikt.
+    """
+    if widget is not None and widget.parent() is not None:
+        widget.deleteLater()

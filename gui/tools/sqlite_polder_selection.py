@@ -12,6 +12,7 @@ import os
 from qgis.PyQt.QtCore import QObject
 
 from legger.gui.views.polder_selection import PolderSelectionWidget
+from legger.gui.window_utils import release_window
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ class DatabaseSelection(QObject):
         """Ruim op als het scherm wordt gesloten: koppel het signaal los en laat het scherm los."""
         self.dialog.closingDialog.disconnect(self.on_close_dialog)
 
+        release_window(self.dialog)
         self.dialog = None
         self.is_active = False
 

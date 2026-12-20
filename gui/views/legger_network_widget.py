@@ -34,6 +34,7 @@ from legger.gui.qt_models.profile import ProfileModel
 from legger.gui.user_message import messagebar_message
 from legger.gui.views.input_widget import NewWindow
 from legger.gui.views.kijk_legger_popup import KijkProfielPopup
+from legger.gui.window_utils import release_window
 
 from .legger_network_controls import (
     PRE_SELECTED,
@@ -467,8 +468,19 @@ class LeggerWidget(
         if arc:
             self.select_hydrovak(arc["id"])
 
+    def _close_kijkprofiel_popup(self):
+        """Sluit het kijkprofielvenster als dat er is, ruim het op en laat de verwijzing los."""
+        if self._kijkprofiel_popup:
+            self._kijkprofiel_popup.close()
+            release_window(self._kijkprofiel_popup)
+            self._kijkprofiel_popup = None
+
     def open_kijkprofiel_dialog(self):
-        """Open het venster om het kijkprofiel van het geselecteerde hydrovak vast te leggen."""
+        """Open het venster om het kijkprofiel van het geselecteerde hydrovak vast te leggen.
+
+        Een kijkprofielvenster dat nog open staat, wordt eerst gesloten.
+        """
+        self._close_kijkprofiel_popup()
         self._kijkprofiel_popup = KijkProfielPopup(self, self.iface, self)
         self._kijkprofiel_popup.show()
 
@@ -519,6 +531,7 @@ class LeggerWidget(
         def on_close():
             """Laat de verwijzing naar het invoervenster los als het sluit."""
             self._new_window.closeSignal.disconnect(on_close)
+            release_window(self._new_window)
             self._new_window = None
 
         # connect to destroy event to set reference to null
@@ -547,6 +560,7 @@ class LeggerWidget(
         def on_close():
             """Laat de verwijzing naar het invoervenster los als het sluit."""
             self._new_window.closeSignal.disconnect(on_close)
+            release_window(self._new_window)
             self._new_window = None
 
         # connect to destroy event to set reference to null
@@ -604,8 +618,7 @@ class LeggerWidget(
         losgekoppeld.
         """
         self.save_remarks()
-        if self._kijkprofiel_popup:
-            self._kijkprofiel_popup.close()
+        self._close_kijkprofiel_popup()
 
         if self._new_window:
             self._new_window.close()

@@ -1,14 +1,15 @@
 """Tests dat de losse vensters van de leggertool vóór het hoofdvenster van QGIS blijven."""
 
 import pytest
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QEvent, Qt
 from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QWidget
 
 from legger.gui import window_utils
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 from legger.gui.views.input_widget import NewWindow
 from legger.gui.views.polder_selection import PolderSelectionWidget
-from legger.gui.window_utils import keep_above_qgis
+from legger.gui.window_utils import keep_above_qgis, release_window
 
 
 class _Interface:
@@ -99,3 +100,44 @@ def test_kijkprofiel_blijft_boven_qgis(hoofdvenster_qgis, hoofdvenster):
 
     assert is_venster_boven(popup, hoofdvenster_qgis)
     popup.close()
+
+
+def verwerk_opruimen():
+    """Laat Qt de vensters opruimen die met ``deleteLater`` zijn aangemeld."""
+    QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    QApplication.processEvents()
+
+
+def test_gesloten_venster_wordt_opgeruimd(hoofdvenster_qgis):
+    widget = QWidget()
+    keep_above_qgis(widget)
+    widget.close()
+
+    release_window(widget)
+    verwerk_opruimen()
+
+    assert sip.isdeleted(widget)
+    assert hoofdvenster_qgis.findChildren(QWidget) == []
+
+
+def test_venster_zonder_ouder_blijft_bestaan(qgis_app):
+    widget = QWidget()
+
+    release_window(widget)
+    release_window(None)
+    verwerk_opruimen()
+
+    assert not sip.isdeleted(widget)
+
+
+def test_tweede_kijkprofiel_vervangt_het_eerste(hoofdvenster_qgis, hoofdvenster):
+    hoofdvenster.select_hydrovak(169326)
+    hoofdvenster.open_kijkprofiel_dialog()
+    eerste = hoofdvenster._kijkprofiel_popup
+
+    hoofdvenster.open_kijkprofiel_dialog()
+    tweede = hoofdvenster._kijkprofiel_popup
+    verwerk_opruimen()
+
+    assert sip.isdeleted(eerste)
+    assert tweede.isVisible()
