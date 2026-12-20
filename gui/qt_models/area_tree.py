@@ -87,12 +87,11 @@ class area_class(object):
             Of de waarde is veranderd.
         """
         if HORIZONTAL_HEADERS[column].get("field_type") == CHECKBOX_FIELD:
-            if type(value) is bool:
-                value = value
-            elif value == Qt.Checked:
-                value = True
-            elif value == Qt.Unchecked:
-                value = False
+            if type(value) is not bool:
+                if value == Qt.Checked:
+                    value = True
+                elif value == Qt.Unchecked:
+                    value = False
 
         if value == self.get(HORIZONTAL_HEADERS[column]["field"]):
             return False

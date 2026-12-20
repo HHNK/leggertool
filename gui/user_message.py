@@ -20,7 +20,8 @@ def messagebar_message(title, msg, level=None, duration=0, prevent_duplicates=Tr
     level : int, optional
         Niveau: 0 is info, 1 waarschuwing, 2 kritiek, 3 gelukt. Zonder opgave 0.
     duration : int, optional
-        Hoe lang de melding blijft staan, in seconden.
+        Hoe lang de melding blijft staan, in seconden; bij 0 blijft ze staan tot de gebruiker
+        haar sluit.
     prevent_duplicates : bool, optional
         Bij ``True`` wordt de melding niet getoond als de melding die nu in de balk staat
         dezelfde titel heeft.

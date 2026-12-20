@@ -8,9 +8,9 @@ hoort daarom bij de schermen.
 
 import logging
 
-from qgis._core import QgsFeature, QgsGeometry, QgsPointXY
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
 
-from legger.core.network import Definitions, Line, Network
+from legger.core.network import Definitions, Network
 from legger.gui.formats import make_type
 from legger.gui.qt_models.legger_tree import LeggerTreeItem
 from legger.gui.qt_models.legger_tree_fields import hydrovak_class
@@ -173,7 +173,6 @@ class TreeNetwork(Network):
                 ),
                 None,
             )
-            # hline['downstream_line_nr'] = downstream_line.nr if downstream_line else None
             downstream_line = (
                 self.graph.lines[hline["downstream_line_nr"]] if hline["downstream_line_nr"] is not None else None
             )
@@ -258,7 +257,6 @@ class TreeNetwork(Network):
             start_sline["target_level"] = line_tree[start_sline["line_nr"]]["target_level"]
             start_sline["weight"] = start_sline["cum_weight"]
             # todo: set distance correct
-            # start_arc['distance'] = start_arc['distance']
 
         # get cum_weight and sort upstream_arcs
         for start_bline in in_between_lines.values():
@@ -268,7 +266,6 @@ class TreeNetwork(Network):
             start_bline["target_level"] = line_tree[start_bline["line_nr"]]["target_level"]
             start_bline["weight"] = start_bline["cum_weight"]
             # todo: set distance correct
-            # start_arc['distance'] = start_arc['distance']
 
         for hline in line_tree.values():
             hline["upstream_line_nrs"].sort(key=lambda nr: line_tree[nr]["cum_weight"], reverse=True)
@@ -294,8 +291,6 @@ class TreeNetwork(Network):
 
         for start_line_nr in start_lines.keys():
             loop(start_line_nr, start_line_nr)
-        # for in_between_arc in start_arcs.keys():
-        #     loop(in_between_arc, in_between_arc)
 
         # make start arc tree structure to link upstream areas to start arcs
         for inbetween_line_nr, in_between_item in in_between_lines.items():
@@ -510,9 +505,6 @@ class TreeNetwork(Network):
 
                 if i == 0:
                     new_tree_item = LeggerTreeItem(upstream_hydrovak, parent_tree_item)
-                    # if parent_tree_item is None:
-                    #     a = 1
-
                     parent_tree_item.appendChild(new_tree_item)
                     new_parent_tree_item = parent_tree_item
                 elif i == 1:
@@ -525,7 +517,6 @@ class TreeNetwork(Network):
                         {
                             "hydro_id": "tak {0}".format(i),
                             "tak": True,
-                            # 'line_feature': upstream_hydrovak['feature'],  # todo: correct??
                             "distance": round(distance),
                         },
                         feature=feature,
@@ -646,7 +637,7 @@ class TreeNetwork(Network):
             if arc["code"] == hydro_id_arc:
                 return arc
 
-    def get_start_arc_of_arc(self, arc: Line):
+    def get_start_arc_of_arc(self, arc):
         """Zoek stroomafwaarts de startlijn van het gebied waar een hydrovak in ligt.
 
         Volgt ``downstream_line_nr`` tot een hydrovak dat geen benedenstroomse lijn heeft
@@ -661,11 +652,6 @@ class TreeNetwork(Network):
         -------
         hydrovak_class or None
             De gevonden start- of tussenlijn; ``None`` als ``arc`` zelf ``None`` is.
-
-        Notes
-        -----
-        De type-annotatie zegt ``Line``, maar de methode leest sleutels zoals een hydrovak uit
-        ``arc_tree`` ze heeft.
         """
         # recursive downstream till hline['downstream_line_nr'] is None
         while arc is not None:

@@ -50,6 +50,23 @@ class LeggerMapManager(object):
         self._hover_layer = None
         self._hover_startpoint_layer = None
         self._selected_layer = None
+        self._crs = None
+
+    def _get_crs(self):
+        """Geef het coördinatenstelsel van de hydrovakken, voor de geheugenlagen.
+
+        Bij de eerste aanroep wordt het stelsel gelezen uit een nieuwe laag op
+        ``hydroobjects_kenmerken`` (``get_line_layer``) en bewaard; latere aanroepen geven de
+        bewaarde waarde.
+
+        Returns
+        -------
+        str
+            Code van het coördinatenstelsel, bijvoorbeeld ``"EPSG:28992"``.
+        """
+        if self._crs is None:
+            self._crs = self.get_line_layer().crs().authid()
+        return self._crs
 
     def get_line_layer(self, add_to_map=False, geometry_col="GEOMETRY"):
         """Geef de tabel ``hydroobjects_kenmerken`` (hydrovakken met kenmerken) als vectorlaag.
@@ -97,10 +114,6 @@ class LeggerMapManager(object):
 
         layer = get_layer(self.path_legger_db, "hydroobjects_kenmerken", geometry_col)
 
-        # todo: remove this filter when bidirectional islands are supported
-        # if not add_to_map:
-        #     layer.setSubsetString('"direction"!=3')
-
         if add_to_map:
             self.map_manager.add_layer_to_group(
                 self.network_layer_group, layer, os.path.join(self.style_path, "hydroobjects_kenmerken.qml")
@@ -127,7 +140,7 @@ class LeggerMapManager(object):
         """
         if not self._virtual_tree_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._virtual_tree_layer = QgsVectorLayer(
                 "linestring?crs={0}".format(crs), "Verbonden hydrovakken", "memory"
             )
@@ -173,7 +186,7 @@ class LeggerMapManager(object):
         """
         if not self._endpoint_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._endpoint_layer = QgsVectorLayer("point?crs={0}".format(crs), "Eindpunten", "memory")
 
             self._endpoint_layer.dataProvider().addAttributes(
@@ -211,7 +224,7 @@ class LeggerMapManager(object):
         """
         if not self._track_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._track_layer = QgsVectorLayer("linestring?crs={0}".format(crs), "Geselecteerde traject", "memory")
 
             self._track_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
@@ -242,7 +255,7 @@ class LeggerMapManager(object):
         """
         if not self._hover_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._hover_layer = QgsVectorLayer("linestring?crs={0}".format(crs), "Muisaanwijzer", "memory")
 
             self._hover_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])
@@ -273,7 +286,7 @@ class LeggerMapManager(object):
         """
         if not self._selected_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._selected_layer = QgsVectorLayer(
                 "linestring?crs={0}".format(crs), "Geselecteerd hydroobject", "memory"
             )
@@ -306,7 +319,7 @@ class LeggerMapManager(object):
         """
         if not self._hover_startpoint_layer:
             # create_layer
-            crs = self.get_line_layer().crs().authid()
+            crs = self._get_crs()
             self._hover_startpoint_layer = QgsVectorLayer("point?crs={0}".format(crs), "Startpunt", "memory")
 
             self._hover_startpoint_layer.dataProvider().addAttributes([QgsField("line_id", QMetaType.Type.LongLong)])

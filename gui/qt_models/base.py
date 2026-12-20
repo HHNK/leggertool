@@ -119,9 +119,6 @@ class BaseModelRow(object):
     def __init__(self, model=None, **kwargs):
 
         self.model = model
-        self._plots = {}
-        # ^^^ TODO: this *might* be used in tool_water_balance and tool_graph,
-        # though using such a private attribute is a bit weird.
 
         for field_name, field_class in self._fields:
             value = None
@@ -129,9 +126,6 @@ class BaseModelRow(object):
                 value = kwargs[field_name]
 
             setattr(self, field_name, field_class.create_row_field(row=self, value=value))
-
-        # for function_name, function in self._functions:
-        #    setattr(self, function_name, function)
 
     def get_row_nr(self):
         """Geef het rijnummer van deze rij in het model.
@@ -159,24 +153,6 @@ class BaseModelRow(object):
         name = self.model.columns[item].name
         return getattr(self, name)
 
-    def get_fields(self, show_only=False):
-        """Geef de velden van de rij.
-
-        Parameters
-        ----------
-        show_only : bool, optional
-            Bij ``True`` alleen de velden waarvan ``show`` aanstaat.
-
-        Returns
-        -------
-        list of tuple
-            Paren van veldnaam en veld (kolomdefinitie).
-        """
-        if show_only:
-            return [(name, column_field) for name, column_field in self._fields if column_field.show]
-        else:
-            return self._fields
-
 
 class BaseModel(QAbstractTableModel):
     """Tabelmodel met velden die als klasse-attributen worden opgegeven.
@@ -198,7 +174,9 @@ class BaseModel(QAbstractTableModel):
     _base_model_item_class = BaseModelRow
     class_name = "BaseModel"
 
-    def __init__(self, ts_datasources=None, initial_data=[], parent=None):
+    def __init__(self, ts_datasources=None, initial_data=None, parent=None):
+        if initial_data is None:
+            initial_data = []
         self._rows = []
 
         super().__init__(parent)
@@ -528,8 +506,6 @@ class ModifiedBaseModel(BaseModel):
                 return item[index.column()].qvalue
             else:
                 return None
-        # elif role == Qt.ToolTipRole:
-        #     return 'tooltip'
 
     def headerData(self, col_nr, orientation=Qt.Horizontal, role=Qt.DisplayRole):
         """Geef de gegevens van een kolom- of rijkop.

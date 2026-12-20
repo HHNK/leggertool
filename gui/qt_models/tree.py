@@ -1,9 +1,9 @@
 """Basisklassen voor boommodellen in Qt."""
 
-from PyQt5.QtWidgets import QTreeView
 from qgis.PyQt import QtCore
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QBrush
+from qgis.PyQt.QtWidgets import QTreeView
 
 from legger.gui.formats import transform_none, try_round
 
@@ -176,13 +176,7 @@ class BaseTreeItem(object):
         bool
             Wat het gegevensobject teruggeeft: of de waarde is veranderd.
         """
-        ret = self.data_item.setData(column, value, role)
-        # if signal and ret:
-        #     if self.item.model:
-        #         index = self.item.model.index(
-        #             self.item.get_row_nr(), self.field.column_nr)
-        #         self.item.model.dataChanged.emit(index, index)
-        return ret
+        return self.data_item.setData(column, value, role)
 
     def icon(self):
         """Geef het pictogram van de knoop.
@@ -251,7 +245,6 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
             self.rootItem = root_item
         else:
             self.rootItem = item_class(None, None)
-        self.parents = {0: self.rootItem}
         self.tree_widget = None
 
     def setTreeWidget(self, widget):
@@ -325,9 +318,6 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
                 return None
         elif role == Qt.BackgroundRole:
             return QBrush(Qt.red)
-            # return QBrush(Qt.transparent)
-        # elif role == QtCore.Qt.DecorationRole and index.column() == 0:
-        #     return item.icon()
         elif role == Qt.ToolTipRole:
             if self.headers[index.column()].get("field_type") == INDICATION_HOVER:
                 return item.data(index.column())
@@ -480,7 +470,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
                     changed = changed or changed_child
             return changed
 
-        changed = loop_nodes(self.parents[0])
+        changed = loop_nodes(self.rootItem)
         return changed
 
     def setNewTree(self, root_children):
@@ -640,28 +630,6 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         else:
             p_item = parent.internalPointer()
         return p_item.childCount()
-
-    # def searchModel(self, hydrovak):
-    #     """
-    #     get the modelIndex for a given
-    #     """
-    #
-    #     def searchNode(node):
-    #         """
-    #         a function called recursively, looking at all nodes beneath node
-    #         """
-    #         for child in node.childs:
-    #             if hydrovak == child.hydrovak:
-    #                 index = self.createIndex(child.row(), 0, child)
-    #                 return index
-    #
-    #             if child.childCount() > 0:
-    #                 result = searchNode(child)
-    #                 if result:
-    #                     return result
-    #
-    #     retarg = searchNode(self.parents[0])
-    #     return retarg
 
     def column(self, column_nr):
         """Geef de definitie van een kolom.

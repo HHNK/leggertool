@@ -70,8 +70,9 @@ def logfile_path():
 def setup_logging():
     """Stel de logging van Python en van QGIS in.
 
-    Wordt één keer aangeroepen vanuit ``legger.classFactory``, die QGIS aanroept bij het laden
-    van de plugin.
+    Wordt aangeroepen vanuit ``legger.classFactory``, die QGIS aanroept bij het laden van de
+    plugin. Elke aanroep voegt de handlers opnieuw toe; eerdere handlers worden niet weggehaald,
+    dus na het herladen van de plugin verschijnen logregels dubbel.
 
     Alle logging van Python gaat naar de console en naar een logbestand; bij elke start begint
     het bestand opnieuw. In het meldingenpaneel van QGIS komen alleen de meldingen van deze

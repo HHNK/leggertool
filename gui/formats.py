@@ -44,37 +44,6 @@ def try_round(value_or_function, decimals=0, default_value=None):
         return default_value
 
 
-def python_value(value, default_value=None, func=None):
-    """Zet een lege QVariant om naar een Python-waarde.
-
-    Parameters
-    ----------
-    value : object
-        QVariant of Python-waarde.
-    default_value : object, optional
-        Waarde als ``value`` een lege QVariant is, of als ``value`` ``None`` is en er een
-        standaardwaarde is opgegeven.
-    func : callable, optional
-        Functie waarmee de waarde wordt omgezet.
-
-    Returns
-    -------
-    object
-        De Python-waarde, omgezet met ``func`` als die is opgegeven.
-    """
-    # check on QVariantNull... type
-    if hasattr(value, "isNull") and value.isNull():
-        return default_value
-    else:
-        if default_value is not None and value is None:
-            return default_value
-        else:
-            if func is not None:
-                return func(value)
-            else:
-                return value
-
-
 def make_type(value, typ, default_value=None, round_digits=None, factor=1):
     """Zet een waarde om naar een type, met een standaardwaarde voor ``None`` en Qt ``NULL``.
 

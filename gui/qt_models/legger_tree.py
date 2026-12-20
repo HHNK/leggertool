@@ -4,9 +4,8 @@ De zichtbare gegevens in de boom zijn aan te passen via de kolomdefinities in
 ``HORIZONTAL_HEADERS``.
 """
 
-from PyQt5.QtGui import QFont
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QBrush, QColor, QIcon
+from qgis.PyQt.QtGui import QBrush, QColor, QFont, QIcon
 
 from legger import settings
 from legger.gui.formats import transform_none
@@ -169,8 +168,7 @@ class LeggerTreeModel(BaseTreeModel):
         Notes
         -----
         De tak voor ``DecorationRole`` met het veld ``add`` wordt niet bereikt zolang
-        ``HORIZONTAL_HEADERS`` geen veld ``add`` heeft. De controle op ``INDICATION_HOVER`` staat bij
-        ``DisplayRole`` twee keer genest.
+        ``HORIZONTAL_HEADERS`` geen veld ``add`` heeft.
         """
         if not index.isValid():
             return None
@@ -178,11 +176,10 @@ class LeggerTreeModel(BaseTreeModel):
         item = index.internalPointer()
         if role == Qt.DisplayRole:
             if self.headers[index.column()].get("field_type") == INDICATION_HOVER:
-                if self.headers[index.column()].get("field_type") == INDICATION_HOVER:
-                    if item.data(index.column()):
-                        return "*"
-                    else:
-                        return None
+                if item.data(index.column()):
+                    return "*"
+                else:
+                    return None
             elif self.headers[index.column()].get("field_type") == INDICATION_HOVER_FUNCTION:
                 if item.data(index.column()):
                     return "*"
@@ -193,9 +190,6 @@ class LeggerTreeModel(BaseTreeModel):
         elif role == Qt.TextColorRole:
             if item.hydrovak.get("soort_vak") == 4:
                 return QBrush(QColor(*settings.PSEUDOVAK_COLOR))
-        # elif role == Qt.TextFormat:
-        #     if item.hydrovak.get('soort_vak') == 4:
-        #         return Qt.RichText
         elif role == Qt.FontRole:
             if item.hydrovak.get("soort_vak") in [3, 4]:
                 # default font
@@ -497,9 +491,6 @@ class LeggerTreeModel(BaseTreeModel):
         tw = tree_widget if tree_widget is not None else self.tree_widget
         if tw is None:
             raise KeyError("missing 'treewidget' as argument or set on class")
-
-        if close_other:
-            pass
 
         def loop(node):
             """Klap de ouder open als ``node`` de eerste rij is en ga verder met de vorige knoop.

@@ -98,8 +98,6 @@ class LayerManager:
         QgsProject.instance().addMapLayer(vector_layer, False)
         group.insertLayer(position, vector_layer)
         QgsProject.instance().layerTreeRoot().findLayer(vector_layer).setItemVisibilityChecked(visible)
-        # legend = self.iface.legendInterface()
-        # legend.setLayerVisible(vector_layer, visible)
 
     def get_or_create_legger_root(self, clear=False):
         """Geef de hoofdgroep van de legger, en maak die aan als ze nog niet bestaat.
@@ -159,10 +157,10 @@ class LayerManager:
 
         Notes
         -----
-        Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt.
+        Het veld ``range`` van ``LayerDefinition`` wordt niet gebruikt. Alleen ``debiet.qml`` en
+        ``begroeiingsvariant.qml`` bevatten ``<<variable>>``; bij de andere stijlen speelt het veld
+        ``field`` geen rol en is het bestand in de tijdelijke map een ongewijzigde kopie.
         """
-        # {layer_name: [(name, layer, field, style, geometry_field, range, is_view), ...], ... }
-
         styled_layers = OrderedDict(
             [
                 (
@@ -192,7 +190,6 @@ class LayerManager:
                             "min_max_line",
                             False,
                         ),
-                        # ('du debiet', 'duikersifonhevel', 'debiet', 'debiet', 'geometry', 'min_max_line'),
                     ],
                 ),
                 (
@@ -221,13 +218,6 @@ class LayerManager:
                             None,
                             False,
                         ),
-                        # tijdelijk uit, kost veel tijd om te laden
-                        # LayerDefinition('begroeiingsadvies', 'begroeiingsadvies', 'advies_id', 'begroeiingsvariant', 'geometry',
-                        #                 None, True),
-                        # LayerDefinition('begroeiingsvariant', 'begroeiingsadvies', 'aangew_bv_id', 'begroeiingsvariant',
-                        #                 'geometry', None, True),
-                        # ('sterk min profiel', 'ruimte_view', 'ruim', 'min_max_line', 'geometry', None),
-                        # ('ruimte', 'ruimte_view', 'over_width', 'min_max_line', 'geometry', None),
                     ],
                 ),
                 (
