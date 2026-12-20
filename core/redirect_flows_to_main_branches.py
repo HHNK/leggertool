@@ -2,15 +2,7 @@
 
 import logging
 
-try:
-    from legger.core.network import Network
-except ImportError:
-    import os
-    import sys
-
-    sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
-
-    from legger.core.network import Network
+from legger.core.network import Network
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +45,7 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
             if not success:
                 msg = (
                     "Herverdeling is niet geheel gelukt, omdat voor een deel geen oplossing is gevonden. "
-                    "Deze hydrovakken hebben een debiet=null. Oorzaken kunnen zijn dat er (geisoleerderde) "
+                    "Deze hydrovakken hebben een debiet=null. Oorzaken kunnen zijn dat er (geïsoleerde)"
                     "circulaire delen aanwezig zijn, de eindpunten zijn verbonden met hydrovakken zonder debiet "
                     "of verkeerde richting, of te veel ontbrekende 3di debieten in een deel. Eventueel kan het "
                     "draaien van deze taak met 'stroomrichting aanpasbaar' een oplossing geven. "
@@ -84,16 +76,3 @@ def redirect_flows(path_legger_db, change_flow_direction=True):
     log.info("Save redirecting flow result (update) to database ")
 
     return waarschuwing
-
-
-if __name__ == "__main__":
-    import os
-    import sys
-
-    os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
-    os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"
-    sys.path.append("/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins")
-
-    redirect_flows(
-        "//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite", change_flow_direction=False
-    )

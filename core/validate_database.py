@@ -7,6 +7,8 @@ hydrovakken. Dat wordt vastgelegd in de kolom ``hydroobject.waarschuwing``.
 import logging
 import sqlite3
 
+from legger.db.spatialite import load_spatialite
+
 log = logging.getLogger(__name__)
 
 # afstand [m] waarbinnen hydrovakken als aansluitend worden gezien
@@ -228,6 +230,12 @@ def validate_database(con, fill=True):
     -------
     list of dict
         Bevindingen, zie ``_finding``. Een lege lijst betekent: niets gevonden.
+
+    Notes
+    -----
+    De controle schrijft in de database: de kolom ``hydroobject.waarschuwing`` wordt toegevoegd
+    als die ontbreekt (met een commit), ook bij ``fill=False``. Met ``fill=True`` worden daarnaast
+    de afgeleide peilen en de waarschuwing opgeslagen (``fill_missing_levels``).
     """
     ensure_warning_column(con)
     if fill:
@@ -315,8 +323,6 @@ def run_validation(path_legger_db, fill=True):
     list of dict
         Bevindingen, zie ``validate_database``.
     """
-    from legger.db.legger_database import load_spatialite
-
     con = load_spatialite(path_legger_db)
     try:
         return validate_database(con, fill=fill)

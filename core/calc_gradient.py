@@ -1,17 +1,10 @@
 """Berekening van de totale opstuwing (``tot_verhang``) per hydrovak over het netwerk."""
 
 import logging
-import os
-import sys
-
-try:
-    from legger.db.legger_database import load_spatialite
-except ImportError:
-    sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
 
 from legger.core.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
 from legger.core.network import Network
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +25,7 @@ def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=
     line : Line
         Hydrovak in het netwerk waarvoor de opstuwing wordt bepaald. De uitkomst komt in
         ``line.tot_verhang``.
-    tot_verhang : float or None
+    tot_verhang : float
         Totale opstuwing [m] tot aan dit hydrovak.
     target_level : float or None
         Streefpeil van het benedenstroomse hydrovak.
@@ -52,15 +45,8 @@ def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=
     if target_level != line_target_level:
         tot_verhang = 0
 
-    if tot_verhang is None:
-        tot_verhang = None
-    elif line.soort_vak == 4:  # pseudovak - geen verhang
-        tot_verhang = tot_verhang
-    elif line.soort_vak == 3:  # kunstwerkvak
-        tot_verhang = tot_verhang
-    elif line.verhang is None:
-        tot_verhang = tot_verhang
-    else:
+    # een pseudovak (4), een kunstwerkvak (3) en een hydrovak zonder verhang tellen niet mee met hun lengte
+    if line.soort_vak not in (3, 4) and line.verhang is not None:
         verhang = line.length * line.verhang / 100000
         tot_verhang = tot_verhang + verhang
 
@@ -136,7 +122,3 @@ def calc_gradient(path_legger_db):
 
     log.info("Save gradient (update) to database ")
     con_legger.commit()
-
-
-if __name__ == "__main__":
-    calc_gradient(r"/Users/bastiaanroos/Documents/testdata/leggertool/Westerkogge.sqlite")

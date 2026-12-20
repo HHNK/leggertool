@@ -1,14 +1,6 @@
 """Koppelen van duikers, sifons en hevels aan het hydrovak waarin ze liggen."""
 
-try:
-    from legger.db.legger_database import load_spatialite
-except ImportError:
-    import os
-    import sys
-
-    sys.path.append(os.path.join(os.path.dirname(__file__), os.path.pardir, os.path.pardir))
-
-    from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 
 
 def link_duikers_to_hydrovakken(path_legger_db):
@@ -29,10 +21,7 @@ def link_duikers_to_hydrovakken(path_legger_db):
     Een eerder gezette ``hydro_id`` van een duiker die nu aan geen enkel hydrovak voldoet, wordt
     niet leeggemaakt. De verbinding met de database wordt niet gesloten.
     """
-    # Verkrijg de lagen door hun naam. Zorg ervoor dat de namen exact overeenkomen met wat je in je QGIS-project hebt.
-
-    # first add column of not exists
-
+    # voeg eerst de kolommen toe als ze ontbreken
     conn = load_spatialite(path_legger_db)
     cur = conn.cursor()
 
@@ -77,7 +66,3 @@ def link_duikers_to_hydrovakken(path_legger_db):
     """)
 
     conn.commit()
-
-
-if __name__ == "__main__":
-    link_duikers_to_hydrovakken("//Users/bastiaanroos/Documents/testdata/leggertool/legger_westerkogge2.sqlite")

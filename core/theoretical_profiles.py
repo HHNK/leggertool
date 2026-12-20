@@ -9,24 +9,18 @@ Eenheden: breedtes en dieptes in m, debiet in m3/s, verhang in cm/km.
 """
 
 import logging
-import os
 import sqlite3
 import typing
 from decimal import Decimal, getcontext
 from math import sqrt
 
-try:
-    from legger.db.legger_database import load_spatialite
-except ImportError:
-    from db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 
 log = logging.getLogger("legger." + __name__)
 
 getcontext().prec = 8
 
-"""
-Boundary Conditions
-"""
+# Randvoorwaarden
 
 DEFAULT_MINIMAL_WATER_DEPTH = Decimal(0.3)
 DEFAULT_MINIMAL_BOTTOM_WIDTH = Decimal(0.2)  # (m) Ditch bottom width can not be smaller dan 0,2m.
@@ -50,9 +44,7 @@ def sorter_none_last(a):
     return a
 
 
-"""
-Slope functions
-"""
+# Verhang
 
 
 def get_gradient_norm(grondsoort):
@@ -162,45 +154,6 @@ def calc_pitlo_griffioen(
     return gradient
 
 
-def calc_hydraulic_radius(ditch_bottom_width, water_depth, slope):
-    """Bereken natte omtrek, natte doorsnede en hydraulische straal van een trapeziumprofiel.
-
-    Parameters
-    ----------
-    ditch_bottom_width : float
-        Bodembreedte [m].
-    water_depth : float
-        Waterdiepte [m].
-    slope : float
-        Talud als 1:``slope`` (meters horizontaal per meter verticaal).
-
-    Returns
-    -------
-    ditch_circumference : float
-        Natte omtrek [m]: bodembreedte plus de lengte van beide taluds,
-        ``b + 2 * sqrt(d^2 + (talud * d)^2)``.
-    ditch_cross_section_area : float
-        Natte doorsnede [m2]: ``b * d + talud * d^2``.
-    hydraulic_radius : float
-        Hydraulische straal [m]: natte doorsnede gedeeld door natte omtrek.
-    """
-    ditch_circumference = (
-        ditch_bottom_width
-        + (sqrt(water_depth**2 + (slope * water_depth) ** 2))
-        + (sqrt(water_depth**2 + (slope * water_depth) ** 2))
-    )
-
-    ditch_cross_section_area = (
-        ditch_bottom_width * water_depth
-        + (0.5 * (water_depth * slope) * water_depth)
-        + (0.5 * (water_depth * slope) * water_depth)
-    )
-
-    # Formule: Hydraulische Straal = Nat Oppervlak/ Natte Omtrek
-    hydraulic_radius = ditch_cross_section_area / ditch_circumference
-    return ditch_circumference, ditch_cross_section_area, hydraulic_radius
-
-
 def get_depth_list(from_depth, to_depth):
     """Geef de dieptes waarvoor profielvarianten worden berekend.
 
@@ -294,17 +247,14 @@ class HydroObject(object):
 
     gradient_norm_table = {"veen": 2.0, "default": 3.0}
 
-    """
-     Compute the slope and width according to:
-     Veenhydraulic_ditch_width
-         - Waterbreedte tot 4 m, talud 1:2
-         - Waterbreedte 4-10 m, talud 1:3
-         - Waterbreedte >10 m, talud 1:4
-     Klei/ Zand
-         - Waterbreedte tot 6 m, talud 1:1,5
-         - Waterbreedte >6 m talud 1:2
-     """
-
+    # Talud per waterbreedte:
+    # veen
+    #     - waterbreedte tot 4 m, talud 1:2
+    #     - waterbreedte 4-10 m, talud 1:3
+    #     - waterbreedte >10 m, talud 1:4
+    # klei/zand
+    #     - waterbreedte tot 6 m, talud 1:1,5
+    #     - waterbreedte >6 m, talud 1:2
     slopes = {
         "veen": [
             {"max_width_m": Decimal(4.0), "slope_1_on": Decimal(2.0)},
@@ -605,7 +555,7 @@ class HydroObject(object):
             slope = self.get_slope(width or Decimal(999))
             over_depth = self.get_over_depth(width or Decimal(999))
             water_width = self.water_width_from_bottom_width(bottom_width, slope, (hydraulic_depth + over_depth))
-            if width is None or water_width <= width or width is None:
+            if width is None or water_width <= width:
                 # selected 'regime' is valid for this bottom_width, so select this
                 break
 
@@ -676,9 +626,7 @@ class HydroObject(object):
         )
 
 
-"""
-General Definitions
-"""
+# Varianten berekenen
 
 
 def create_variants(legger_db_filepath):
@@ -821,32 +769,20 @@ def create_variants(legger_db_filepath):
             if hydro_object.normative_flow is None or hydro_object.normative_flow == 0:
                 raise ValueError("hydro object value 'normative_flow' must be a value (not None or 0).")
 
-            # get depth list for all variants to calculate
-            # reverse the list so the width of the deeper variant can be used as
-            # starting point for the next variant (results in less iterations)
+            # get depth list for all variants to calculate (from shallow to deep)
             hydraulic_depth_list = get_depth_list(from_depth, to_depth)
-            # hydraulic_depth_list.reverse()
-
-            # step 1: calc on max waterwidth
-            # if bottom width not ok --> get profile and calc
-            # if gradient not ok -> this is the profile
-            # else start from hydraulic bottom width and find best fit
-            # if water width > m
 
             # loop over depths
             for hydraulic_depth in hydraulic_depth_list:
-                minimum_profile, maximum_profile, min_and_max_equal = hydro_object.get_minimum_and_maximum(
-                    hydraulic_depth
-                )
+                minimum_profile, maximum_profile, _ = hydro_object.get_minimum_and_maximum(hydraulic_depth)
 
                 bottom_width = minimum_profile.get("bottom_width")
 
                 for bv in begroeiingsvariants:
                     # initial values for finding profile which fits
-                    i = 0
                     # the next begroeiingsvariant will start with the bottom width of the previous to save iterations
                     # a variant with higher friction must be wider than the previous bottom width
-                    bottom_width = bottom_width
+                    i = 0
 
                     # calculate width for selected depth, limit iteration to prevent endless loop
                     while i < 1000:
@@ -892,8 +828,7 @@ def create_variants(legger_db_filepath):
                             else:
                                 gradient_pitlo_griffioen_inlaat = 999
 
-                        # stop when gradient is ok or maximum width is reached (except for the first variant with
-                        # the lowest friction)
+                        # stop when gradient is ok or maximum width is reached
                         if (
                             gradient_pitlo_griffioen <= hydro_object.gradient_norm
                             and (
@@ -933,24 +868,15 @@ def create_variants(legger_db_filepath):
                                 hydro_object.object_id, hydraulic_depth, bv["id"]
                             )
 
-                            try:
-                                if gradient_pitlo_griffioen > hydro_object.gradient_norm:
-                                    opmerkingen = "voldoet niet aan de norm."
-                                elif (
-                                    gradient_pitlo_griffioen_inlaat is not None
-                                    and gradient_pitlo_griffioen_inlaat > hydro_object.gradient_norm
-                                ):
-                                    opmerkingen = "inlaat voldoet niet aan de norm."
-                                else:
-                                    opmerkingen = ""
-                            except Exception as e:
-                                log.error(
-                                    "error bij check gradient %s - %s hydraulic_depth: %s",
-                                    hydro_object.object_id,
-                                    hydraulic_depth,
-                                    e,
-                                )
-                                opmerkingen = str(e)
+                            if gradient_pitlo_griffioen > hydro_object.gradient_norm:
+                                opmerkingen = "voldoet niet aan de norm."
+                            elif (
+                                gradient_pitlo_griffioen_inlaat is not None
+                                and gradient_pitlo_griffioen_inlaat > hydro_object.gradient_norm
+                            ):
+                                opmerkingen = "inlaat voldoet niet aan de norm."
+                            else:
+                                opmerkingen = ""
 
                             variants_table.append(
                                 [
@@ -1137,13 +1063,3 @@ def create_variants(legger_db_filepath):
     )
 
     conn.commit()
-
-
-if __name__ == "__main__":
-    import sys
-
-    os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
-    os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"
-    sys.path.append("/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins")
-
-    create_variants("//Users/bastiaanroos/Documents/testdata/leggertool/callantsoog4.sqlite")

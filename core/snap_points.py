@@ -7,10 +7,9 @@ def snap_points(db_cursor):
     Van alle hydrovakken worden het begin- en eindpunt genomen. Punten die minder dan 0,5 m van
     elkaar liggen worden gekoppeld; elk punt krijgt de plek van het gekoppelde punt met de kleinste
     sleutel. De sleutel is vast (het kleinste hydrovak-id, en het beginpunt vóór het eindpunt), zodat
-    de uitkomst elke keer dezelfde is. Daarna worden het begin- en
-    eindpunt van de geometrie in ``hydroobject`` vervangen. De hulptabellen ``nodes``,
-    ``nodes_join`` en ``nodes_new`` worden weer verwijderd en de database wordt opgeschoond met
-    ``vacuum``.
+    de uitkomst elke keer dezelfde is. Daarna worden het begin- en eindpunt van de geometrie in
+    ``hydroobject`` vervangen. De hulptabellen ``nodes``, ``nodes_join`` en ``nodes_new`` worden
+    weer verwijderd en de database wordt opgeschoond met ``vacuum``.
 
     Parameters
     ----------
@@ -49,7 +48,7 @@ def snap_points(db_cursor):
         -- registreer de geometry (alleen bij debuggen)
         --SELECT RecoverGeometryColumn( 'nodes_join' , 'geometry' , 28992 , 'POINT' );
 
-        -- maak nieuwe bgin en eindpunten, het punt met de kleinste sleutel vervangt de ander(e)
+        -- maak nieuwe begin en eindpunten, het punt met de kleinste sleutel vervangt de ander(e)
         DROP TABLE IF EXISTS nodes_new
         ;
 
@@ -81,7 +80,7 @@ def snap_points(db_cursor):
         )
         ;
 
-        -- vervang de bein en eindpunten in de hydroobjecten
+        -- vervang de begin en eindpunten in de hydroobjecten
         UPDATE hydroobject
         SET geometry = SetStartPoint(geometry,
         (SELECT geometry

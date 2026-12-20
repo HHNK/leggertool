@@ -99,14 +99,9 @@ class Line(Definitions):
     ignore : bool
         Of ``Network.force_direction`` de lijn overslaat.
     is_start_arc : bool
-        Wordt hier nergens gezet (staat altijd op ``False``); volgens het commentaar kan dit weg.
+        Wordt hier nergens gezet (staat altijd op ``False``); ``gui.network_tree`` leest het uit.
     extra_data : dict
         Extra gegevens, waaronder ``weight`` en ``tree_end`` uit ``Network.force_direction``.
-
-    Notes
-    -----
-    ``Network.graph`` geeft bij het aanmaken ``nr=...`` mee. Dat is geen eigen parameter en komt
-    dus in ``extra_data`` terecht; het attribuut ``nr`` wordt pas door ``Graph`` gezet.
     """
 
     def __init__(
@@ -154,7 +149,6 @@ class Line(Definitions):
         # ignore to only redirect flow for part
         self.ignore = False
 
-        # kan weg
         self.is_start_arc = False
 
         self.extra_data = {**extra}
@@ -330,11 +324,6 @@ class Node(Definitions):
         Volgnummers van de lijnen die deze knoop als eindknoop hebben.
     outgoing_nrs : list of int
         Volgnummers van de lijnen die deze knoop als beginknoop hebben.
-
-    Notes
-    -----
-    ``Network.graph`` geeft bij het aanmaken ``nr=...`` mee; dat valt in ``**extra`` en wordt
-    genegeerd. Het attribuut ``nr`` wordt pas door ``Graph`` gezet.
     """
 
     def __init__(self, oid, point, **extra):
@@ -771,7 +760,7 @@ class Network(object):
         die op basis van het herverdeelde debiet (``new_wb``) en het verschil (``wb_diff``).
         Daarna worden de laagstatistieken van ``hydroobject`` bijgewerkt en volgt een commit.
         """
-        start_nodes = [n.id for n in self.graph.get_startnodes(modus=Definitions.DEBIET_3DI)]
+        start_nodes = {n.id for n in self.graph.get_startnodes(modus=Definitions.DEBIET_3DI)}
 
         def final_debiet(line):
             """Bepaal het debiet dat voor een lijn in ``hydroobject.debiet`` komt.
@@ -966,7 +955,7 @@ class Network(object):
                 SELECT id, ST_X(geometry), ST_Y(geometry) FROM graph_nodes
             """)
 
-            nodes = [Node(nr=nr, oid=r[0], point=(r[1], r[2])) for nr, r in enumerate(self.db_cursor.fetchall())]
+            nodes = [Node(oid=r[0], point=(r[1], r[2])) for r in self.db_cursor.fetchall()]
 
             # pseudovak length is 0
             self.db_cursor.execute("""
@@ -982,7 +971,6 @@ class Network(object):
             """)
             lines = [
                 Line(
-                    nr=nr,
                     oid=r[0],
                     startnode_id=r[1],
                     endnode_id=r[2],
@@ -997,7 +985,7 @@ class Network(object):
                     verhang=r[10],
                     has_startnode=r[11],
                 )
-                for nr, r in enumerate(self.db_cursor.fetchall())
+                for r in self.db_cursor.fetchall()
             ]
 
             self._graph = Graph(lines=lines, nodes=nodes)
@@ -1103,7 +1091,6 @@ class Network(object):
         - De vlag ``ignore`` van ``only_without_flow`` wordt na afloop niet teruggezet.
         - De modus ``DEBIET_DB`` overschrijft vier parameters, ook als de aanroeper ze meegeeft.
         - Een lijn zonder categorie geeft in fase 2 en 3 een ``TypeError`` bij de vergelijking.
-        - De filter van ``primary_start_nodes`` is gelijk aan die van ``all_start_nodes``.
         """
         # line_nr, weight, freeze
         tree = [[None, float("inf"), False, n.min_category] for n in self.graph.nodes]
@@ -1121,7 +1108,7 @@ class Network(object):
             if n.min_category <= start_min_category
         ]
 
-        primary_start_nodes = [n[:2] for n in all_start_nodes if n[2] <= start_min_category]
+        primary_start_nodes = [n[:2] for n in all_start_nodes]
 
         # freeze all start points
         for node, tot_weight, min_cat in all_start_nodes:
@@ -1348,17 +1335,16 @@ class Network(object):
             if line.extra_data.get("weight") is None:
                 weight_inflow = tree[line.inflow_node(mode).nr][1]
                 weight_outflow = tree[line.outflow_node(mode).nr][1]
-                if weight_inflow is not None and weight_outflow is not None:
-                    if line.debiet(mode) is not None:
-                        line.extra_data["weight"] = weight_outflow
-                    elif weight_inflow < weight_outflow:
-                        line.extra_data["weight"] = weight_outflow
-                        if line.debiet(mode) is None or line.debiet(mode) > 0:
-                            if do_reverse:
-                                line.reverse()
-                        line.forced_direction = True
-                    else:
-                        line.extra_data["weight"] = weight_inflow
+                if line.debiet(mode) is not None:
+                    line.extra_data["weight"] = weight_outflow
+                elif weight_inflow < weight_outflow:
+                    # het debiet ontbreekt: de lijn krijgt de richting van de boom
+                    line.extra_data["weight"] = weight_outflow
+                    if do_reverse:
+                        line.reverse()
+                    line.forced_direction = True
+                else:
+                    line.extra_data["weight"] = weight_inflow
                 line.extra_data["tree_end"] = True
 
         # freeze all values made based on connection with
@@ -1366,7 +1352,7 @@ class Network(object):
 
         queue = []
         # last, add additional endnodes....
-        for node, weight, min_cat in all_start_nodes:
+        for node, _, _ in all_start_nodes:
             if tree[node.nr][0] is None:
                 queue.append([node, 100000])
 
@@ -1444,17 +1430,16 @@ class Network(object):
             if line.extra_data.get("weight") is None:
                 weight_inflow = tree[line.inflow_node(mode).nr][1]
                 weight_outflow = tree[line.outflow_node(mode).nr][1]
-                if weight_inflow is not None and weight_outflow is not None:
-                    if line.debiet(mode) is not None:
-                        line.extra_data["weight"] = weight_outflow
-                    elif weight_inflow < weight_outflow:
-                        line.extra_data["weight"] = weight_outflow
-                        if line.debiet(mode) is None or line.debiet(mode) > 0:
-                            if do_reverse:
-                                line.reverse()
-                        line.forced_direction = True
-                    else:
-                        line.extra_data["weight"] = weight_inflow
+                if line.debiet(mode) is not None:
+                    line.extra_data["weight"] = weight_outflow
+                elif weight_inflow < weight_outflow:
+                    # het debiet ontbreekt: de lijn krijgt de richting van de boom
+                    line.extra_data["weight"] = weight_outflow
+                    if do_reverse:
+                        line.reverse()
+                    line.forced_direction = True
+                else:
+                    line.extra_data["weight"] = weight_inflow
                 line.extra_data["tree_end"] = True
 
         return tree
@@ -1529,16 +1514,14 @@ class Network(object):
           volgorde ligt daarna niet vast.
         - De tak ``factor is None`` bij de verdeling naar rato wordt alleen bereikt met een lege
           lijst lijnen en doet dan niets.
-        - Het id van de vastgelopen knoop wordt met ``print`` naar de uitvoer geschreven.
         - Een lijn zonder categorie geeft in stap 7 een ``TypeError`` bij de vergelijking.
         """
         node_done = [False for i in self.graph.nodes]
 
         # set initial vertex_queue on points with no upstream vertexes
-        node_queue = [node for node in self.graph.get_endnodes_of_unknown(modus=Definitions.FORCED)]
-        # remove duplicates
+        node_queue = self.graph.get_endnodes_of_unknown(modus=Definitions.FORCED)
 
-        if node_queue is None or len(node_queue) == 0:
+        if len(node_queue) == 0:
             return False, []
 
         last_node = node_queue[-1]
@@ -1547,8 +1530,6 @@ class Network(object):
 
         while len(node_queue) > 0:
             node = node_queue.pop(0)
-            # if node == last_added_node:
-            #     break
 
             flow = node.flow(modus=Definitions.FORCED)
             flow_3di = node.flow(modus=Definitions.DEBIET_3DI)
@@ -1625,9 +1606,9 @@ class Network(object):
                                 if factor is None:
                                     line.set_debiet_modified(min_flow, surplus / len(other_out))
                                 else:
-                                    flow = max(min_flow, abs(line.debiet_3di) if line.debiet_3di else min_flow)
+                                    line_flow = max(min_flow, abs(line.debiet_3di) if line.debiet_3di else min_flow)
                                     line.set_debiet_modified(
-                                        flow * factor if flow != min_flow else min_flow, surplus * factor
+                                        line_flow * factor if line_flow != min_flow else min_flow, surplus * factor
                                     )
                     else:
                         # multiple primary.....
@@ -1643,9 +1624,9 @@ class Network(object):
                             if factor is None:
                                 line.set_debiet_modified(min_flow, surplus / len(primary_out))
                             else:
-                                flow = max(min_flow, abs(line.debiet_3di) if line.debiet_3di else min_flow)
+                                line_flow = max(min_flow, abs(line.debiet_3di) if line.debiet_3di else min_flow)
                                 line.set_debiet_modified(
-                                    flow * factor if flow != min_flow else min_flow, factor * surplus
+                                    line_flow * factor if line_flow != min_flow else min_flow, factor * surplus
                                 )
 
                         for line in other_out:
@@ -1677,16 +1658,15 @@ class Network(object):
                         if c_last_repeated >= 10:
                             all_category = 1
 
-                        for node in node_queue:
+                        for queued_node in node_queue:
                             # for circulars set tree end parts in current endnode list to minflow
-                            for line in node.inflow(modus=Definitions.FORCED):
+                            for line in queued_node.inflow(modus=Definitions.FORCED):
                                 if (
                                     line.extra_data.get("tree_end")
                                     and line.debiet_modified is None
                                     and line.category >= category
                                 ):
                                     line.set_debiet_modified(min_flow)
-                                    # line.debiet_3di if line.debiet_3di is not None else min_flow, 0)
 
                         if c_last_repeated in [6, 8, 10]:
                             # for larger circulars set all tree end parts to minflow and add these endpoints to the queue
@@ -1698,7 +1678,6 @@ class Network(object):
                                     and line.category >= all_category
                                 ):
                                     line.set_debiet_modified(min_flow)
-                                    # line.debiet_3di if line.debiet_3di is not None else min_flow, 0)
                                     add_node = line.outflow_node(modus=Definitions.FORCED)
                                     if not node_done[add_node.nr]:
                                         node_queue.append(add_node)

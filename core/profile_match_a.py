@@ -1,9 +1,3 @@
-#   profile_matcha.py
-#   onderdeel van leggertool
-#   plaatst theoretische profielen zo goed mogelijk binnen gemeten profielen
-
-#   variant a) database structuur 20180129
-
 """Theoretische profielen zo goed mogelijk binnen de gemeten profielen plaatsen.
 
 Per gemeten profiel en per profielvariant van het hydrovak wordt bepaald hoe goed de variant in
@@ -11,16 +5,11 @@ het gemeten profiel past. De uitkomsten komen in de tabel ``profielfiguren``.
 """
 
 import logging
-import os
 
 import shapely
+import shapely.affinity
 import shapely.geometry
 from shapely.errors import TopologicalError
-
-try:
-    from legger.db.legger_database import load_spatialite
-except ImportError:
-    from db.legger_database import load_spatialite
 
 logger = logging.getLogger(__name__)
 
@@ -332,16 +321,13 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     traject = ""  # in traject komt per stap een 0 of 1 (1 indien maxopp == zoekopp)
     optimaal = -waterbreedte_theo  # dit is de start van het theoretisch profiel, overlap is nul!
     fit = 0  # de verhouding maxopp / zoekopp (een goodness of fit)
-    # logger.debug("wb_gem: %.2f, wb_theo: %.2f; stap: %.2f, zoekopp: %.3f",
-    #          waterbreedte_gemeten, waterbreedte_theo, stap, zoekopp)
-    for i in range(aantstap):
+    for _ in range(aantstap):
         profzoek = shapely.affinity.translate(profzoek, stap, 0.0, 0.0)
         inter = gemprof.intersection(profzoek)
         if abs(zoekopp - inter.area) < delta:  # opp intersectie == zoekopp dus past profzoek volledig in gemprof
             optimaal = profzoek.bounds[0]
             maxopp = inter.area
             traject += "1"
-            # logger.debug('Volledig: optimaal: %f; maxopp: %f', optimaal, maxopp)
         else:
             if inter.area == maxopp:
                 traject += "2"
@@ -350,13 +336,10 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
                 maxopp = inter.area
                 traject = traject.replace("2", "0")  # evt oud traject met kleiner oppervlak weghalen
                 traject += "2"
-                # logger.debug('Niet vol: optimaal: %f; maxopp: %f', optimaal, maxopp)
             else:
                 traject += "0"
     fit = maxopp / zoekopp  # de best fit
     fractie = (gemprof.area - maxopp) / gemprof.area  # de overblijvende fractie oppervlak van het gemetenprofiel
-    # logger.debug('Na loop: Fit: %.3f; optimaal: %f', fit, optimaal)
-    # logger.debug(traject)
 
     if traject.find("1") > 0:  # er zijn 1 tekens in traject
         traject = traject.replace("2", "0")  # evt oud traject met kleiner oppervlak weghalen
@@ -365,12 +348,11 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
         optimaal = astap * stap
         optimaal -= waterbreedte_theo  # corrigeer voor de verschuiving van het theoretisch profiel
     elif traject.find("2") > 0:  # er zijn trajecten met een kleiner oppervlak
-        zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 1 tekens in traject
+        zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 2 tekens in traject
         astap = traject.find(zoek) + len(zoek) / 2.0 + 1
         optimaal = astap * stap
         optimaal -= waterbreedte_theo  # corrigeer voor de verschuiving van het theoretisch profiel
     optimaal += profgem.bounds[0]  # corrigeer voor de verschuiving van het gemeten profiel
-    # logger.debug("optimaal: %f", optimaal)
     roth = shapely.affinity.translate(mkrechthoekondertheoprofiel(rhlb, rhrb), optimaal, 0.0, 0.0)
     poloth = profgem.intersection(roth)
     overdiepte = poloth.area / (rhrb[0] - rhlb[0])  # oppervlak gedeeld door breedte geeft diepte
@@ -390,15 +372,14 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
                         linksover = hlijn[0].length
                         rechtsover = hlijn[1].length
                 elif len(hlijn) == 3:  # is hlijn een MultiLineString van drie LineStrings
-                    # logger.debug("hlijn 3 stuks, xl, xr, hl", xlinks, xrechts, hlijn)
                     if (hlijn[0].coords[1][0] == xlinks) and (hlijn[2].coords[1][0] == xrechts):
                         linksover = hlijn[1].length
                         rechtsover = hlijn[2].length
             except Exception:
-                # logger.info("hlijn is geen MultiLineString")
+                # hlijn is geen MultiLineString
                 pass
         except Exception:
-            # logger.info("clijn is geen LineString")
+            # clijn is geen LineString
             pass
     return fit, optimaal, fractie, overdiepte, linksover, rechtsover
 
@@ -419,13 +400,8 @@ def maaktabellen(cur):
     Notes
     -----
     De tabel ``hyob_voorkeurpeil`` en de extra kolommen in ``hydroobject`` en ``profielpunten`` uit
-    de oorspronkelijke toelichting worden niet meer aangemaakt; die regels staan uit.
+    de oorspronkelijke toelichting worden niet meer aangemaakt.
     """
-    # altertable(cur, "hydroobject", "voorkeurpeil", "float")
-    # altertable(cur, "profielpunten", "afstand", "float")
-
-    # cur.execute('drop table if exists hyob_voorkeurpeil')
-    # cur.execute('create table hyob_voorkeurpeil (id integer primary key, voorkeurpeil float)')
     cur.execute("drop table if exists profielfiguren")
     cur.execute("drop index if exists profielfiguren0")
     cur.execute("drop index if exists profielfiguren1")
@@ -435,7 +411,6 @@ def maaktabellen(cur):
         "g_rest float, t_overdiepte float, t_overbreedte_l float, t_overbreedte_r float)"
     )
     cur.execute("vacuum")
-    return
 
 
 def doe_profinprof(
@@ -481,7 +456,7 @@ def doe_profinprof(
     gemetenprofielen = haal_meetprofielen1(cur0, codevastebodem, profiel_id)
 
     # alleen theoretische profielen die liggen in hydro-objecten waar ook gemeten profielen zijn ophalen
-    q = """select id, id, talud, diepte, bodembreedte from varianten where hydro_id='%s'"""
+    q = """select id, talud, diepte, bodembreedte from varianten where hydro_id='%s'"""
     qm = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil) values (%d, "%s", "m", "%s", %f)"""
     qt = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil, t_talud, t_waterdiepte, t_bodembreedte,
             t_fit, t_afst, g_rest, t_overdiepte, t_overbreedte_l, t_overbreedte_r) values
@@ -501,12 +476,11 @@ def doe_profinprof(
                 continue
 
             h = qm % (profiel["hydroid"], profiel["proident"], gemprofshapely.wkt, profiel["peil"])
-            # logger.debug(h)
             cur1.execute(h)
             cur0.execute(q % profiel["hydroid"])
-            for theo_data in cur0.fetchall():
+            for variant_id, talud, diepte, bodembreedte in cur0.fetchall():
                 # mkmogelijkprofiel aanroepen met talud, waterdiepte, bodembreedte en peil, levert een shapely polygon
-                theoprofshapely = mkmogelijktheoprofiel(theo_data[2], theo_data[3], theo_data[4], profiel["peil"])
+                theoprofshapely = mkmogelijktheoprofiel(talud, diepte, bodembreedte, profiel["peil"])
                 # prof_in_prof aanroepen met gemetenprofiel, theoretisch profiel aantal stappen en aanvaardbaar verschil
                 #  (profielen bestaan uit shapely polygons)
                 fit, afstand, fractie, overdiepte, overlinks, overrechts = prof_in_prof(
@@ -517,12 +491,12 @@ def doe_profinprof(
                     qt
                     % (
                         profiel["hydroid"],
-                        theo_data[1],
+                        variant_id,
                         shapely.affinity.translate(theoprofshapely, afstand, 0.0, 0.0).wkt,
                         profiel["peil"],
-                        theo_data[2],
-                        theo_data[3],
-                        theo_data[4],
+                        talud,
+                        diepte,
+                        bodembreedte,
                         fit,
                         afstand,
                         fractie,
@@ -539,23 +513,5 @@ def doe_profinprof(
 
     cur0.execute("CREATE INDEX IF NOT EXISTS profielfiguren0 on profielfiguren(id_hydro)")
     cur0.execute("CREATE INDEX IF NOT EXISTS profielfiguren1 on profielfiguren(profid)")
-    # cur0.execute('vacuum')
-    resultaat = "klaar"
 
-    return resultaat
-
-
-if __name__ == "__main__":
-    import sys
-
-    os.environ["PROJ_LIB"] = "/Applications/QGIS-LTR.app/Contents/Resources/proj"
-    os.environ["GDAL_DATA"] = "/Applications/QGIS-LTR.app/Contents/Resources/gdal"
-    sys.path.append("/Users/bastiaanroos/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins")
-
-    conn = load_spatialite("//Users/bastiaanroos/Documents/testdata/leggertool/legger_hub_update_bastiaan2.sqlite")
-    cur0 = conn.cursor()
-    cur1 = conn.cursor()
-    #
-    resultaat = doe_profinprof(cur0, cur1, debug=True)
-    print(resultaat)
-    a = 1
+    return "klaar"

@@ -80,11 +80,7 @@ class AutomaticFillLegger(object):
                     tmp[setting["grondsoort"]][debiet] = {"debiet": float(debiet), "varianten": []}
                 tmp[setting["grondsoort"]][debiet]["varianten"].append(dict(setting))
 
-            out = tmp
-            # for key, value in tmp.items():
-            #     out[key] = list(value.values())
-
-            return out
+            return tmp
 
     def filter_table_on_talud(self, table, taludvoorkeur):
         """Houd alleen de standaardprofielen over met het gevraagde talud.
@@ -156,7 +152,7 @@ class AutomaticFillLegger(object):
                 debiet_inlaat=r[8],
                 taludvoorkeur=r[9],
             )
-            for nr, r in enumerate(self._db_cursor.fetchall())
+            for r in self._db_cursor.fetchall()
         ]
 
         return hydroobjects
@@ -392,8 +388,6 @@ class AutomaticFillLegger(object):
         )
 
         self._db_cursor.connection.commit()
-
-        # hydrovak = begroeiingsvariant_id
 
     def get_profile_options_for_hydrovak(self, grondsoort, taludvoorkeur):
         """Geef de standaardprofielen die bij de grondsoort en het voorkeurstalud van een hydrovak horen.
@@ -648,11 +642,3 @@ def automatic_fill_legger(polder_sqlite_path, add_only=False, fill_where_possibl
         af.fill_default_profiles()
         return
     af.run()
-
-
-if __name__ == "__main__":
-    # path = r"D:\tmp\legger\test_aanwijzen\Westzaan_v2_verhang_gecombineerd.sqlite"
-    # path = r"D:\tmp\legger\test_aanwijzen\legger_assendelft_rev32_leeg.sqlite"
-    path = r"d:\tmp\legger\legger_marken_met_3di_3.sqlite"
-
-    automatic_fill_legger(path)
