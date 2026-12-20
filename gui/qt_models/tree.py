@@ -415,7 +415,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
         try:
             column_nr = self.get_column_nr(key)
         except ValueError:
-            raise ValueError("Key {} niet gevonden in kolom configuratie".format(key))
+            raise ValueError("Key {} niet gevonden in kolomconfiguratie".format(key))
         index = self.createIndex(item.row(), column_nr, item)
         self.setData(index, value, role, signal)
 

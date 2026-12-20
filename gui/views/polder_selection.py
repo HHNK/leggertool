@@ -239,17 +239,17 @@ class PolderSelectionWidget(QWidget):
 
         self.msg_upper_row = QtWidgets.QMessageBox(self)
         self.msg_upper_row.setIcon(QtWidgets.QMessageBox.Information)
-        self.msg_upper_row.setText("<b>Het selecteren van een leggerdatabase<b>")
+        self.msg_upper_row.setText("<b>Het selecteren van een leggerdatabase</b>")
         self.msg_upper_row.setInformativeText(
             "Voor de toewijzing van leggerprofielen wordt een aparte 'leggerdatabase' "
-            "gemaakt. Deze database is een aparte .sqlite bestand waar data uit "
+            "gemaakt. Deze database is een apart .sqlite-bestand waar data uit "
             "DAMO en 3Di modelresultaat zijn gecombineerd "
             "voor de leggerprofielen, zoals breedte en talud per hydro-object.\n"
             "Wanneer een nieuwe leggerdatabase gemaakt moet worden, selecteer dan bij "
-            "voorkeur de DAMO die ook voor de opbouw van het 3di model zijn "
+            "voorkeur de DAMO die ook voor de opbouw van het 3di model is "
             "gebruikt.\n"
             "Is er al een 'leggerdatabase' aangemaakt, sla deze stap dan over en zorg "
-            "dat dit bestand (met als extentie .sqlite) in de tweede stap geselecteerd "
+            "dat dit bestand (met als extensie .sqlite) in de tweede stap geselecteerd "
             "wordt. Let wel op: opnieuw uitgevoerde stappen en leggerkeuzes zullen "
             "bestaande data overschrijven."
         )

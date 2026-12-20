@@ -1,4 +1,4 @@
-KijkProfielPopup titel "Definieer brede kijkprofiel"
+KijkProfielPopup titel "Definieer breed kijkprofiel"
   QDoubleSpinBox Invoer_waterbreedte "1.00 m"
   QLabel "Waterbreedte"
   QDoubleSpinBox Invoer_diepte "0.80 m"

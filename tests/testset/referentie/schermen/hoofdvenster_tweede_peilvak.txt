@@ -62,4 +62,4 @@ LeggerWidget dock_widget titel "Legger"
       VariantenTable
         koppen ["is_standaard", "", "", "name", "On-dpt", "L-dpt", "L-bdmbr", "talud", "w-brd", "begr", "begroeiingsvariant_color", "sc", "score_color", "od", "over_depth_color", "ob", "over_width_color", "verh", "verhang_color", "inl.vh.", "verhang_inlaat_color", "hover", "prof_series", "points"]
       QPlainTextEdit [uit] ""
-      QPushButton [uit] "Definieer brede kijkprofiel"
+      QPushButton [uit] "Definieer breed kijkprofiel"

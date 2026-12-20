@@ -247,7 +247,7 @@ class NewWindow(QtWidgets.QWidget):
 
     Notes
     -----
-    Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak not found..." en stopt
+    Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak niet gevonden." en stopt
     de opbouw. De invoervelden bestaan dan niet; ``close`` koppelt ze in dat geval niet los.
 
     De databaseverbinding die bij het openen wordt gemaakt, wordt niet uitdrukkelijk gesloten; ze verdwijnt
@@ -289,7 +289,7 @@ class NewWindow(QtWidgets.QWidget):
 
         if row is None:
             label = QtWidgets.QLabel(self)
-            label.setText("Hydrovak not found...")
+            label.setText("Hydrovak niet gevonden.")
             return
 
         self.hydro_code = row[1]

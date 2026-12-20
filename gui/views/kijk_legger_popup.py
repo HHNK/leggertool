@@ -184,7 +184,7 @@ class KijkProfielPopup(QWidget):
         -------
         None
         """
-        Dialog.setWindowTitle(_translate("Dialog", "Definieer brede kijkprofiel", None))
+        Dialog.setWindowTitle(_translate("Dialog", "Definieer breed kijkprofiel", None))
         self.cancel_button.setText(_translate("Dialog", "Sluiten", None))
         self.save_button.setText(_translate("Dialog", "Opslaan", None))
         self.clear_button.setText(_translate("Dialog", "Maak leeg", None))

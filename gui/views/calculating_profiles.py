@@ -134,17 +134,17 @@ class ProfileCalculationWidget(QWidget):
         self.step_redirect_flow_help_button.setText("Uitleg")
         self.step_redirect_flow_help_button.clicked.connect(
             lambda: self.show_step_help(
-                "Stap 2: kies eindpunten en daarna her-verdeel 3di debiet",
-                "Kies eerst zelf de de juiste eindpunten in de kolom 'eindpunt_geselecteerd' van de laag 'debiet'! Eindpunten zijn alle plaatsen waar de afvoer het modelgebied verlaat, zoals gemalen of randvoorwaarden.\n"
+                "Stap 2: kies eindpunten en daarna herverdeel 3di debiet",
+                "Kies eerst zelf de juiste eindpunten in de kolom 'eindpunt_geselecteerd' van de laag 'debiet'! Eindpunten zijn alle plaatsen waar de afvoer het modelgebied verlaat, zoals gemalen of randvoorwaarden.\n"
                 "De leggertool doet een suggestie in 'eindpunt_potentieel'. Als er geen eindpunt wordt geselecteerd wordt de kolom potentieel gebruikt. \n"
                 "Het herverdelen dwingt stroming die via niet-primaire watergangen loopt via het primaire watersysteem. Het doel hiervan is om omloop te voorkomen en daarmee te zorgen dat de hele afvoer door de primaire profielen past. \n"
-                "In complexe situaties kan de afvoer van niet-primaire wateren een andere primaire route nemen. Bijvoorbeeld bij parallelle routes of meerdere eindpunten. De afvoer op primaire routes kan niet lager worden. In sommige gevallen geeft het herverdelen zonder 'stroomrichting omkeerbaar' betere resultaat. Hiermee kan geëxperimenteerd worden. \n"
-                "Controleer de resultaten van het herverdelen met de lagen in de layer group 'herverdelingscheck'. Met de puntenbalansen kunnen ook model of koppelfouten opgespoord worden, pas deze in de input aan en her-verdeel opnieuw. ",
+                "In complexe situaties kan de afvoer van niet-primaire wateren een andere primaire route nemen. Bijvoorbeeld bij parallelle routes of meerdere eindpunten. De afvoer op primaire routes kan niet lager worden. In sommige gevallen geeft het herverdelen zonder 'stroomrichting aanpasbaar' een beter resultaat. Hiermee kan geëxperimenteerd worden. \n"
+                "Controleer de resultaten van het herverdelen met de lagen in de layer group 'herverdelingscheck'. Met de puntenbalansen kunnen ook model of koppelfouten opgespoord worden, pas deze in de input aan en herverdeel opnieuw. ",
             )
         )
 
         self.groupBox_step_redirect_flows = QtWidgets.QGroupBox(self)
-        self.groupBox_step_redirect_flows.setTitle("stap 2: kies eindpunten en daarna herverdeel 3di debiet")
+        self.groupBox_step_redirect_flows.setTitle("Stap 2: kies eindpunten en daarna herverdeel 3di debiet")
         self.box_step_redirect_flows = QtWidgets.QVBoxLayout()
         self.box_step_redirect_flows.addWidget(self.change_flow_direction_checkbox)
         self.box_step_redirect_flows.addWidget(self.step_redirect_flow_button)
@@ -167,7 +167,7 @@ class ProfileCalculationWidget(QWidget):
                 "Bereken alle mogelijke profielvarianten op basis van de gekozen randvoorwaarden. Hier ontstaat de lijst met mogelijke leggerprofielen per object.\n"
                 "Let op: als een bestaande 'leggerdatabase' is ingelezen, dan kan het "
                 "zo zijn dat door deze actie uit te voeren bestaande varianten worden "
-                "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is.",
+                "overschreven met nieuwe (omdat randvoorwaarde verhang nu anders is).",
             )
         )
 
@@ -376,7 +376,7 @@ class ProfileCalculationWidget(QWidget):
         self.run_post_process_button.setText("Opstuwing op basis van gekozen legger")
         self.run_export_button.setText("Export voor DAMO")
 
-        self.cancel_button.setText("Cancel")
+        self.cancel_button.setText("Sluiten")
 
     def closeEvent(self, event):
         """Geef ``closingDialog`` af en accepteer het sluiten.
@@ -536,7 +536,7 @@ class ProfileCalculationWidget(QWidget):
         resultaat = doe_profinprof(con_legger.cursor(), con_legger.cursor())
         con_legger.commit()
         self.feedbacktext.setText(resultaat)
-        self.feedbacktext.setText("De fit % zijn berekend.")
+        self.feedbacktext.setText("De fitpercentages zijn berekend.")
 
     def execute_snap_points(self):
         """Snap de uiteinden van de hydro-objecten op elkaar (stap 1).
@@ -555,7 +555,7 @@ class ProfileCalculationWidget(QWidget):
     def post_process(self):
         """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger."""
         calc_gradient(self.polder_datasource)
-        self.feedbacktext.setText("Totaal gradient berekend")
+        self.feedbacktext.setText("Totaal verhang berekend.")
 
     def export_to_gpkg(self):
         """Schrijf de legger naar een GeoPackage dat de gebruiker in een dialoog kiest."""

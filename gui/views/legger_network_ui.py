@@ -245,7 +245,7 @@ class LeggerWidgetUi:
         self.redo_button.setText(_translate("DockWidget", "redo", None))
         self.clear_variant_button.setText(_translate("DockWidget", "wis", None))
         self.next_endpoint_button.setText(_translate("DockWidget", "Volgend eindpunt", None))
-        self.kijk_variant_knop.setText(_translate("DockWidget", "Definieer brede kijkprofiel", None))
+        self.kijk_variant_knop.setText(_translate("DockWidget", "Definieer breed kijkprofiel", None))
 
         self.map_search_button.setText(_translate("DockWidget", "selecteer op kaart", None))
 
@@ -335,5 +335,5 @@ class LeggerWidgetUi:
             self.iface.addDockWidget(Qt.BottomDockWidgetArea, self.graphDockWidget)
             self.iface.addDockWidget(Qt.BottomDockWidgetArea, self.variantDockWidget)
 
-            self.make_dockable_button.setText("onderdelen bijelkaar")
+            self.make_dockable_button.setText("onderdelen bij elkaar")
             self.subwindows_docked = True
