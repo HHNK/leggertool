@@ -45,7 +45,7 @@ wordt bepaald hoe goed elke profielvariant van het hydrovak in het gemeten profi
 uitkomst komt in de tabel `profielfiguren`.
 
 De module gebruikt `shapely`. `pandas` en `matplotlib` worden in deze module niet
-geïmporteerd; `pandas` staat wel als afhankelijkheid in `pixi.toml` en `requirements.txt`.
+geïmporteerd; `pandas` staat wel als afhankelijkheid in `pixi.toml`.
 
 Werkwijze:
 

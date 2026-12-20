@@ -39,8 +39,14 @@ map `external/` (die staat niet in git).
    pixi run external --python "C:\Program Files\QGIS 3.44.16\apps\Python312\python.exe"
    ```
 
-3. Laat weg wat de gebruiker niet nodig heeft: `.git`, `.github`, `.pixi`, `.claude`,
-   `tests`, `tools`, `docs`, `pixi.toml`, `pixi.lock`.
+3. Laat weg wat de gebruiker niet nodig heeft:
+   - mappen: `.git`, `.github`, `.pixi`, `.claude`, `tests`, `tools`, `docs`;
+   - omgeving en controles: `pixi.toml`, `pixi.lock`, `ruff.toml`, `pytest.ini`,
+     `conftest.py`, `.pre-commit-config.yaml`, `.grype.yaml`, `pb_tool.cfg`;
+   - git: `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`;
+   - voor ontwikkelaars: `AGENTS.md`, `CLAUDE.md`, `core/standaard_profielen.xlsx`.
+
+   `docs/Handleiding.docx` valt met `docs` weg; lever die zo nodig los mee.
 4. Zip de map `legger` en test het zip in een schone QGIS-profielmap.
 
 Er is nog geen script of workflow die het zip maakt; dit zijn handmatige stappen.

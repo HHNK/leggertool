@@ -105,7 +105,7 @@ De volledige werkwijze, ook voor agents, staat in `AGENTS.md`.
 |---|---|---|
 | `ci.yml`, Linux | elke pull request, handmatig | `pixi run style-check`, `pixi run lint`, `pixi run test` |
 | `ci.yml`, Windows | alleen handmatig (optie "ook op Windows draaien") | `pixi run test`; bij een fout de diagnose van het laden van QGIS |
-| `security-scan.yml` | wekelijks, bij een PR die `pixi.toml`, `pixi.lock` of `.grype.yaml` wijzigt, handmatig | Grype op de omgeving `plugin` |
+| `security-scan.yml` | wekelijks, bij een PR die `pixi.toml`, `pixi.lock`, `.grype.yaml`, `tools/dev/controleer_grype.py` of de workflow zelf wijzigt, handmatig | Grype op de omgeving `plugin` |
 
 De Windows-run starten: `gh workflow run ci.yml --ref <branch> -f windows=true`. Doe dat bij
 wijzigingen aan paden, `pixi.toml` of `pixi.lock` en vóór een release. Alle actions staan op

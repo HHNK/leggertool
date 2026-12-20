@@ -59,8 +59,7 @@ QGIS zonder die uitbreiding.
 - **Bestaande database openen:** knop voor het kiezen van de leggerdatabase, daarna het
   bestand kiezen. Bij het openen voegt de plugin ontbrekende kolommen toe en maakt hij de
   views opnieuw aan; een database van een oudere versie wordt zo bijgewerkt.
-- **Nieuwe database maken:** uit de brondata (uitvoer van FME als geodatabase of
-  GeoPackage). Zie [berekeningen/import.md](berekeningen/import.md).
+- **Nieuwe database maken:** uit de brondata (bestandsgeodatabase, `.gdb`). Zie [berekeningen/import.md](berekeningen/import.md).
 - Maak een kopie van de database voordat je een nieuwe versie van de plugin gebruikt: het
   bijwerken van kolommen en views is niet terug te draaien.
 

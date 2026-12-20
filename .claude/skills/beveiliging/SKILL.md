@@ -11,7 +11,8 @@ Twee bronnen:
   majors genegeerd). Valkuilen: `.claude/dependabot-valkuilen.md`.
 - **security-scan** (`.github/workflows/security-scan.yml`) scant met Grype de pixi-omgeving
   `plugin`: de pakketten die de plugin meebrengt in `external/`. Wekelijks, bij een PR die
-  `pixi.toml`, `pixi.lock` of `.grype.yaml` wijzigt, en handmatig. De scan faalt op High of
+  `pixi.toml`, `pixi.lock`, `.grype.yaml`, `tools/dev/controleer_grype.py` of de workflow
+  zelf wijzigt, en handmatig. De scan faalt op High of
   Critical met een beschikbare fix; de wekelijkse run zet het rapport in één issue.
 
 ## Een vondst afhandelen

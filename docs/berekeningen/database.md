@@ -65,7 +65,7 @@ anders vermeld.
 | `kenmerken.soort_vak` | bronkolom `ws_soort_vak` (3 = kunstwerkvak, 4 = pseudovak) |
 | `duikersifonhevel.debiet` | bij de import 0 |
 
-Uit `docs/bron_per_kolom.md` klopt nog met de code:
+Over de debieten:
 
 - `debiet_inlaat` komt uit de tabel `HydroObject`, kolom voor het aanvoerdebiet.
 - Het debiet uit FME wordt gebruikt voor `debiet_3di`. De oude methode (koppeling met
@@ -73,8 +73,8 @@ Uit `docs/bron_per_kolom.md` klopt nog met de code:
   `debiet_score_matched`.
 
 Niet uit de import: `debiet_aangepast` en de latere bepaling van `debiet` uit
-`debiet_opgelegd`, `debiet_aangepast` en `debiet_3di` die `docs/bron_per_kolom.md` noemt.
-Die staan niet in de hier beschreven bestanden.
+`debiet_opgelegd`, `debiet_aangepast` en `debiet_3di`. Die gebeuren bij het herverdelen van
+de debieten, zie [debieten-herverdelen.md](debieten-herverdelen.md).
 
 ## Views
 
@@ -114,5 +114,5 @@ opnieuw afgeleide hydraulische bodembreedte en een opnieuw berekend verhang.
   eerdere kolom.
 - `update_handmatige_varianten_oude_versie` zet `row_factory` van de verbinding blijvend op
   `sqlite3.Row` en geeft een `KeyError` bij een variant zonder bekende begroeiingsvariant.
-- Het eerste deel van `docs/bron_per_kolom.md` (`debiet_3di` uit `Debieten_3Di_HR`) klopt
-  niet meer met de import.
+- De naam `debiet_3di` op `hydroobject` zegt 3Di, maar de kolom bevat het debiet uit FME;
+  het debiet uit `Debieten_3Di_HR` staat alleen in `debiet_score_matched`.

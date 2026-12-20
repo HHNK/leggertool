@@ -6,16 +6,17 @@ venster waarin per hydrovak een profielvariant voor de legger wordt gekozen.
 ## Verdeling van het hoofdvenster over de bestanden
 
 `LeggerWidget` staat in `gui/views/legger_network_widget.py`. De klasse erft van `QDockWidget`
-en van vier delen (mixins). De delen vormen samen een klasse en gebruiken elkaars attributen
+en van vijf delen (mixins). De delen vormen samen een klasse en gebruiken elkaars attributen
 via `self`.
 
 | Bestand                                | Inhoud                         | Wat erin staat                                                                                     |
 |----------------------------------------|--------------------------------|----------------------------------------------------------------------------------------------------|
-| `gui/views/legger_network_widget.py`   | `LeggerWidget`                 | Opstarten, selectie van hydrovakken, koppeling met de kaart, opmerkingen opslaan, afsluiten         |
+| `gui/views/legger_network_widget.py`   | `LeggerWidget`                 | Opstarten, selectie van hydrovakken, koppeling met de kaart, categoriefilter, afsluiten             |
 | `gui/views/legger_network_ui.py`       | `LeggerWidgetUi`               | Opbouw van de widgets (`setup_ui`) en het los- en vastzetten van de deelvensters (`toggle_dockable`) |
 | `gui/views/legger_network_undo.py`     | `LeggerWidgetUndo`             | Ongedaan maken, opnieuw uitvoeren (`_apply_history`) en wissen (`clear_active_variant`)             |
 | `gui/views/legger_network_tree.py`     | `LeggerWidgetTree`             | Doorlopen en bijwerken van de leggerboom (`loop_tree`, `_update_tree_node`)                         |
 | `gui/views/legger_network_variants.py` | `LeggerWidgetVariants`         | Tabel met varianten vullen (`update_available_variants`) en een keuze verwerken                     |
+| `gui/views/legger_network_handlers.py` | `LeggerWidgetHandlers`         | Wijzigingen in de bomen verwerken (`data_changed_legger_tree`, `data_changed_area_model`) en opmerkingen opslaan (`save_remarks`) |
 | `gui/views/legger_network_controls.py` | constanten en hulpwidgets      | Teksten van het begroeiingsfilter, `ExtendedCombo` (zoekveld) en `clickTool` (klik op de kaart)     |
 
 ## Welke modellen er zijn
@@ -39,7 +40,6 @@ model in `HORIZONTAL_HEADERS` bovenaan de module.
 
 - `variant_model` (`ProfileModel` in `gui/qt_models/profile.py`): de profielvarianten van het
   geselecteerde hydrovak. Getoond in `VariantenTable` en gebruikt door de grafieken.
-- `measured_model` (ook een `ProfileModel`): wordt aangemaakt, maar nergens gevuld of gelezen.
 
 Daarnaast is er `hydrovak_model`, een `QStandardItemModel` met de codes van alle hydrovakken.
 Het vult het zoekveld (`ExtendedCombo`).

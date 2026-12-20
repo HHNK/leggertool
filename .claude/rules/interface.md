@@ -10,10 +10,12 @@ paths:
 
 # Interface
 
-- Elk scherm heeft dezelfde opbouw: `__init__`, dan `setup_ui` (widgets en indeling) en
-  `retranslateUi`, dan de handlers. Het hoofdvenster `LeggerWidget` is verdeeld over
-  `gui/views/legger_network_widget.py` en de delen `_ui`, `_handlers`, `_undo`, `_tree`, `_variants` en
-  `_controls`; de delen zijn mixins van dezelfde klasse en delen hun toestand via `self`.
+- Elk scherm heeft dezelfde opbouw: `__init__`, dan `setup_ui` (widgets en indeling), waar
+  het scherm die heeft de teksten in `retranslateUi` (hoofdvenster: `retranslate_ui`), dan de
+  handlers. Het hoofdvenster `LeggerWidget` is verdeeld over
+  `gui/views/legger_network_widget.py` en vijf mixins van dezelfde klasse, die hun toestand
+  delen via `self`: `_ui`, `_handlers`, `_undo`, `_tree` en `_variants`.
+  `gui/views/legger_network_controls.py` is geen mixin: daar staan constanten en hulpwidgets.
 - Geen bestand in `gui` boven 1000 regels (`tests/test_lagen.py`). Rekenlogica hoort in `core`.
 - Binnen `LeggerWidget.__init__` staan modellen, kaartlagen en signalen door elkaar, en
   signalen gaan tijdens de opbouw al af. Verander de volgorde van die regels niet zonder de

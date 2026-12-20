@@ -29,7 +29,7 @@ direct na de push.
 | `ci.yml`, job Linux | tests | `pixi run test` |
 | `ci.yml`, job Windows (alleen handmatig) | tests | geen lokaal equivalent op de Mac; start de run met `gh workflow run ci.yml --ref <branch> -f windows=true` |
 | `security-scan.yml` | controle van `.grype.yaml` | `python3 tools/dev/controleer_grype.py .grype.yaml` |
-| `security-scan.yml` | Grype op de omgeving `plugin` | alleen in CI; draait bij een wijziging van `pixi.toml`, `pixi.lock` of `.grype.yaml` |
+| `security-scan.yml` | Grype op de omgeving `plugin` | alleen in CI; draait bij een wijziging van `pixi.toml`, `pixi.lock`, `.grype.yaml`, `tools/dev/controleer_grype.py` of de workflow zelf |
 
 Wijzigt een workflow, werk deze tabel dan in dezelfde PR bij.
 

@@ -2,7 +2,6 @@
 paths:
   - "db/**"
   - "tests/testset_opbouw.py"
-  - "tests/test_db_definition.py"
 ---
 
 # Database en views

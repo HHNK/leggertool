@@ -27,7 +27,7 @@ pixi run test-volledig                          # volledige bestanden, zie onder
 | `tests/test_scenarios.py` | handelingen in het hoofdvenster: undo, redo, wissen, aangepast profiel, afgeleid peil |
 | `tests/test_lagen.py` | de lagen: geen Qt of QGIS in `core`, geen bestand in `gui` boven 1000 regels |
 | `tests/test_correct_flow.py`, `tests/test_gradient_graph.py` | debietverdeling en verhang op kleine, met de hand gemaakte netwerken |
-| `tests/test_snap_points.py` | punten snappen; de test op herhaalbaarheid staat uit (bekende fout) |
+| `tests/test_snap_points.py` | punten snappen, ook de herhaalbaarheid van de uitkomst |
 | overige `tests/test_*.py` | losse onderdelen (undo-stapel, gekozen profiel, datacontrole, versie, hulpscripts) |
 
 De testset is drie gekoppelde peilvakken uit Geestmerambacht (64 hydrovakken), als tekst in

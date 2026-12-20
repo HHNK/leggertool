@@ -1,3 +1,0 @@
-\docs\
-\.ipynb_checkpoints\
-\.git\
