@@ -24,7 +24,8 @@ startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitH
 Uitkomst van een review van de hele branch, per laag nagelezen en waar mogelijk vergeleken met
 `verbeteringen-nov-26`. Alle punten hieronder bestonden al vóór de refactor, tenzij anders
 vermeld. Ze zijn uit de code gelezen; waar iets is nagerekend of uitgeprobeerd staat dat erbij.
-Van elk punt moet eerst de impact worden bepaald.
+Van elk punt moet eerst de impact worden bepaald. De regelnummers zijn die van vóór het opruimen
+van 20 december; zoek op de naam van de functie.
 
 ### Rekenlogica (`core`)
 
@@ -41,7 +42,7 @@ Van elk punt moet eerst de impact worden bepaald.
 | 71 | `core/automatic_fill_legger.py:322`, `:352-355` | Het variant-id is `<code>_stand_<profiel>`; bij twee hydrovakken met dezelfde of een lege code blijft `hydro_id` van het eerste. | Het tweede hydrovak vindt geen eigen varianten; bij invullen kan een rij in `geselecteerd` komen met `variant_id` NULL. |
 | 72 | `core/validate_database.py:176-183` | Staat de melding al in `waarschuwing` naast andere tekst, dan wordt de kolom overschreven met alleen de nieuwe melding. | Een bestaande waarschuwing kan verdwijnen als een peil opnieuw wordt afgeleid. |
 | 73 | `core/profile_match_a.py:493` | Een gemeten profiel zonder punten van soort `Z1` geeft een `KeyError`; één fout bij een variant slaat alle volgende varianten van dat profiel over. | Fout met traceback in het log in plaats van overslaan; al geschreven rijen blijven staan. |
-| 74 | `core/network.py:568`, `:1705` | `list(set(...))` van `Node`-objecten heeft een volgorde die per run kan verschillen. | Bij handmatige startknopen en gelijke gewichten mogelijk een andere boom; niet aangetoond. |
+| 74 | `core/network.py:568`, `:1705` | `list(set(...))` van `Node`-objecten heeft een volgorde die per run kan verschillen. | Aangetoond bij het vergelijken van oude en nieuwe code op willekeurige netwerken: twee runs van dezelfde code op hetzelfde netwerk gaven verschillende uitkomsten, bij handmatige startknopen en bij vastgelopen rondes. Met een vaste `Node.__hash__` zijn de uitkomsten gelijk. |
 | 75 | `core/network.py:1338-1342` | Een lijn met 3Di-debiet precies 0,0 die tegen de boom in ligt, krijgt `forced_direction` maar wordt niet omgedraaid (toets `> 0`). | Niet nagegaan of een debiet van exact 0 uit de import komt. |
 | 76 | `core/validate_database.py:111-131` | Zonder ruimtelijke index op `hydroobject` geeft `SpatialIndex` vermoedelijk een lege uitkomst en geen fout. | Alle peilen blijven "niet af te leiden", zonder terugval op de trage query. Niet geprobeerd. |
 | 77 | `core/link_duikers_to_hydrovakken.py:57-66` | Een duiker die aan twee hydrovakken voldoet, krijgt er één zonder vaste volgorde. | Niet nagegaan of dit in de data voorkomt. |
@@ -119,6 +120,46 @@ Van elk punt moet eerst de impact worden bepaald.
 | 124 | `.pre-commit-config.yaml:29`, `:34`; `.github/workflows/ci.yml` | De ruff-hooks vinden `ruff` alleen binnen pixi; de CI draait de overige pre-commit-controles niet. | Een commit vanuit PyCharm faalt of gebruikt een andere ruff. Niet uitgeprobeerd. |
 | 125 | `tests/test_scenarios.py:98`, `test_undo_redo_en_wissen` | Eén keer onverklaard gefaald. Een mislukte commit wordt in het scherm afgevangen en is voor de test onzichtbaar; drie partijen lezen en schrijven hetzelfde sqlite-bestand; kaartlagen van eerdere tests blijven in het project. | Geen zekere oorzaak. Een controle op gelogde fouten en het opruimen van de lagen in de fixture zijn een eerste stap. |
 | 126 | `tools/dev/vul_external.py`, `__init__.py:30-46` | `external/` wordt gevuld met `--no-deps` en nergens getest; het zoekpad wordt alleen toegevoegd als `pyqtgraph`, `sqlalchemy` of `geoalchemy2` ontbreekt. | Of de plugin in een kale QGIS laadt, is niet bewaakt. |
+
+### Blijft liggen na het opruimen
+
+- `db/read_data_and_make_leggerdatabase.py` is niet opgeruimd (lokale wijziging van de
+  ontwikkelaar in dat bestand): verouderde docstrings over doorgaan na een foutcode, de
+  todo-lijst boven de moduledocstring, `print(cmd)` en `import os.path`.
+- `pixi.toml`: `matplotlib-base` wordt nergens meer geïmporteerd en `pandas` alleen nog in
+  `tools/dev/debug_verhang_berekening.py`; weghalen wijzigt `pixi.lock`.
+- `ruff.toml`: de uitzondering `N806` voor `tools/dev/debug_verhang_berekening.py` is
+  vermoedelijk overbodig.
+- `layer_styles/legger/`: `debiet_3di_resultaat.qml`, `gekozen_begroeiingsvariant.qml`,
+  `min_max_line.qml`, `min_max_point.qml`, `group_breedte.qlr` en de map
+  `layer_styles/generated/` worden door de code niet gebruikt.
+- Ongebruikte onderdelen die een signatuur of kolomindeling raken en daarom zijn blijven
+  staan: `score_color` en `over_depth_color` in `gui/qt_models/profile.py`, `ts_datasources`
+  in `gui/qt_models/base.py`, de parameters `signal`, `to_index` en `clear`, `iface` in
+  `LayerManager`, en `ts_datasource` van het rekenvenster.
+- Logniveaus zijn niet aangepast: voortgangsregels op `warning`, een hydrovak zonder debiet op
+  `critical`, "Checking column" op `info`.
+- De tests en `tools/dev/maak_testset.py` importeren `load_spatialite` nog uit
+  `legger.db.legger_database`; `core` gebruikt `legger.db.spatialite`.
+- Schermteksten die zijn blijven staan: "undo", "redo" en "wis" in kleine letters en de
+  spatie achter "bovenstrooms (met zijtakken) tot waarde ".
+
+## Opgelost op 20 december 2026
+
+Na de review, na akkoord. Gecontroleerd met `pixi run test` (205 tests), lint en opmaak, en met
+de rekenketen op drie volledige databases (`pixi run test-volledig`): Oudorp en Geestmerambacht
+zijn gelijk aan de stand van 19 december, Bergermeer is gelijk aan de run met vaste
+kolomvolgorde (zie punt 55).
+
+| Nr | Waar | Wat was er | Wat is er gedaan |
+|---|---|---|---|
+| 127 | `gui/window_utils.py`, de tools en `gui/views/legger_network_widget.py` (gevolg van punt 62) | Een venster dat aan het hoofdvenster van QGIS hangt, bleef na sluiten verborgen bestaan tot QGIS sloot. Elke klik op de kijkprofielknop maakte een nieuw venster; het vorige bleef open en kon nog opslaan. | `release_window` ruimt het venster op waar de verwijzing wordt losgelaten. Een open kijkprofielvenster wordt eerst gesloten (`tests/test_vensters.py`). |
+| 128 | `db/export_to_demo_gpkg.py` | `db` importeerde `legger.gui.user_message`, `QFileDialog` en `QSettings`, in strijd met de lagen; ontstaan bij het verplaatsen. | De dialoog en de berichtenbalk staan in `gui/export_dialog.py`; `write_view_to_geopackage` geeft terug of het is gelukt, met de melding. `tests/test_lagen.py` bewaakt nu ook dat `db` geen `gui` importeert. |
+| 129 | `gui/tools/set_begroeiingsvariant.py`, `attach_variant` (gevolg van punt 58) | Stond de laag al in bewerking, dan werden wijzigingen van de gebruiker mee opgeslagen, of bij een fout weggegooid. | Een laag in bewerking wordt niet gewijzigd; er volgt een melding (`tests/test_begroeiingsvariant.py`). |
+| 130 | `core`, `db`, `gui`, `tools/dev`, hoofdmap | Oppervlakkige punten uit de review: verouderde docstrings, dode code, `__main__`-blokken met persoonlijke paden, uitgecommentarieerde code, imports uit `qgis._core` en `PyQt5`, `print`-regels, herhaalde blokken. | Opgeruimd zonder wijziging van gedrag. Onder meer weg: `calc_hydraulic_radius`, `get_or_create`, `fix_views`, `run_vacuum`, `_new_sa_ddl`, `python_value`, `ValueWithChangeSignal`, `track_nodes`, de Qt 4-takken van `_translate`, de lussen met `setHeaderData`, `connectSlotsByName` in vier vensters, de map `gui/views/ui/`, `version.txt`, `requirements.txt` en `bin/`. `LeggerDatabase` heeft alleen nog de parameter `path`. De rekenlogica in `core` is vóór en na vergeleken op ruim 19.000 willekeurige netwerken en op een database met varianten. |
+| 131 | `gui/legger_map_manager.py` | Het coördinatenstelsel werd voor elk van de zes geheugenlagen opnieuw bepaald door een laag op de view `hydroobjects_kenmerken` aan te maken. | Het wordt één keer bepaald en bewaard; namen, velden, stijlen en volgorde van de lagen zijn gelijk. Zie ook punt 117. |
+| 132 | schermteksten | Typfouten: "de de juiste eindpunten", "stroomrichting omkeerbaar", "extentie", een ontbrekende sluit-tag, knop "Cancel", "bijelkaar", "Definieer brede kijkprofiel", "Hydrovak not found...", "De fit % zijn berekend.", "Totaal gradient berekend". | Hersteld; de knop heet "Sluiten", de meldingen "De fitpercentages zijn berekend." en "Totaal verhang berekend." In de schermreferentie zijn alleen deze teksten gewijzigd. |
+| 133 | `CHANGES.md`, `metadata.txt`, documentatie | De changelog miste de zichtbare wijzigingen van 18 tot en met 20 december; `about` was niet ingevuld; documentatie verwees naar het verdwenen `docs/bron_per_kolom.md` en beschreef vier in plaats van vijf delen van het hoofdvenster. | Bijgewerkt. |
 
 ## Opgelost op 19 december 2026
 
