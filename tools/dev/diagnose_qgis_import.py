@@ -89,12 +89,41 @@ def imports(path):
         sections.append((virtual_address, max(virtual_size, raw_size), raw_pointer))
 
     def position(rva):
+        """Reken een adres in het geheugen (RVA) om naar de plaats in het bestand.
+
+        Parameters
+        ----------
+        rva : int
+            Relatief virtueel adres.
+
+        Returns
+        -------
+        int
+            Positie in ``data``.
+
+        Raises
+        ------
+        ValueError
+            Als het adres in geen enkele sectie ligt.
+        """
         for virtual_address, size, raw_pointer in sections:
             if virtual_address <= rva < virtual_address + size:
                 return rva - virtual_address + raw_pointer
         raise ValueError(rva)
 
     def text(rva):
+        """Lees de tekst die op een adres begint en met een nulbyte eindigt.
+
+        Parameters
+        ----------
+        rva : int
+            Relatief virtueel adres van het begin van de tekst.
+
+        Returns
+        -------
+        str
+            De tekst, gelezen als ASCII.
+        """
         start = position(rva)
         return data[start : data.index(b"\0", start)].decode("ascii", "replace")
 

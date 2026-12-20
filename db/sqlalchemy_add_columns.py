@@ -8,10 +8,7 @@ https://stackoverflow.com/questions/2103274/sqlalchemy-add-new-field-to-class-an
 import logging
 import re
 
-import sqlalchemy
 from sqlalchemy import MetaData, Table, exc, text
-
-_new_sa_ddl = sqlalchemy.__version__.startswith("0.7")
 
 log = logging.getLogger(__name__)
 
@@ -37,9 +34,12 @@ def create_and_upgrade(engine, metadata):
     gelogd. Een kolom met een constraint wordt daardoor niet toegevoegd.
     Na een ``CompileError`` bij het vergelijken van een kolom gaat de vergelijking verder met de
     specificaties die nog van een eerdere kolom over zijn.
+    De waarschuwingen over afwijkende en overtollige kolommen verschijnen alleen als ``metadata``
+    de modellen zelf bevat. De plugin geeft de metadata uit ``LeggerDatabase.get_metadata`` mee,
+    waarin de kolommen uit de database die van de modellen al hebben vervangen; dan zijn er geen
+    verschillen te vinden.
     """
     db_metadata = MetaData()
-    db_metadata.bind = engine
 
     for model_table in metadata.sorted_tables:
         try:

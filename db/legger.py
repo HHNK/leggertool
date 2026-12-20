@@ -1,50 +1,12 @@
 """SQLAlchemy-modellen van de tabellen in de leggerdatabase."""
 
 import datetime
-import logging
 
 from geoalchemy2.types import Geometry
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import declarative_base, relationship
-from sqlalchemy.sql.expression import ClauseElement
-
-logger = logging.getLogger("legger.sql_models.legger")
 
 Base = declarative_base()
-
-
-def get_or_create(session, model, defaults=None, **kwargs):
-    """Haal een rij op of maak hem aan als hij nog niet bestaat.
-
-    Parameters
-    ----------
-    session : sqlalchemy.orm.Session
-        Sessie op de leggerdatabase.
-    model : type
-        Modelklasse van de tabel waarin gezocht wordt.
-    defaults : dict, optional
-        Extra waarden die alleen bij het aanmaken van een nieuwe rij worden gezet.
-    **kwargs
-        Kolomwaarden waarop gezocht wordt; ze worden ook gebruikt om de nieuwe rij te vullen.
-
-    Returns
-    -------
-    tuple
-        De gevonden of nieuwe rij en een bool die ``True`` is als de rij nieuw is aangemaakt.
-
-    Notes
-    -----
-    Een nieuwe rij wordt aan de sessie toegevoegd, maar er volgt hier geen flush of commit.
-    """
-    instance = session.query(model).filter_by(**kwargs).first()
-    if instance:
-        return instance, False
-    else:
-        params = dict((k, v) for k, v in kwargs.items() if not isinstance(v, ClauseElement))
-        params.update(defaults or {})
-        instance = model(**params)
-        session.add(instance)
-        return instance, True
 
 
 class BegroeiingsVariant(Base):
@@ -66,10 +28,8 @@ class BegroeiingsVariant(Base):
 
     profielvariant = relationship(
         "Varianten",
-        # primaryjoin="Varianten.begroeiingsvariant_id == BegroeiingsVariant.id",
         uselist=True,
         lazy="dynamic",
-        # foreign_keys='ws_in_peilgebied',
         back_populates="begroeiingsvariant",
     )
 
@@ -207,11 +167,6 @@ class HydroObject(Base):
     kijkp_diepte = Column(Float)
     kijkp_talud = Column(Float)
     kijkp_reden = Column(String(30))
-    # shape_length = Column(Float)
-
-    # profielen = relationship("Profielen",
-    #                          uselist=True,
-    #                          back_populates="hydro")
 
     kenmerken = relationship("Kenmerken", back_populates="hydro")
 
@@ -221,22 +176,18 @@ class HydroObject(Base):
         "ProfielFiguren",
         primaryjoin="HydroObject.id == ProfielFiguren.hydro_id",
         lazy="dynamic",
-        # foreign_keys=[id],
         back_populates="hydro",
     )
 
     varianten = relationship(
         "Varianten",
         primaryjoin="HydroObject.id == Varianten.hydro_id",
-        # uselist=True,
         lazy="dynamic",
         back_populates="hydro",
     )
 
     begroeiingsvariant = relationship(
         BegroeiingsVariant,
-        # foreign_keys='begroeiingsvariant_id',
-        # primaryjoin="Varianten.begroeiingsvariant_id == BegroeiingsVariant.id",
         uselist=False,
     )
 
@@ -268,15 +219,6 @@ class Profielen(Base):
     bron_profiel = Column(String(50))
     pro_id = Column(Integer, index=True)
     hydro_id = Column(Integer, ForeignKey(HydroObject.__tablename__ + ".id"), index=True)
-
-    # shape_lengte = Column(Float)
-    # hydro = relationship(HydroObject,
-    #                      back_populates="profielen")
-
-    # profielpunten = relationship(
-    #     "Profielpunten",
-    #     uselist=True,
-    #     back_populates="profiel")
 
     def __str__(self):
         """Geef een korte omschrijving van de rij voor weergave.
@@ -329,12 +271,6 @@ class Profielpunten(Base):
 Profielen.profielpunten = relationship(Profielpunten, uselist=True, back_populates="profiel")
 
 
-# Profielpunten.profiel = relationship(
-#     Profielen,
-#     uselist=False,
-#     back_populates="profielpunten")
-
-
 class Kenmerken(Base):
     """Tabel ``kenmerken``: de kenmerken van een hydrovak die als invoer voor de legger dienen.
 
@@ -364,7 +300,6 @@ class Kenmerken(Base):
 
     hydro = relationship(
         HydroObject,
-        # foreign_keys='ws_in_peilgebied',
         back_populates="kenmerken",
     )
 
@@ -399,7 +334,6 @@ class Varianten(Base):
     hydraulische_waterbreedte = Column(Float)
     hydraulische_bodembreedte = Column(Float)
     hydraulische_talud = Column(Float)
-    # maatgevend_debiet = Column(Float)
     verhang = Column(Float)
     verhang_inlaat = Column(Float)
     afvoer_leidend = Column(Integer)
@@ -410,7 +344,6 @@ class Varianten(Base):
 
     begroeiingsvariant = relationship(
         BegroeiingsVariant,
-        # foreign_keys='begroeiingsvariant_id',
         primaryjoin="Varianten.begroeiingsvariant_id == BegroeiingsVariant.id",
         uselist=False,
         back_populates="profielvariant",
@@ -418,7 +351,6 @@ class Varianten(Base):
 
     hydro = relationship(
         HydroObject,
-        # foreign_keys='hydro_id',
         uselist=False,
         back_populates="varianten",
     )
@@ -426,12 +358,8 @@ class Varianten(Base):
     figuren = relationship(
         "ProfielFiguren",
         primaryjoin="Varianten.id == ProfielFiguren.profid",
-        # foreign_keys=[hydro_id],
         back_populates="prof",
     )
-
-    # geselecteerd = relationship("GeselecteerdeProfielen",
-    #                        back_populates="variant")
 
     def __str__(self):
         """Geef een korte omschrijving van de rij voor weergave.
@@ -461,7 +389,6 @@ class GeselecteerdeProfielen(Base):
     hydro = relationship(HydroObject, back_populates="geselecteerd")
 
     variant = relationship(Varianten)
-    # back_populates="geselecteerd")
 
 
 class ProfielFiguren(Base):
@@ -474,7 +401,6 @@ class ProfielFiguren(Base):
 
     __tablename__ = "profielfiguren"
 
-    # object_id = Column(Integer, primary_key=True)
     hydro_id = Column("id_hydro", Integer, ForeignKey(HydroObject.__tablename__ + ".id"), index=True)
     profid = Column(String(16), ForeignKey(Varianten.__tablename__ + ".id"), primary_key=True, index=True)
     type_prof = Column(String(1))
@@ -493,14 +419,12 @@ class ProfielFiguren(Base):
     hydro = relationship(
         HydroObject,
         primaryjoin="HydroObject.id == ProfielFiguren.hydro_id",
-        # foreign_keys=[hydro_id],
         back_populates="figuren",
     )
 
     prof = relationship(
         Varianten,
         primaryjoin="Varianten.id == ProfielFiguren.profid",
-        # foreign_keys=[hydro_id],
         back_populates="figuren",
     )
 
@@ -534,7 +458,6 @@ class DuikerSifonHevel(Base):
     hoogtebinnenonderkantbene = Column(Float)
     hoogtebinnenonderkantbov = Column(Float)
     vormkoker = Column(Float)
-    # shape_lengte = Column(Float)
 
     debiet = Column(Float)  # extra
     channel_id = Column(Integer)  # extra

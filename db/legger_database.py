@@ -9,7 +9,6 @@ from sqlalchemy import create_engine
 from sqlalchemy.event import listen
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
-from sqlalchemy.sql import text
 
 from .legger import Base
 from .spatialite import load_spatialite, load_spatialite_base  # noqa: F401 (ook voor importeurs)
@@ -22,23 +21,18 @@ class LeggerDatabase(object):
     """Schil om SQLAlchemy voor de leggerdatabase: aanmaken, bijwerken en verbindingen ophalen.
 
     De klasse is afgeleid van ``ThreediDatabase``; ``create_db`` en ``get_metadata`` zijn toegevoegd
-    vanwege de koppeling met de ``Base`` van de leggermodellen en ``fix_views`` is uitgeschakeld.
+    vanwege de koppeling met de ``Base`` van de leggermodellen.
 
     Parameters
     ----------
     path : str
         Pad van het SQLite-bestand; een lege tekst geeft een database in het geheugen.
-    echo : bool, optional
-        Als ``True`` logt SQLAlchemy alle SQL.
     """
 
-    def __init__(self, path, echo=False):
+    def __init__(self, path):
         self.path = path
 
-        self.echo = echo
-
         self._engine = None
-        self._base_metadata = None
 
     def create_db(self, overwrite=False):
         """Maak het SpatiaLite-bestand aan met alle tabellen van de leggermodellen.
@@ -56,21 +50,16 @@ class LeggerDatabase(object):
         db = drv.CreateDataSource(self.path, ["SPATIALITE=YES"])  # noqa: F841
         Base.metadata.create_all(self.engine)
 
-    def fix_views(self):
-        """Niet van toepassing op de leggerdatabase.
-
-        Raises
-        ------
-        NotImplementedError
-            Altijd.
-        """
-        raise NotImplementedError("fix views not relevant in this context")
-
     def create_and_check_fields(self):
-        """Maak ontbrekende tabellen en kolommen aan volgens de modellen en meld afwijkende kolommen in het log."""
-        # engine = self.get_engine()
+        """Maak ontbrekende tabellen en kolommen aan volgens de modellen.
+
+        Notes
+        -----
+        ``create_and_upgrade`` vergelijkt ook de specificatie van bestaande kolommen, maar krijgt
+        hier de metadata uit ``get_metadata``, waarin de kolommen uit de database die van de
+        modellen al hebben vervangen. Die vergelijking levert daardoor geen waarschuwingen op.
+        """
         create_and_upgrade(self.engine, self.get_metadata())
-        # self.metadata(engine=engine, force_refresh=True)
 
     @property
     def engine(self):
@@ -81,25 +70,19 @@ class LeggerDatabase(object):
         sqlalchemy.engine.Engine
             De engine uit ``get_engine``.
         """
-        # TODO: can this become a cached_property? Depends on the following method.
         return self.get_engine()
 
-    def get_engine(self, get_seperate_engine=False):
+    def get_engine(self):
         """Geef de engine voor de database en maak hem aan als hij er nog niet is.
 
         Bij elke nieuwe verbinding van de engine wordt de SpatiaLite-extensie geladen.
 
-        Parameters
-        ----------
-        get_seperate_engine : bool, optional
-            Als ``True`` wordt een nieuwe engine gemaakt die niet wordt bewaard.
-
         Returns
         -------
         sqlalchemy.engine.Engine
-            De bewaarde engine, of de nieuwe losse engine.
+            De bewaarde engine.
         """
-        if self._engine is None or get_seperate_engine:
+        if self._engine is None:
             if self.path == "":
                 # Special case in-memory SQLite:
                 # https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#threading-pooling-behavior
@@ -107,43 +90,38 @@ class LeggerDatabase(object):
             else:
                 poolclass = NullPool
 
-            engine = create_engine("sqlite:///{0}".format(self.path), echo=self.echo, poolclass=poolclass)
+            engine = create_engine("sqlite:///{0}".format(self.path), poolclass=poolclass)
             listen(engine, "connect", load_spatialite_base)
-            if get_seperate_engine:
-                return engine
-            else:
-                self._engine = engine
+            self._engine = engine
 
         return self._engine
 
-    def get_metadata(self, including_existing_tables=True, engine=None):
-        """Geef de metadata van de leggermodellen.
+    def get_metadata(self, engine=None):
+        """Geef een kopie van de metadata van de leggermodellen, aangevuld vanuit de database.
 
         Parameters
         ----------
-        including_existing_tables : bool, optional
-            Als ``True`` (standaard) wordt een nieuwe kopie gemaakt waarin ook de tabellen die al in de
-            database staan zijn ingelezen. Anders komt de bewaarde kopie van alleen de modellen terug.
         engine : sqlalchemy.engine.Engine, optional
             Engine om de tabellen mee in te lezen; standaard de eigen engine.
 
         Returns
         -------
         sqlalchemy.MetaData
-            Kopie van de metadata van ``Base``.
-        """
-        if including_existing_tables:
-            metadata = copy.deepcopy(Base.metadata)
-            if engine is None:
-                engine = self.engine
+            Nieuwe kopie van de metadata van ``Base`` waarin de tabellen uit de database zijn
+            ingelezen.
 
-            metadata.bind = engine
-            metadata.reflect(extend_existing=True, bind=engine)
-            return metadata
-        else:
-            if self._base_metadata is None:
-                self._base_metadata = copy.deepcopy(Base.metadata)
-            return self._base_metadata
+        Notes
+        -----
+        Het inlezen gebeurt met ``extend_existing=True``: een kolom die in de database staat
+        vervangt de gelijknamige kolom van het model, en kolommen en tabellen die alleen in de
+        database staan komen erbij. Kolommen die alleen in het model staan blijven staan.
+        """
+        metadata = copy.deepcopy(Base.metadata)
+        if engine is None:
+            engine = self.engine
+
+        metadata.reflect(extend_existing=True, bind=engine)
+        return metadata
 
     def get_session(self):
         """Maak een nieuwe sessie op de database.
@@ -154,9 +132,3 @@ class LeggerDatabase(object):
             Sessie die aan de engine gebonden is.
         """
         return sessionmaker(bind=self.engine)()
-
-    def run_vacuum(self):
-        """Voer ``VACUUM`` uit, zodat SQLite ongebruikte ruimte in het bestand vrijgeeft."""
-        statement = """VACUUM;"""
-        with self.engine.begin() as connection:
-            connection.execute(text(statement))

@@ -4,6 +4,9 @@ De testset bestaat uit drie gekoppelde peilvakken uit Geestmerambacht. Per tabel
 een tekstbestand in ``tests/testset/invoer/`` met één rij per regel (JSON), geometrie als
 WKT. De tests bouwen daar zelf een database van op; er komt geen spatialite-bestand in git.
 
+De database moet de tabel ``graph_lines`` bevatten; die ontstaat bij het opbouwen van het netwerk
+in de plugin.
+
 Gebruik (alleen nodig als de testset opnieuw moet worden samengesteld)::
 
     pixi run python tools/dev/maak_testset.py pad/naar/legger_gga_20250716.sqlite
@@ -59,6 +62,18 @@ def peilvakken(rows):
     parent = {}
 
     def find(key):
+        """Geef de vertegenwoordiger van de groep waar ``key`` in zit en verkort het pad daarheen.
+
+        Parameters
+        ----------
+        key : tuple
+            Paar van knoop-id en streefpeil.
+
+        Returns
+        -------
+        tuple
+            De sleutel die de groep vertegenwoordigt; een nog onbekende sleutel is zijn eigen groep.
+        """
         while parent.setdefault(key, key) != key:
             parent[key] = parent[parent[key]]
             key = parent[key]
@@ -139,7 +154,8 @@ def main(argv=None):
     sys.path.insert(0, str(ROOT.parent))
     from legger.db.legger_database import load_spatialite
 
-    cursor = load_spatialite(args.database).cursor()
+    con = load_spatialite(args.database)
+    cursor = con.cursor()
     rows = cursor.execute(
         "SELECT gl.hydro_id, gl.startnode_id, gl.endnode_id, ho.streefpeil "
         "FROM graph_lines gl JOIN hydroobject ho ON ho.id = gl.hydro_id"
@@ -168,6 +184,7 @@ def main(argv=None):
             f"AND ST_Distance(t.geometry, s.geometry) <= {distance})"
         )
         print(table, schrijf_tabel(cursor, table, where, "id"))
+    con.close()
 
 
 if __name__ == "__main__":

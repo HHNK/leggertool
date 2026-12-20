@@ -25,8 +25,6 @@ def load_spatialite_base(con, connection_record):
     RuntimeError
         Als geen van de bibliotheken geladen kan worden.
     """
-    import sqlite3
-
     con.enable_load_extension(True)
     cur = con.cursor()
     libs = [

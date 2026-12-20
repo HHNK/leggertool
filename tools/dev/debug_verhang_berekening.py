@@ -1,75 +1,43 @@
-"""Los script om de verhangberekening van één database na te rekenen; voert bij importeren een query uit."""
+"""Los script om de verhangberekening van één database na te rekenen.
 
-# %%
+Het script leest de gekozen profielen uit de view ``hydroobjects_selected_legger`` van het bestand
+in ``path`` en rekent per hydrovak het verhang bij afvoer na met ``calc_pitlo_griffioen`` uit de
+plugin. De uitkomst wordt niet afgedrukt of bewaard; het script is bedoeld om in een debugger of
+per stap te doorlopen.
+"""
+
 import sqlite3
-from math import sqrt
+import sys
+from pathlib import Path
 
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
 
 path = r"C:\Users\wvanesse\Desktop\schermer_error_varianten.gpkg"
 
 
-def calc_pitlo_griffioen(
-    flow, ditch_bottom_width, water_depth, slope, friction_manning, friction_begroeiing, begroeiingsdeel
-):
-    """
-    A calculation of the formula for gradient in the water level according to Pitlo and Griffioen.
-    Based on physical parameters like normative flow, ditch width, water depth and plant growth within the profile.
-    """
-    if flow is None:
-        return 0.0
-    flow = abs(flow)
-    water_depth = float(water_depth)
-    ditch_bottom_width = float(ditch_bottom_width)
-    slope = float(slope)
-
-    width_at_waterlevel = ditch_bottom_width + 2 * water_depth * slope
-
-    ditch_circumference = width_at_waterlevel + 2 * (1 - begroeiingsdeel) * water_depth
-
-    total_cross_section_area = (
-        0.5 * (width_at_waterlevel - ditch_bottom_width) * water_depth + ditch_bottom_width * water_depth
-    )
-
-    A_1 = (1 - begroeiingsdeel) * total_cross_section_area
-    A_2 = begroeiingsdeel * total_cross_section_area
-    R = A_1 / ditch_circumference
-    B = A_2 * friction_begroeiing
-    C = friction_manning * A_1 * (R**0.66666666666667)
-
-    if B == 0:
-        gradient = 99999999
-    else:
-        try:
-            gradient = 100000 * (2 * B * flow + C**2 - C * sqrt(4 * B * flow + C**2)) / (2 * B**2)
-        except TypeError:
-            gradient = 99999
-
-    return gradient
-
-
-# %%
-
-
 def main():
-    """Reken het verhang na voor de varianten in het bestand ``path`` en druk de verschillen af."""
+    """Reken het verhang bij afvoer na voor de gekozen profielen in het bestand ``path``.
+
+    Notes
+    -----
+    Het berekende verhang wordt per hydrovak in de lokale variabele ``verhang`` gezet en nergens
+    afgedrukt, vergeleken of opgeslagen. De ruwheden en het begroeiingsdeel gaan als numpy-array
+    (één waarde) de berekening in.
+    """
+    sys.path.insert(0, str(ROOT.parent))
+    from legger.core.theoretical_profiles import calc_pitlo_griffioen
+
     with sqlite3.connect(path) as conn:
-        # varianten = pd.read_sql("SELECT * FROM varianten;", conn)
         hydro_objects_kenmerken = pd.read_sql("SELECT * FROM hydroobjects_selected_legger;", conn)
         begroeiingsvariants = pd.read_sql(
             """Select  id, naam, friction_manning, friction_begroeiing, begroeiingsdeel from begroeiingsvariant ORDER BY begroeiingsdeel""",
             conn,
         )
 
-    # alles = hydro_objects_kenmerken.merge(varianten,how="left",left_on="id",right_on="")
-
-    # %%
-    varhang = []
-    for index, variant in hydro_objects_kenmerken.iterrows():
-        # variant_id = variant['id']
+    for _, variant in hydro_objects_kenmerken.iterrows():
         debiet = abs(variant["debiet"])
-        debiet_inlaat = variant["debiet_inlaat"]
-        # peil_diff_inlaat = variant['peil_diff_inlaat']
         hydraulische_talud = variant["geselecteerd_talud"]
         hydraulische_bodembreedte = variant["geselecteerde_hydraulische_bodembreedte"]
         hydraulische_diepte = variant["geselecteerde_hydraulische_diepte"]
@@ -94,16 +62,6 @@ def main():
             friction_begroeiing=friction_begroeiing,
             begroeiingsdeel=begroeiingsdeel,
         )
-        # verhang_inlaat = calc_pitlo_griffioen(
-        #     flow=debiet_inlaat,
-        #     ditch_bottom_width=hydraulische_bodembreedte,
-        #     water_depth=hydraulische_diepte + peil_diff_inlaat,
-        #     slope=hydraulische_talud,
-        #     friction_manning=friction_manning,
-        #     friction_begroeiing=friction_begroeiing,
-        #     begroeiingsdeel=begroeiingsdeel
-        #     )
-    # %%
 
 
 if __name__ == "__main__":

@@ -8,6 +8,11 @@ from legger.core.theoretical_profiles import calc_pitlo_griffioen
 def create_legger_views(conn: sqlite3.Connection):
     """Maak de views ``hydroobjects_kenmerken`` en ``hydroobjects_selected_legger`` opnieuw aan.
 
+    Voor ``hydroobjects_kenmerken`` worden ook de regels in ``views_geometry_columns`` opnieuw gezet
+    (voor de kolommen ``geometry`` en ``line``) en worden de laagstatistieken van ``hydroobject`` en
+    van de view bijgewerkt. ``hydroobjects_selected_legger`` wordt niet in
+    ``views_geometry_columns`` geregistreerd.
+
     ``hydroobjects_kenmerken`` combineert per hydrovak de gegevens van het hydrovak, de kenmerken, het
     bereik van diepte en waterbreedte over de profielvarianten en de gekozen profielvariant. De
     debieten staan er als absolute waarde in; bij een negatief ``debiet_aangepast`` is de geometrie
@@ -118,38 +123,9 @@ def create_legger_views(conn: sqlite3.Connection):
         """
     )
 
-    # conn.execute(
-    #     """
-    #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
-    #           f_geometry_column, read_only)
-    #         VALUES('hydroobjects_kenmerken', 'geometry', 'id', 'hydroobject', 'geometry', 1);
-    #     """)
-    #
-    # conn.execute(
-    #     """
-    #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
-    #           f_geometry_column, read_only)
-    #         VALUES('hydroobjects_kenmerken', 'line', 'id', 'hydroobject', 'geometry', 1);
-    #     """)
-    #
-    # conn.execute(
-    #     """
-    #         SELECT InvalidateLayerStatistics('hydroobject');
-    #     """)
-    #
-    # conn.execute(
-    #     """
-    #         SELECT UpdateLayerStatistics('hydroobject');
-    #     """)
-    #
-    # conn.execute(
-    #     """
-    #         SELECT UpdateLayerStatistics('hydroobjects_kenmerken');
-    #     """)
-
     conn.commit()
 
-    ### view for getting all legger results, including additional performance indicators
+    # view met alle uitkomsten van de legger, met de scores van de inpassing in het gemeten profiel
     conn.executescript(
         """
             DROP VIEW IF EXISTS hydroobjects_selected_legger;
@@ -261,7 +237,10 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
 
 
 def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
-    """Werk handmatige profielvarianten uit een oudere versie van de database bij.
+    """Werk de hydraulische maten en het verhang van handmatige profielvarianten bij.
+
+    De functie is bedoeld voor varianten uit een oudere versie van de database, maar loopt bij elke
+    opening van een database en kijkt alleen naar de voorwaarden hieronder, niet naar de versie.
 
     Bij handmatige varianten (id begint met ``m_``) waarvan de hydraulische bodembreedte gelijk is
     aan de bodembreedte, wordt de hydraulische bodembreedte opnieuw afgeleid uit waterbreedte,
@@ -277,6 +256,12 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     Notes
     -----
     Zet ``row_factory`` van de verbinding op ``sqlite3.Row``; dat blijft daarna zo staan.
+    Een nieuwe handmatige variant zonder overdiepte heeft ook een hydraulische bodembreedte die
+    gelijk is aan de bodembreedte. Het verhang daarvan wordt dus bij elke opening opnieuw berekend,
+    met het debiet en de ruwheden van dat moment. ``afvoer_leidend`` en het totale verhang in
+    ``geselecteerd`` worden niet bijgewerkt.
+    Het patroon ``LIKE 'm_%'`` pakt elk id dat met ``m`` begint, omdat ``_`` in ``LIKE`` voor één
+    willekeurig teken staat.
     """
     conn.executescript(
         """
@@ -317,7 +302,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     )
 
     for variant in cursor.fetchall():
-        # recalc verhang for all hydroobjects in verianten wherre verhang is null and verhang_inlaat is null
+        # bereken het verhang opnieuw voor de varianten zonder verhang en zonder verhang bij inlaat
         variant_id = variant["id"]
         debiet = variant["debiet"]
         debiet_inlaat = variant["debiet_inlaat"]
@@ -360,114 +345,3 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
         )
 
     conn.commit()
-
-    # conn.execute(
-    #     """
-    #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
-    #           f_geometry_column, read_only)
-    #         VALUES('hydroobjects_selected_legger', 'geometry', 'id', 'hydroobject', 'geometry', 1);
-    #     """)
-    #
-    # conn.execute(
-    #     """
-    #         SELECT UpdateLayerStatistics('hydroobjects_selected_legger');
-    #     """)
-
-    # conn.executescript(
-    #     """
-    #     DROP VIEW IF EXISTS begroeiingsadvies;
-    #     CREATE VIEW begroeiingsadvies AS
-    #       SELECT
-    #         bv.naam as advies_naam,
-    #         a.*
-    #         FROM
-    #         (SELECT
-    #         CASE
-    #             WHEN categorieoppwaterlichaam == 1 THEN min(advies_ruw, 2)
-    #             ELSE advies_ruw
-    #         END as advies_id,
-    #         *
-    #         FROM
-    #         (SELECT
-    #         CASE
-    #           WHEN fit_sterk > 0.995 then 3
-    #           WHEN fit_middel > 0.995 then 2
-    #           WHEN fit_normaal > 0.995 then 1
-    #           WHEN fit_normaal is not NULL then
-    #                 CASE
-    #                 WHEN minprof_sterk = 1 then 3
-    #                 WHEN minprof_middel = 1 then 2
-    #                 WHEN minprof_normaal = 1 then 1
-    #                 ELSE
-    #                 0
-    #                 END
-    #           WHEN overd_sterk > 0.2 then 3
-    #           WHEN minprof_sterk = 1 then 3
-    #           WHEN overd_middel > 0.2 then 2
-    #           WHEN minprof_middel = 1 then 2
-    #           WHEN overd_normaal > 0 then 1
-    #           WHEN minprof_normaal = 1 then 1
-    #           WHEN aantal_normaal is NULL then -1
-    #           else 0
-    #           END as advies_ruw,
-    #           *
-    #         FROM
-    #         (SELECT
-    #         h.id,
-    #         h.categorieoppwaterlichaam,
-    #         h.geometry,
-    #         min(h.begroeiingsvariant_id) as aangew_bv_id,
-    #         min(bv.naam) as aangew_bv_naam,
-    #         max(pf3.t_fit) AS fit_sterk,
-    #         max(pf2.t_fit) AS fit_middel,
-    #         max(pf1.t_fit) AS fit_normaal,
-    #         max(d3.over_diepte) as overd_sterk,
-    #         max(d2.over_diepte) as overd_middel,
-    #         max(d1.over_diepte) as overd_normaal,
-    #         m3.aantal = 1 and m3.max_bodembreedte as minprof_sterk,
-    #         m2.aantal = 1 and m2.max_bodembreedte as minprof_middel,
-    #         m1.aantal = 1 and m1.max_bodembreedte as minprof_normaal,
-    #         m1.aantal as aantal_normaal
-    #         FROM hydroobject h
-    #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0.2 and v.begroeiingsvariant_id = 1) as pf1 on pf1.id_hydro = h.id
-    #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0.2 and v.begroeiingsvariant_id = 2) as pf2 on pf2.id_hydro = h.id
-    #         LEFT OUTER JOIN (Select * from profielfiguren f, varianten v where v.id = f.profid and f.t_overdiepte >= 0 and v.begroeiingsvariant_id = 3) as pf3 on pf3.id_hydro = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
-    #             where v.hydro_id = ho.id and k.hydro_id = ho.id and v.waterbreedte <= k.breedte  and v.begroeiingsvariant_id = 1
-    #             GROUP BY ho.id
-    #             ) as d1 on d1.id = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
-    #             where v.hydro_id = ho.id and k.hydro_id = ho.id and v.waterbreedte <= k.breedte  and v.begroeiingsvariant_id = 2
-    #             GROUP BY ho.id
-    #             ) as d2 on d2.id = h.id
-    #         LEFT OUTER JOIN (Select ho.id as id,  max(k.diepte - v.diepte) as over_diepte from hydroobject ho, varianten v, kenmerken k
-    #             where v.hydro_id = ho.id and k.hydro_id = ho.id and (v.waterbreedte <= k.breedte or v.bodembreedte = 0.5)  and v.begroeiingsvariant_id = 3
-    #             GROUP BY ho.id
-    #             ) as d3 on d3.id = h.id
-    #         LEFT OUTER JOIN (Select hydro_id, count(hydro_id) as aantal, max(bodembreedte) as max_bodembreedte from varianten v
-    #             where begroeiingsvariant_id = 1
-    #             group by hydro_id
-    #             ) as m1 on m1.hydro_id = h.id
-    #         LEFT OUTER JOIN (Select hydro_id, count(hydro_id) as aantal, max(bodembreedte) as max_bodembreedte from varianten v
-    #             where begroeiingsvariant_id = 2
-    #             group by hydro_id
-    #             ) as m2 on m2.hydro_id = h.id
-    #         LEFT OUTER JOIN (Select hydro_id, count(hydro_id) as aantal, max(bodembreedte) as max_bodembreedte from varianten v
-    #             where begroeiingsvariant_id = 3
-    #             group by hydro_id
-    #             ) as m3 on m3.hydro_id = h.id
-    #         LEFT JOIN begroeiingsvariant bv on h.begroeiingsvariant_id = bv.id
-    #         GROUP BY h.id
-    #         ORDER BY h.id))) as a
-    #         LEFT OUTER JOIN begroeiingsvariant as bv ON bv.id = a.advies_id;
-
-    #         --DELETE FROM views_geometry_columns WHERE view_name = 'begroeiingsadvies';
-    #         SELECT RecoverGeometryColumn( 'begroeiingsadvies' , 'geometry' , 28992 , 'LINESTRING' );
-    #      """)
-
-    # conn.execute(
-    #     """
-    #         INSERT INTO views_geometry_columns (view_name, view_geometry, view_rowid, f_table_name,
-    #           f_geometry_column, read_only)
-    #         VALUES('begroeiingsadvies', 'geometry', 'id', 'hydroobject', 'geometry', 1);
-    #     """)
