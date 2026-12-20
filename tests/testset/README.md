@@ -43,7 +43,7 @@ datum van vandaag en tijdstippen van de run zijn vervangen door `<vandaag>` en `
 ## Wat de keten niet dekt
 
 - Het inlezen van de DAMO-export (ogr2ogr); de testset begint bij de gevulde tabellen.
-- "Punten snappen" zit niet in de keten omdat de uitkomst niet herhaalbaar is; er zijn aparte tests in
-  `tests/test_snap_points.py`, waarvan de test op herhaalbaarheid nog uit staat.
+- "Punten snappen" zit niet in de keten; er zijn aparte tests in `tests/test_snap_points.py`, ook op de
+  herhaalbaarheid van de uitkomst.
 - De profielvergelijking met gemeten profielen (de database van Geestmerambacht heeft geen gemeten
   profielen).

@@ -22,7 +22,7 @@ def bouw_netwerk(rows):
 
     Returns
     -------
-    legger.utils.network.Network
+    legger.core.network.Network
         Netwerk zonder database; de knopen zijn genummerd vanaf 100 in volgorde van
         voorkomen, de lengte van een lijn is de afstand tussen de twee punten.
     """

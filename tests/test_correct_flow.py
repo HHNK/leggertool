@@ -17,7 +17,7 @@ def Node(oid):
 
     Returns
     -------
-    legger.utils.network.Node
+    legger.core.network.Node
     """
     return NetworkNode(oid=oid, point=None)
 
@@ -36,7 +36,7 @@ def Line(**kwargs):
 
     Returns
     -------
-    legger.utils.network.Line
+    legger.core.network.Line
     """
     defaults = {"debiet": None, "target_level": None, "soort_vak": None, "duiker_count": None, "verhang": None}
     return NetworkLine(**{**defaults, **kwargs})
@@ -220,34 +220,3 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
         network = Network("", graph=Graph(lines=self.lines, nodes=self.nodes))
         self.assertListEqual([100], sorted([n.id for n in network.graph.get_startnodes()]))
         self.assertListEqual([105], sorted([n.id for n in network.graph.get_endnodes()]))
-
-    # def test_fill_bidirectional_gaps(self):
-    #     """
-    #
-    #               o <-(6)- o <-----
-    #               |        ^      (8)
-    #              (7)      (5)       \
-    #               v        v         v
-    #     o <-(9)-> o <-(1)- o <-(2)-> o <-(3)-> o <-(4)- o
-    #
-    #     :return:
-    #     """
-    #
-    #     one_simple_line_network_for_redistrubution = [
-    #         {'id': 1, 'debiet': 1.0, 'direction': 1, 'categorieoppwaterlichaam': 2, 'geometry': [(0, 1), (0, 0)]},
-    #         {'id': 2, 'debiet': None, 'direction': 3, 'categorieoppwaterlichaam': 2, 'geometry': [(0, 2), (0, 1)]},
-    #         {'id': 3, 'debiet': 1.2, 'direction': 1, 'categorieoppwaterlichaam': 2, 'geometry': [(0, 3), (0, 2)]},
-    #         {'id': 4, 'debiet': 1.0, 'direction': 1, 'categorieoppwaterlichaam': 2, 'geometry': [(0, 4), (0, 3)]},
-    #         {'id': 5, 'debiet': None, 'direction': 3, 'categorieoppwaterlichaam': 1, 'geometry': [(1, 1), (0, 1)]},
-    #         {'id': 6, 'debiet': 1.2, 'direction': 1, 'categorieoppwaterlichaam': 1, 'geometry': [(1, 1), (1, 0)]},
-    #         {'id': 7, 'debiet': 1.4, 'direction': 1, 'categorieoppwaterlichaam': 1, 'geometry': [(1, 0), (0, 0)]},
-    #         {'id': 8, 'debiet': None, 'direction': 3, 'categorieoppwaterlichaam': 2, 'geometry': [(0, 2), (1, 1)]},
-    #         {'id': 9, 'debiet': None, 'direction': 3, 'categorieoppwaterlichaam': 1, 'geometry': [(0, -1), (0, 0)]},
-    #     ]
-    #
-    #     line_layer, director, distance_properter = self.get_line_layer_and_director(
-    #         one_simple_line_network_for_redistrubution)
-    #
-    #     network = NewNetwork(line_layer, line_layer, director, distance_properter, id_field='id')
-    #
-    #     # line_layer_updates = network.fill_bidirectional_gaps(bidirectional_islands)

@@ -17,8 +17,8 @@ IFACE = None
 
 def get_qgis_app():
     """Start one QGIS application to test against.
-    :returns: Handle to QGIS app, canvas, iface and parent. If there are any
-        errors the tuple members will be returned as None.
+    :returns: Handle to QGIS app, canvas, iface and parent. An ImportError (QGIS
+        not available) is raised, not swallowed.
     :rtype: (QgsApplication, CANVAS, IFACE, PARENT)
     If QGIS is already running the handle to that app will be returned.
     """
