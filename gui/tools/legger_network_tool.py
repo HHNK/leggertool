@@ -1,7 +1,6 @@
 """Knop in de werkbalk die het scherm opent waarin de legger per hydrovak wordt gekozen."""
 
 import logging
-import os.path
 
 from qgis.PyQt.QtCore import Qt
 
@@ -34,12 +33,8 @@ class LeggerNetworkTool:
     """
 
     def __init__(self, iface, root_tool):
-        # Save reference to the QGIS interface
         self.iface = iface
         self.root_tool = root_tool
-
-        # initialize plugin directory
-        self.plugin_dir = os.path.dirname(__file__)
 
         self.icon_path = ":/plugins/legger/media/icon_legger.png"
         self.menu_text = "legger berekenen"
@@ -53,7 +48,6 @@ class LeggerNetworkTool:
 
     def on_close_widget(self):
         """Ruim op als het dockvenster wordt gesloten: koppel het signaal los en laat het venster los."""
-        # close widget
         self.dock_widget.closingWidget.disconnect(self.on_close_widget)
 
         self.dock_widget = None
@@ -67,18 +61,9 @@ class LeggerNetworkTool:
         volgt een melding ter informatie. Een fout in de validatie wordt gelogd en houdt het openen
         niet tegen.
         """
-        # create the dockwidget
-
         db_path = self.root_tool.polder_datasource
 
-        # db_path = os.path.join(
-        #     os.path.dirname(__file__),
-        #     os.path.pardir,
-        #     'tests', 'data',
-        #     'test_spatialite_with_matchprof.sqlite'
-        # )
-
-        if not self.root_tool.polder_datasource:
+        if not db_path:
             messagebar_message("input", "Er is geen leggerdatabase opgegeven", level=2)
             self.root_tool.read_database.run()
 

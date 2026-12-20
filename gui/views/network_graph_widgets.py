@@ -4,7 +4,6 @@ Bij het importeren van de module wordt pyqtgraph ingesteld op een witte achtergr
 voorgrond.
 """
 
-import logging
 from collections import OrderedDict
 
 import numpy as np
@@ -16,10 +15,6 @@ from shapely.wkt import loads
 
 from legger import settings
 from legger.db.legger import HydroObject, ProfielFiguren, Varianten
-
-log = logging.getLogger("legger." + __name__)
-
-precision = 0.000001
 
 pg.setConfigOption("background", "w")
 pg.setConfigOption("foreground", "k")
@@ -89,17 +84,12 @@ class LeggerPlotWidget(pg.PlotWidget):
         Gekozen profiel van het hydrovak onder de muis.
     legger_depth_plot : pyqtgraph.PlotDataItem
         Stippellijn op de leggerdiepte van de gekozen variant.
-
-    Notes
-    -----
-    ``self.series`` wordt aangemaakt maar niet gebruikt.
     """
 
     def __init__(self, parent=None, name="", session=None, legger_model=None, variant_model=None):
 
         super(LeggerPlotWidget, self).__init__(parent)
         # init parameters
-        self.series = {}
         self.variant_model = None
         self.legger_model = None
 
@@ -505,7 +495,7 @@ class LeggerPlotWidget(pg.PlotWidget):
                             ],
                         }
 
-                        prof["plot"] = self.hover_selected_plot = self.get_measured_plot(prof, 255, 0)
+                        prof["plot"] = self.get_measured_plot(prof, 255, 0)
                         self.hover_selected_plot = prof
                         self.addItem(prof["plot"])
 
@@ -607,10 +597,6 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
     ----------
     line_data : OrderedDict
         Gegevens van de hydrovakken op het traject, per ``hydro_id``; gevuld door ``_get_data``.
-
-    Notes
-    -----
-    ``self.variant_model`` en ``self.series`` worden aangemaakt maar niet gebruikt.
     """
 
     def __init__(self, parent=None, name="", session=None, legger_model=None, relative_depth=True):
@@ -618,8 +604,6 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
 
         # init parameters
         self.legger_model = None
-        self.variant_model = None
-        self.series = {}
         self.line_data = {}
 
         # store arguments
@@ -698,9 +682,6 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
 
         self.selected_start = pg.InfiniteLine(None, pen=pg.mkPen(color=QColor(*settings.SELECT_COLOR), width=3))
         self.selected_end = pg.InfiniteLine(None, pen=pg.mkPen(color=QColor(*settings.SELECT_COLOR), width=3))
-
-        # self.hover_fill = pg.FillBetweenItem(self.hover_start, self.hover_end,
-        #                                    brush=pg.mkBrush(QBrush(QColor(100, 100, 100, 10), Qt.SolidPattern)))
 
         for item in [
             self.hover_start,
@@ -781,10 +762,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         target_level = []
 
         for item in data.values():
-            # pseudovakken zijn er al uitgefilterd
-            # if item.get('soort_vak') == 4:
-            #     continue
-
+            # pseudovakken (soort_vak 4) zijn er in _get_data al uitgefilterd
             if self.relative_depth:
                 ref_level = 0
             else:
@@ -922,10 +900,8 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
                 self.clear_graph()
 
         elif field in ["selected_depth", "selected_depth_tmp"]:
+            # niet hertekenen per hydrovak (te traag); de aanroeper doet dat met draw_selected_lines
             pass
-            # switched off, because each individual hydrovak change triggered a repaint (slow)
-            # now triggered in function
-            # self.draw_selected_lines(self._get_data())
 
         elif field in ["variant_min_depth", "variant_max_depth"]:
             self.draw_base_lines(self._get_data())

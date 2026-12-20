@@ -1,13 +1,9 @@
-# -*- coding: utf-8 -*-
 """Venster om het brede kijkprofiel van het geselecteerde hydrovak op te geven."""
 
-from __future__ import division
-
 import datetime
-import logging
 from typing import TYPE_CHECKING
 
-from qgis.PyQt import QtCore, QtWidgets
+from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
@@ -17,60 +13,28 @@ from legger.gui.window_utils import keep_above_qgis
 if TYPE_CHECKING:
     from legger.gui.views.legger_network_widget import LeggerWidget
 
-log = logging.getLogger(__name__)
 
-try:
-    _encoding = QtWidgets.QApplication.UnicodeUTF8
+def _translate(context, text, disambig):
+    """Vertaal een tekst via ``QApplication.translate``.
 
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
+    Parameters
+    ----------
+    context : str
+        Context van de vertaling.
+    text : str
+        Te vertalen tekst.
+    disambig : str or None
+        Toelichting om gelijke teksten te onderscheiden.
 
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QtWidgets.QApplication.translate(context, text, disambig, _encoding)
-except AttributeError:
-
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
-
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QtWidgets.QApplication.translate(context, text, disambig)
+    Returns
+    -------
+    str
+        De vertaalde tekst; zonder geladen vertaling de tekst zelf.
+    """
+    return QtWidgets.QApplication.translate(context, text, disambig)
 
 
-class KijkProfielPopup(QWidget):  # , FORM_CLASS):
+class KijkProfielPopup(QWidget):
     """Venster om het brede kijkprofiel van het geselecteerde hydrovak op te geven.
 
     De gebruiker vult waterbreedte, diepte, talud en een reden in. Opslaan schrijft de waarden naar de
@@ -81,9 +45,9 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
     Parameters
     ----------
     parent : QWidget
-        Bovenliggend venster.
+        Wordt niet gebruikt.
     iface : QgisInterface
-        Interface van QGIS.
+        Interface van QGIS; wordt alleen bewaard.
     netwerktool : LeggerWidget
         Het netwerkvenster, met het geselecteerde hydrovak (``selected_hydrovak``), het pad van de
         leggerdatabase (``path_legger_db``) en de laatst ingevulde waarden (``init_width``, ``init_depth``,
@@ -96,7 +60,8 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
 
     Notes
     -----
-    ``parent`` wordt niet doorgegeven aan ``QWidget``; het venster heeft dus geen ouder.
+    ``parent`` wordt niet doorgegeven aan ``QWidget``. Binnen QGIS hangt ``keep_above_qgis`` het venster aan
+    het hoofdvenster van QGIS; daarbuiten (in de tests) heeft het geen ouder.
 
     De reden wordt in de keuzelijst gezet voordat de keuzelijst met de mogelijke redenen is gevuld.
     """
@@ -206,7 +171,6 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         self.bottom_row.addWidget(self.save_button)
 
         self.retranslateUi(self)
-        QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
         """Zet de venstertitel en de teksten op de knoppen.
@@ -250,9 +214,8 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
         -----
         Om het hertekenen in gang te zetten wordt ``kijkp_breedte`` via het model eerst op het huidige tijdstip
         gezet; direct daarna krijgen de gegevens van het hydrovak de echte waarden. De databaseverbinding wordt
-        niet gesloten.
+        niet uitdrukkelijk gesloten; ze verdwijnt met de lokale variabele aan het eind van de methode.
         """
-        # ids = [feat[0] for feat in self.netwerktool.vl_track_layer.getFeatures()]
         # one hydrovak, as requested on 7-6-2022
         idv = self.netwerktool.selected_hydrovak.hydrovak.get("id")
 
@@ -288,14 +251,6 @@ class KijkProfielPopup(QWidget):  # , FORM_CLASS):
                     "kijkp_reden": reason,
                 }
             )
-            # for node in self.netwerktool.selected_hydrovak.hydrovak:
-            #     node.hydrovak.update({
-            #         'kijkp_breedte': width,
-            #         'kijkp_diepte': depth,
-            #         'kijkp_talud': talud,
-            #         'kijkp_reden': reason,
-            #     })
-
             session.commit()
 
     def save(self):

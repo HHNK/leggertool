@@ -1,7 +1,6 @@
 """QGIS-plugin legger: zet het zoekpad naar ``external/`` en start de plugin."""
 
 import logging
-import os
 import sys
 from pathlib import Path
 
@@ -15,7 +14,16 @@ log.setLevel(logging.DEBUG)
 
 
 def _update_path(directories):
-    """update path with directories."""
+    """Voeg mappen toe aan het zoekpad van Python (``sys.path``).
+
+    Een map die bestaat en nog niet in het zoekpad staat, komt achteraan. Een map die niet bestaat
+    wordt overgeslagen, met een waarschuwing in het log.
+
+    Parameters
+    ----------
+    directories : iterable of str or pathlib.Path
+        De mappen.
+    """
     for dir_path in directories:
         dir_path = Path(dir_path)
         if dir_path.exists():
@@ -45,16 +53,21 @@ except ImportError:
     _update_path([EXTERNAL_DEPENDENCY_DIR])
 
 
-if sys.stderr is not None:
-    pass
-    import faulthandler
-    # faulthandler.enable()
-
-
 # noinspection PyPep8Naming
 def classFactory(iface):  # pylint: disable=invalid-name
-    """Load main tool class
-    :param iface: QgsInterface. A QGIS interface instance.
+    """Maak de plugin aan; QGIS roept deze functie aan bij het laden.
+
+    Zet eerst de logging van de plugin op.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS, waarmee de plugin de applicatie kan aansturen.
+
+    Returns
+    -------
+    Legger
+        Het hoofdobject van de plugin.
     """
     from legger.gui.qlogging import setup_logging
 

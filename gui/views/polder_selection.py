@@ -1,12 +1,9 @@
-# -*- coding: utf-8 -*-
 """Venster voor de databasekeuze: een leggerdatabase kiezen of nieuw aanmaken uit een DAMO-export."""
-
-from __future__ import division
 
 import logging
 import os
 
-from qgis.PyQt import QtCore, QtWidgets
+from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtCore import QSettings, pyqtSignal
 from qgis.PyQt.QtWidgets import QFileDialog, QWidget
 
@@ -24,58 +21,27 @@ from legger.gui.window_utils import keep_above_qgis
 log = logging.getLogger(__name__)
 
 
-try:
-    _encoding = QtWidgets.QApplication.UnicodeUTF8
+def _translate(context, text, disambig):
+    """Vertaal een tekst via ``QApplication.translate``.
 
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
+    Parameters
+    ----------
+    context : str
+        Context van de vertaling.
+    text : str
+        Te vertalen tekst.
+    disambig : str or None
+        Toelichting om gelijke teksten te onderscheiden.
 
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QtWidgets.QApplication.translate(context, text, disambig, _encoding)
-except AttributeError:
-
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
-
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QtWidgets.QApplication.translate(context, text, disambig)
+    Returns
+    -------
+    str
+        De vertaalde tekst; zonder geladen vertaling de tekst zelf.
+    """
+    return QtWidgets.QApplication.translate(context, text, disambig)
 
 
-class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
+class PolderSelectionWidget(QWidget):
     """Venster om de leggerdatabase van een polder te kiezen of aan te maken.
 
     De gebruiker kan een bestaande leggerdatabase (.sqlite) kiezen, of een FileGeoDatabase (.gdb) met
@@ -114,14 +80,12 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         self.iface = iface
         self.setup_ui()
 
-        self.root_tool = (
-            root_tool  # "root tool meegeven aan nieuw scherm. Verwijzing naar een class, i.p.v. een nieuwe variabele"
-        )
+        # verwijzing naar het hoofdobject van de plugin, niet een kopie van het pad
+        self.root_tool = root_tool
 
         self.var_text_DAMO.setText("...")
-        self.var_text_leggerdatabase.setText(
-            self.root_tool.polder_datasource
-        )  # De tekst verwijst naar de tekst in de root_tool totdat deze geupdated wordt.
+        # het tekstveld toont het pad uit root_tool tot de gebruiker een andere database kiest
+        self.var_text_leggerdatabase.setText(self.root_tool.polder_datasource)
 
     def setup_ui(self):
         """Bouw het venster op: uitleg, het aanmaken van een leggerdatabase, het kiezen ervan en de sluitknop."""
@@ -219,7 +183,6 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         self.verticalLayout.addLayout(self.bottom_row)
 
         self.retranslateUi(self)
-        QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
         """Zet de venstertitel (met versienummer) en de teksten op de knoppen.
@@ -311,7 +274,6 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         if DAMO_datasource:
             self.var_text_DAMO.setText(DAMO_datasource)
             settings.setValue("last_used_DAMO_path", os.path.dirname(DAMO_datasource))
-        return
 
     def select_spatialite(self):
         """Laat de gebruiker een bestaande leggerdatabase kiezen en werk die bij.
@@ -343,8 +305,6 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
             create_legger_view_export_damo(con_legger)
             update_handmatige_varianten_oude_versie(con_legger)
 
-        return
-
     def create_spatialite_database(self):
         """Maak een nieuwe leggerdatabase aan uit de gekozen FileGeoDatabase.
 
@@ -361,9 +321,6 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         -----
         Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
-        # todo:
-        #  feedback if input is incorrect.
-
         settings = QSettings("leggertool", "filepaths")
         try:
             init_path = settings.value("last_used_legger_spatialite_path", type=str)
@@ -406,7 +363,6 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
 
         create_legger_views(con_legger)
         create_legger_view_export_damo(con_legger)
-        # update_handmatige_varianten_oude_versie(con_legger)
 
         if mislukte_tabellen:
             messagebar_message(

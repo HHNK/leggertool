@@ -8,7 +8,7 @@ import datetime
 import logging
 import traceback
 
-from qgis.PyQt import QtCore, QtWidgets
+from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
@@ -24,14 +24,10 @@ from legger.gui.user_message import messagebar_message
 from legger.gui.views.validation_dialog import ValidationDialog
 from legger.gui.window_utils import keep_above_qgis
 
-# tmp for testing
-
-# -*- coding: utf-8 -*-
-
 log = logging.getLogger(__name__)
 
 
-class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
+class ProfileCalculationWidget(QWidget):
     """Venster met de stappen om de leggerdatabase van een polder door te rekenen.
 
     De stappen zijn: hydro-objecten snappen, debieten herverdelen, profielvarianten berekenen,
@@ -46,8 +42,9 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         Interface van QGIS.
     polder_datasource : str
         Pad van de leggerdatabase (spatialite) van de polder.
-    ts_datasource : TimeseriesDatasourceModel
-        Databron met 3Di-resultaten; hieruit worden de paden van model, gridadmin en netCDF gelezen.
+    ts_datasource : object
+        Databron met 3Di-resultaten uit de plugin ThreeDiToolbox, of een tekst als die plugin ontbreekt.
+        Wordt alleen bewaard in ``self.ts_datasource``; de rekenstappen gebruiken hem niet.
     parent_class : object
         De tool die dit venster heeft gemaakt.
 
@@ -342,12 +339,10 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         self.verticalLayout.addLayout(self.bottom_row)
         self.verticalLayout.addWidget(self.groupBox_post_process)
         self.verticalLayout.addWidget(self.groupBox_export)
-        # self.verticalLayout.addWidget(self.groupBox_step3diold)
         self.verticalLayout.addLayout(self.feedback_row)
         self.verticalLayout.addLayout(self.exit_row)
 
         self.retranslateUi(self)
-        QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
         """Zet de venstertitel en de teksten op de knoppen.
@@ -462,7 +457,6 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
                 self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
             )
         except Exception as e:
-            # raise e
             log.exception(e)
             self.feedbackmessage = self.feedbackmessage + (
                 f"\n{datetime.datetime.now().isoformat()[:19]} - "
@@ -532,7 +526,8 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         Notes
         -----
         De resultaattekst van de berekening wordt in het tekstvak gezet en direct daarna overschreven door
-        een vaste melding. De databaseverbinding wordt niet gesloten.
+        een vaste melding. De databaseverbinding wordt niet uitdrukkelijk gesloten; ze verdwijnt met de lokale
+        variabele aan het eind van de methode.
         """
         con_legger = load_spatialite(self.polder_datasource)
 
@@ -549,7 +544,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
         Notes
         -----
         Op de verbinding die hier wordt geopend, wordt in deze methode geen ``commit`` gedaan en ze wordt
-        niet gesloten.
+        niet uitdrukkelijk gesloten; ze verdwijnt met de lokale variabele aan het eind van de methode.
         """
         con_legger = load_spatialite(self.polder_datasource)
 

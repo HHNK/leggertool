@@ -7,7 +7,6 @@ Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 """
 
 import logging
-import os
 
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QAction, QMenu
@@ -34,36 +33,19 @@ class SetBegroeiingsvariant(QObject):
 
     Attributes
     ----------
-    icon_path : str
-        Pad van het pictogram voor de werkbalk.
-    menu_text : str
-        Tekst bij de knop.
-
-    Notes
-    -----
-    ``is_active`` en ``dialog`` worden gezet maar er wordt nergens een scherm aan ``dialog``
-    toegekend.
+    action_base : QAction
+        De actie "zet begroeiing" in de werkbalk; bestaat pas na ``get_action``.
+    popupMenu : QMenu
+        Het keuzemenu met de begroeiingsvarianten; bestaat pas na ``get_action``.
     """
 
-    tool_name = "zet begroeiingsvariant"
-
     def __init__(self, iface, root_tool):
-        # Save reference to the QGIS interface
         QObject.__init__(self)
         self.iface = iface
         self.root_tool = root_tool
 
-        # initialize plugin directory
-        self.plugin_dir = os.path.dirname(__file__)
-
-        self.icon_path = ":/plugins/legger/media/calculator-icon.png"
-        self.menu_text = "Zet begroeiingsvariant voor selectie"
-
-        # add listereners
+        # het menu volgt de gekozen leggerdatabase
         self.root_tool.polderDatasourceChanged.connect(self.set_variant_items)
-
-        self.is_active = False
-        self.dialog = None
 
     def set_variant_items(self, polder_datasource):
         """Vul het keuzemenu met de begroeiingsvarianten uit de leggerdatabase.
@@ -112,7 +94,6 @@ class SetBegroeiingsvariant(QObject):
     def remove_variant_items(self):
         """Haal alle keuzes uit het menu."""
         for action in self.popupMenu.actions():
-            # action.triggered.connect(lambda variant_id=variant.id: self.attach_variant(variant_id))
             self.popupMenu.removeAction(action)
 
     def get_action(self):
@@ -127,10 +108,9 @@ class SetBegroeiingsvariant(QObject):
         self.popupMenu = QMenu(self.iface.mainWindow())
         self.set_variant_items(self.root_tool.polder_datasource)
         self.action_base.setMenu(self.popupMenu)
-        # self.iface.addToolBarIcon(self.action_base)
         return self.action_base
 
-    def attach_variant(self, variant_id, *args, **kwargs):
+    def attach_variant(self, variant_id):
         """Zet de begroeiingsvariant op de geselecteerde features van de geselecteerde lagen.
 
         Per laag met het veld ``begroeiingsvariant_id`` worden de geselecteerde features bijgewerkt
@@ -141,10 +121,6 @@ class SetBegroeiingsvariant(QObject):
         ----------
         variant_id : int
             Id van de begroeiingsvariant.
-        *args : tuple
-            Niet gebruikt.
-        **kwargs : dict
-            Niet gebruikt.
 
         Notes
         -----
@@ -186,15 +162,3 @@ class SetBegroeiingsvariant(QObject):
     def on_unload(self):
         """Koppel het signaal van de leggerdatabase los als de plugin wordt uitgeladen."""
         self.root_tool.polderDatasourceChanged.disconnect(self.set_variant_items)
-
-    def on_close_dialog(self):
-        """Ruim op als het scherm wordt gesloten: koppel het signaal los en laat het scherm los.
-
-        Notes
-        -----
-        ``dialog`` is in deze klasse altijd ``None``; een aanroep geeft daardoor een fout.
-        """
-        self.dialog.closingDialog.disconnect(self.on_close_dialog)
-
-        self.dialog = None
-        self.is_active = False

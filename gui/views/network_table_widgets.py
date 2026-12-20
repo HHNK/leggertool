@@ -4,62 +4,12 @@ import logging
 
 from qgis.PyQt import QtGui, QtWidgets
 from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
-from qgis.PyQt.QtWidgets import QApplication, QTableView, QTreeView
+from qgis.PyQt.QtWidgets import QTableView, QTreeView
 
 from legger.gui.qt_models.area_tree import AreaTreeModel
 from legger.gui.qt_models.legger_tree import LeggerTreeModel
 
 log = logging.getLogger("legger." + __name__)
-
-try:
-    _encoding = QApplication.UnicodeUTF8
-
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
-
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QApplication.translate(context, text, disambig, _encoding)
-except AttributeError:
-
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via ``QApplication.translate``.
-
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-
-        Notes
-        -----
-        Er zijn twee varianten: met de codering ``UnicodeUTF8`` als de Qt-versie die kent, anders zonder.
-        """
-        return QApplication.translate(context, text, disambig)
 
 
 class VariantenTable(QTableView):
@@ -81,9 +31,7 @@ class VariantenTable(QTableView):
         Wordt afgegeven als de muis de tabel verlaat.
     """
 
-    # hoverExitRow = pyqtSignal(int)
     hoverExitAllRows = pyqtSignal()  # exit the whole widget
-    # hoverEnterRow = pyqtSignal(int)
 
     def __init__(self, parent=None, variant_model=None):
         super(VariantenTable, self).__init__(parent)
@@ -118,16 +66,12 @@ class VariantenTable(QTableView):
 
         Notes
         -----
-        De controle ``row == 0 and ... row > rowCount()`` kan nooit waar zijn. Staat de muis onder de laatste
-        rij, dan is het rijnummer -1; ``hover_enter`` en ``hover_exit`` slaan negatieve rijnummers over.
+        Staat de muis onder de laatste rij, dan is het rijnummer -1; ``hover_enter`` en ``hover_exit`` slaan
+        negatieve rijnummers over.
         """
         if widget is self.viewport():
-            if QEvent is None:
-                return QTableView.eventFilter(self, widget, event)
-            elif event.type() == QEvent.MouseMove:
+            if event.type() == QEvent.MouseMove:
                 row = self.indexAt(event.pos()).row()
-                if row == 0 and self.model() and row > self.model().rowCount():
-                    row = None
             elif event.type() == QEvent.Leave:
                 row = None
                 self.hoverExitAllRows.emit()
@@ -138,15 +82,13 @@ class VariantenTable(QTableView):
                 if self._last_hovered_row is not None:
                     try:
                         self.hover_exit(self._last_hovered_row)
-                        # self.hoverExitRow.emit(self._last_hovered_row)
                     except IndexError:
                         log.warning("Hover row index %s out of range", self._last_hovered_row)
                 if row is not None:
                     try:
                         self.hover_enter(row)
-                        # self.hoverEnterRow.emit(row)
                     except IndexError:
-                        (log.warning("Hover row index %s out of range", row),)
+                        log.warning("Hover row index %s out of range", row)
                 self._last_hovered_row = row
 
         return QTableView.eventFilter(self, widget, event)
@@ -192,10 +134,10 @@ class VariantenTable(QTableView):
                 item.color.value = list(item.color.value)[:3] + [200]
 
     def setModel(self, model):
-        """Koppel een model aan de tabel en zet kolombreedtes, rijhoogte en tooltips van de kolomkoppen.
+        """Koppel een model aan de tabel en zet kolombreedtes en rijhoogte.
 
-        De rijhoogte komt uit ``model.row_height`` als het model die heeft, de tooltips uit
-        ``column_tooltip`` van de kolommen. Fouten bij rijhoogte en tooltips worden genegeerd.
+        De rijhoogte komt uit ``model.row_height`` als het model die heeft; een fout daarbij wordt
+        genegeerd. Tooltips van de kolomkoppen komen uit ``headerData`` van het model.
 
         Parameters
         ----------
@@ -218,17 +160,6 @@ class VariantenTable(QTableView):
                 self.verticalHeader().setDefaultSectionSize(int(row_height))
         except Exception:
             # ignore if the view or model doesn't support this attribute
-            pass
-        # ensure header tooltips are present on the view header; some Qt versions
-        # do not query headerData with ToolTipRole automatically for model-based
-        # views. We explicitly set headerData for Qt.ToolTipRole so the header
-        # shows the tooltip.
-        try:
-            for col_nr in range(0, self.model().columnCount()):
-                tooltip = getattr(self.model().columns[col_nr], "column_tooltip", None)
-                if tooltip:
-                    self.model().setHeaderData(col_nr, Qt.Horizontal, tooltip, Qt.ToolTipRole)
-        except Exception:
             pass
 
 
@@ -253,9 +184,7 @@ class StartpointTreeWidget(QTreeView):
         Wordt afgegeven als de muis de boom verlaat.
     """
 
-    # hoverExitIndex = pyqtSignal(QModelIndex)
     hoverExitAll = pyqtSignal()  # exit the whole widget
-    # hoverEnterIndex = pyqtSignal(QModelIndex)
 
     def __init__(self, parent=None, startpoint_model=None, on_select=None):
         super(StartpointTreeWidget, self).__init__(parent)
@@ -335,9 +264,7 @@ class StartpointTreeWidget(QTreeView):
             Uitkomst van ``QTreeView.eventFilter``.
         """
         if widget is self.viewport():
-            if QEvent is None:
-                return QTreeView.eventFilter(self, widget, event)
-            elif event.type() == QEvent.MouseMove:
+            if event.type() == QEvent.MouseMove:
                 index = self.indexAt(event.pos())
                 if not index.isValid():
                     index = None
@@ -350,7 +277,6 @@ class StartpointTreeWidget(QTreeView):
             if index != self._last_hovered_item:
                 if self._last_hovered_item is not None:
                     try:
-                        # self.hoverExitIndex.emit(self._last_hovered_item)
                         self.hover_exit(self._last_hovered_item)
                     except IndexError:
                         log.warning("Hover row index %s out of range", self._last_hovered_item)
@@ -358,9 +284,8 @@ class StartpointTreeWidget(QTreeView):
                 if index is not None:
                     try:
                         self.hover_enter(index)
-                        # self.hoverEnterIndex.emit(index)
                     except IndexError:
-                        (log.warning("Hover row index %s out of range", index.row()),)
+                        log.warning("Hover row index %s out of range", index.row())
                 self._last_hovered_item = index
 
         return QTreeView.eventFilter(self, widget, event)
@@ -401,10 +326,10 @@ class StartpointTreeWidget(QTreeView):
         self.model().setDataItemKey(item, "hover", True)
 
     def setModel(self, model):
-        """Koppel een model aan de boom en zet kolombreedtes en tooltips van de kolomkoppen.
+        """Koppel een model aan de boom en zet de kolombreedtes.
 
-        De tooltip per kolom komt uit ``header_tooltip`` in ``model.headers`` en anders uit ``column_tooltip``
-        in ``model.columns``. Fouten bij het zetten van de tooltips worden genegeerd.
+        Tooltips van de kolomkoppen zet deze methode niet; die komen uit ``headerData`` van het model, als
+        het model ze geeft.
 
         Parameters
         ----------
@@ -418,23 +343,6 @@ class StartpointTreeWidget(QTreeView):
         super(StartpointTreeWidget, self).setModel(model)
 
         self.model().set_column_sizes_on_view(self)
-        # ensure header tooltips are set for tree model
-        try:
-            for col_nr in range(0, self.model().columnCount()):
-                tooltip = None
-                # tree models use `headers` with 'header_tooltip'
-                try:
-                    tooltip = self.model().headers[col_nr].get("header_tooltip")
-                except Exception:
-                    # fall back to columns with column_tooltip
-                    try:
-                        tooltip = getattr(self.model().columns[col_nr], "column_tooltip", None)
-                    except Exception:
-                        tooltip = None
-                if tooltip:
-                    self.model().setHeaderData(col_nr, Qt.Horizontal, tooltip, Qt.ToolTipRole)
-        except Exception:
-            pass
 
 
 class LeggerTreeWidget(QTreeView):
@@ -456,9 +364,7 @@ class LeggerTreeWidget(QTreeView):
         Wordt afgegeven als de muis de boom verlaat.
     """
 
-    # hoverExitIndex = pyqtSignal(QModelIndex)
     hoverExitAll = pyqtSignal()  # exit the whole widget
-    # hoverEnterIndex = pyqtSignal(QModelIndex)
 
     def __init__(self, parent=None, legger_model: LeggerTreeModel = None):
         super(LeggerTreeWidget, self).__init__(parent)
@@ -471,7 +377,6 @@ class LeggerTreeWidget(QTreeView):
 
         # set signals
         self.clicked.connect(self.click_leaf)
-        # self.Resized.connect(self.on_resize)
 
         self.setMouseTracking(True)
         self.viewport().installEventFilter(self)
@@ -528,7 +433,6 @@ class LeggerTreeWidget(QTreeView):
         self.header().sectionClicked.disconnect(self.on_header_click)
         self.setMouseTracking(False)
         self.viewport().removeEventFilter(self)
-        # super(LeggerTreeWidget, self).closeEvent(event)
         event.accept()
 
     def resizeEvent(self, e: QtGui.QResizeEvent) -> None:
@@ -600,9 +504,7 @@ class LeggerTreeWidget(QTreeView):
             Uitkomst van ``QTreeView.eventFilter``.
         """
         if widget is self.viewport():
-            if QEvent is None:
-                return QTreeView.eventFilter(self, widget, event)
-            elif event.type() == QEvent.MouseMove:
+            if event.type() == QEvent.MouseMove:
                 index = self.indexAt(event.pos())
                 if not index.isValid():
                     index = None
@@ -615,7 +517,6 @@ class LeggerTreeWidget(QTreeView):
             if index != self._last_hovered_item:
                 if self._last_hovered_item is not None:
                     try:
-                        # self.hoverExitIndex.emit(self._last_hovered_item)
                         self.hover_exit(self._last_hovered_item)
                     except IndexError:
                         log.warning("Hover row index %s out of range", self._last_hovered_item)
@@ -623,9 +524,8 @@ class LeggerTreeWidget(QTreeView):
                 if index is not None:
                     try:
                         self.hover_enter(index)
-                        # self.hoverEnterIndex.emit(index)
                     except IndexError:
-                        (log.warning("Hover row index %s out of range", index.row()),)
+                        log.warning("Hover row index %s out of range", index.row())
                 self._last_hovered_item = index
 
         return QTreeView.eventFilter(self, widget, event)
@@ -661,10 +561,10 @@ class LeggerTreeWidget(QTreeView):
         self.model().setDataItemKey(item, "hover", Qt.Checked)
 
     def setModel(self, model):
-        """Koppel een model aan de boom en zet kolombreedtes en tooltips van de kolomkoppen.
+        """Koppel een model aan de boom en zet de kolombreedtes.
 
-        De tooltip per kolom komt uit ``header_tooltip`` in ``model.headers`` en anders uit ``column_tooltip``
-        in ``model.columns``. Fouten bij het zetten van de tooltips worden genegeerd.
+        Tooltips van de kolomkoppen zet deze methode niet; die komen uit ``headerData`` van het model, als
+        het model ze geeft.
 
         Parameters
         ----------
@@ -678,18 +578,3 @@ class LeggerTreeWidget(QTreeView):
         super(LeggerTreeWidget, self).setModel(model)
 
         self.model().set_column_sizes_on_view(self)
-        # ensure header tooltips are set for tree model
-        try:
-            for col_nr in range(0, self.model().columnCount()):
-                tooltip = None
-                try:
-                    tooltip = self.model().headers[col_nr].get("header_tooltip")
-                except Exception:
-                    try:
-                        tooltip = getattr(self.model().columns[col_nr], "column_tooltip", None)
-                    except Exception:
-                        tooltip = None
-                if tooltip:
-                    self.model().setHeaderData(col_nr, Qt.Horizontal, tooltip, Qt.ToolTipRole)
-        except Exception:
-            pass

@@ -6,16 +6,11 @@
 Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 """
 
-import logging
-import os
-
 from qgis.PyQt.QtCore import QObject, Qt
 from qgis.utils import plugins
 
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 from legger.gui.window_utils import release_window
-
-log = logging.getLogger(__name__)
 
 
 class ProfileCalculations(QObject):
@@ -40,16 +35,10 @@ class ProfileCalculations(QObject):
         Het geopende scherm.
     """
 
-    tool_name = "profile_variant_calculations"
-
     def __init__(self, iface, root_tool):
-        # Save reference to the QGIS interface
         QObject.__init__(self)
         self.iface = iface
         self.root_tool = root_tool
-
-        # initialize plugin directory
-        self.plugin_dir = os.path.dirname(__file__)
 
         self.icon_path = ":/plugins/legger/media/calculator-icon.png"
         self.menu_text = "Bereken de mogelijke leggerprofiel varianten"
@@ -59,7 +48,6 @@ class ProfileCalculations(QObject):
 
     def on_unload(self):
         """Sluit het scherm als de plugin wordt uitgeladen."""
-        # disconnects
         if self.dialog:
             self.dialog.close()
 
@@ -78,7 +66,8 @@ class ProfileCalculations(QObject):
         -----
         De 3Di-gegevensbron komt uit de plugin ThreeDiToolbox. Lukt dat niet, om welke reden ook,
         dan gaat in plaats van de gegevensbron een tekst met een aanwijzing voor
-        de gebruiker als ``ts_datasource`` naar het scherm.
+        de gebruiker als ``ts_datasource`` naar het scherm. Het scherm bewaart de waarde alleen;
+        de rekenstappen gebruiken haar niet.
         """
         try:
             tdi_plugin = plugins["ThreeDiToolbox"]
@@ -99,7 +88,7 @@ class ProfileCalculations(QObject):
                     parent_class=self,
                 )
 
-            # connect to provide cleanup on closing of dockwidget
+            # opruimen als het scherm sluit
             self.dialog.closingDialog.connect(self.on_close_dialog)
 
             # show the widget

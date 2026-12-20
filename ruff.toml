@@ -5,9 +5,8 @@ target-version = "py312"
 
 extend-exclude = [
     "external",
-    # gegenereerd door pyrcc en pyuic
+    # gegenereerd door pyrcc
     "resources.py",
-    "gui/views/ui",
 ]
 
 [lint]
@@ -52,7 +51,6 @@ indent-style = "space"
 "gui/qt_models/area_tree.py" = ["N801"]
 "gui/qt_models/legger_tree_fields.py" = ["N801"]
 "gui/qt_models/tree.py" = ["C404", "N806"]
-"gui/tools/set_begroeiingsvariant.py" = ["C419"]
 "gui/views/calculating_profiles.py" = ["N803"]
 "gui/views/input_widget.py" = ["C416"]
 "gui/views/kijk_legger_popup.py" = ["N803"]

@@ -23,15 +23,34 @@ log = logging.getLogger(__name__)
 
 
 class Legger(QObject):
-    """Main Plugin Class which register toolbar, menu and tools"""
+    """Hoofdobject van de plugin: maakt de werkbalk, het menu en de knoppen aan.
+
+    Bewaart ook het pad van de gekozen leggerdatabase, dat de onderdelen van de plugin delen.
+
+    Parameters
+    ----------
+    iface : QgsInterface
+        Interface van QGIS, waarmee de plugin de applicatie kan aansturen.
+
+    Attributes
+    ----------
+    polderDatasourceChanged : pyqtSignal
+        Wordt afgegeven met het nieuwe pad als ``polder_datasource`` een waarde krijgt.
+    plugin_dir : str
+        De map boven de map van dit bestand.
+    tools : list
+        De onderdelen van de plugin; bestaat na ``initGui``.
+
+    Notes
+    -----
+    Bij het aanmaken wordt een vertaalbestand ``i18n/legger_<taal>.qm`` gezocht onder ``plugin_dir``
+    en geladen als het bestaat. ``plugin_dir`` is de map boven de plugin en de plugin heeft geen map
+    ``i18n``; er wordt dus geen vertaling geladen.
+    """
 
     polderDatasourceChanged = pyqtSignal(object)
 
     def __init__(self, iface):
-        """Constructor.
-        iface(QgsInterface): An interface instance which provides the hook to
-        manipulate the QGIS application at run time.
-        """
         log.debug("Legger init")
 
         super(Legger, self).__init__(iface)
@@ -50,14 +69,7 @@ class Legger(QObject):
             self.translator.load(locale_path)
             QCoreApplication.installTranslator(self.translator)
 
-        # self.polder_datasource = r'C:/tmp/wijdewormer/legger_wijdewormer.sqlite'
         self.polder_datasource = None
-        # None
-        # "Kies eerst een legger database"
-
-        # self.db_path_result_sqlite = self.ts_datasource.rows[0].spatialite_cache_filepath().replace('\\', '/')
-        # db_path_model_sqlite = ts_datasource.model_spatialite_filepath
-        # result_ds = ts_datasource.rows[0].datasource()
 
     @property
     def polder_datasource(self):
@@ -71,19 +83,23 @@ class Legger(QObject):
 
     # noinspection PyMethodMayBeStatic
     def tr(self, message):
-        """Get the translation for a string using Qt translation API.
-        We implement this ourselves since we do not inherit QObject.
-        :param message: String for translation.
-        :type message: str, QString
-        :returns: Translated version of message.
-        :rtype: QString
+        """Vertaal een tekst via de vertaalfunctie van Qt, in de context ``legger``.
+
+        Parameters
+        ----------
+        message : str
+            Te vertalen tekst.
+
+        Returns
+        -------
+        str
+            De vertaalde tekst; zonder geladen vertaling de tekst zelf.
         """
         # noinspection PyTypeChecker,PyArgumentList,PyCallByClass
         return QCoreApplication.translate("legger", message)
 
     def add_action(
         self,
-        tool_instance,
         icon_path,
         text,
         callback,
@@ -94,33 +110,33 @@ class Legger(QObject):
         whats_this=None,
         parent=None,
     ):
-        """Add a toolbar icon to the toolbar.
-        :param icon_path: Path to the icon for this action. Can be a resource
-            path (e.g. ':/plugins/foo/bar.png') or a normal file system path.
-        :type icon_path: str
-        :param text: Text that should be shown in menu items for this action.
-        :type text: str
-        :param callback: Function to be called when the action is triggered.
-        :type callback: function
-        :param enabled_flag: A flag indicating if the action should be enabled
-            by default. Defaults to True.
-        :type enabled_flag: bool
-        :param add_to_menu: Flag indicating whether the action should also
-            be added to the menu. Defaults to True.
-        :type add_to_menu: bool
-        :param add_to_toolbar: Flag indicating whether the action should also
-            be added to the toolbar. Defaults to True.
-        :type add_to_toolbar: bool
-        :param status_tip: Optional text to show in a popup when mouse pointer
-            hovers over the action.
-        :type status_tip: str
-        :param parent: Parent widget for the new action. Defaults None.
-        :type parent: QWidget
-        :param whats_this: Optional text to show in the status bar when the
-            mouse pointer hovers over the action.
-        :returns: The action that was created. Note that the action is also
-            added to self.actions list.
-        :rtype: QAction
+        """Maak een actie en zet die in de werkbalk en in het menu van de plugin.
+
+        Parameters
+        ----------
+        icon_path : str
+            Pad van het pictogram: een pad in de Qt-resources (``:/plugins/...``) of een bestand.
+        text : str
+            Tekst van de actie in het menu.
+        callback : callable
+            Functie die wordt aangeroepen als de actie wordt gekozen.
+        enabled_flag : bool, optional
+            Of de actie aan staat.
+        add_to_menu : bool, optional
+            Of de actie in het menu van de plugin komt.
+        add_to_toolbar : bool, optional
+            Of de actie in de werkbalk komt.
+        status_tip : str, optional
+            Tekst voor de statusbalk als de muis op de actie staat.
+        whats_this : str, optional
+            Tekst voor "Wat is dit?".
+        parent : QWidget, optional
+            Ouder van de actie.
+
+        Returns
+        -------
+        QAction
+            De aangemaakte actie; die staat ook in ``self.actions``.
         """
 
         icon = QIcon(icon_path)
@@ -140,18 +156,18 @@ class Legger(QObject):
         if add_to_menu:
             self.iface.addPluginToMenu(self.menu, action)
 
-        setattr(tool_instance, "action_icon", action)
         self.actions.append(action)
         return action
 
     def initGui(self):
-        """Create the menu entries and toolbar icons inside the QGIS GUI."""
+        """Maak de werkbalk "Legger", de onderdelen van de plugin en hun knoppen aan.
 
-        # get link to active threedi plugin
+        QGIS roept deze methode aan bij het laden van de plugin. Een onderdeel met ``get_action``
+        levert zelf zijn actie voor de werkbalk; voor de andere onderdelen komt er een actie in de
+        werkbalk en in het menu van de plugin die ``run`` van het onderdeel aanroept.
+        """
         log.info("Legger initGui")
-        # set reference to tdi plugin
 
-        # Declare instance attributes
         self.actions = []
         self.menu = self.tr("&legger")
 
@@ -179,7 +195,6 @@ class Legger(QObject):
 
             else:
                 self.add_action(
-                    tool,
                     tool.icon_path,
                     text=self.tr(tool.menu_text),
                     callback=tool.run,
@@ -187,8 +202,14 @@ class Legger(QObject):
                 )
 
     def unload(self):
-        """Removes the plugin menu item and icon from QGIS GUI."""
+        """Haal de acties uit menu en werkbalk en laat elk onderdeel opruimen (``on_unload``).
 
+        QGIS roept deze methode aan bij het uitladen van de plugin.
+
+        Notes
+        -----
+        De werkbalk wordt verborgen, niet verwijderd.
+        """
         log.info("Legger unload")
 
         for action in self.actions:
@@ -197,11 +218,7 @@ class Legger(QObject):
             self.toolbar.removeAction(action)
 
         for tool in self.tools:
-            if hasattr(tool, "on_unload"):
-                tool.on_unload()
-            elif hasattr(tool, "closeEvent"):
-                tool.closeEvent()
-            tool = None
+            tool.on_unload()
 
         self.tools = []
 

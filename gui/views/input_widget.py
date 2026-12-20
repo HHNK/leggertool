@@ -5,20 +5,12 @@ berekent daaruit de bodembreedte, de leggerdiepte en het verhang, tekent de dwar
 uitkomst bij opslaan door aan de aanroeper.
 """
 
-import os.path
 import sqlite3
 from decimal import Decimal
 
-from PyQt5.QtCore import QSettings, pyqtSignal
-
-if __name__ == "__main__":
-    import sys
-
-    sys.path.append(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir))
-
-
 import pyqtgraph as pg
-from qgis.PyQt import QtCore, QtWidgets
+from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtCore import QSettings, pyqtSignal
 
 from legger.core.theoretical_profiles import HydroObject, calc_pitlo_griffioen
 from legger.db.legger_database import load_spatialite
@@ -150,8 +142,6 @@ class LeggerPlotWidget(pg.PlotWidget):
         bodem is een horizontale lijn op de hydraulische diepte. De lijn van het inlaatpeil wordt alleen
         getekend als ``inlet_offset`` groter is dan nul en anders leeggemaakt.
         """
-        # self.clear()
-
         self.profile_plot.setData(
             x=[-0.5 * self.water_width, -0.5 * self.bottom_width, 0.5 * self.bottom_width, 0.5 * self.water_width],
             y=[0, -1 * self.water_depth, -1 * self.water_depth, 0],
@@ -260,7 +250,8 @@ class NewWindow(QtWidgets.QWidget):
     Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak not found..." en stopt
     de opbouw. De invoervelden bestaan dan niet; ``close`` koppelt ze in dat geval niet los.
 
-    De databaseverbinding die bij het openen wordt gemaakt, wordt niet gesloten.
+    De databaseverbinding die bij het openen wordt gemaakt, wordt niet uitdrukkelijk gesloten; ze verdwijnt
+    met de lokale variabele als het aanmaken van het venster klaar is.
 
     Als er geen begroeiingsvariant met ``is_default`` is, wordt de eerste variant (laagste
     ``friction_manning``) als standaard genomen.
@@ -297,7 +288,6 @@ class NewWindow(QtWidgets.QWidget):
         row = row[0] if len(row) > 0 else None
 
         if row is None:
-            print("Hydro object not found")
             label = QtWidgets.QLabel(self)
             label.setText("Hydrovak not found...")
             return
@@ -467,8 +457,6 @@ class NewWindow(QtWidgets.QWidget):
         self.gridLayout.addWidget(label, 5, 0, 1, 1)
         self.gridLayout.addWidget(self.custom_talud, 5, 1, 1, 2)
 
-        # Spinbox talud
-
         label = QtWidgets.QLabel(self)
         label.setText("Talud")
         # Spinbox talud
@@ -478,14 +466,6 @@ class NewWindow(QtWidgets.QWidget):
         self.input_ditch_slope.setDisabled(True)
         self.gridLayout.addWidget(label, 6, 0, 1, 1)
         self.gridLayout.addWidget(self.input_ditch_slope, 6, 1, 1, 2)
-
-        # titels: onderhoudsprofiel en hydraulisch profiel
-        # label = QtWidgets.QLabel(self)
-        # label.setText("Onderhoudsprofiel:")
-        # self.gridLayout.addWidget(label, 7, 1, 1, 1)
-        # label = QtWidgets.QLabel(self)
-        # label.setText("Hydraulisch profiel:")
-        # self.gridLayout.addWidget(label, 7, 2, 1, 1)
 
         # waterbreedte / bodembreedte
         label = QtWidgets.QLabel(self)
@@ -598,7 +578,6 @@ class NewWindow(QtWidgets.QWidget):
         # FIGUREN MAKEN
         # Figuur vlak aanmaken
         self.plot_widget = LeggerPlotWidget(self)
-        # set min height to 400px
         self.plot_widget.setMinimumHeight(300)
 
         # Figuurvlak toevoegen in het MIDDEN van de hoofd lay-out.
@@ -625,7 +604,6 @@ class NewWindow(QtWidgets.QWidget):
         self.verticalLayout.addLayout(self.bottom_row)
 
         self.setWindowTitle("Aangepast profiel")
-        QtCore.QMetaObject.connectSlotsByName(self)
 
     def close(self):
         """Koppel de signalen van de invoervelden los, geef ``closeSignal`` af en sluit het venster.
@@ -843,40 +821,3 @@ class NewWindow(QtWidgets.QWidget):
             self.callback_on_save(out)
 
         self.close()
-
-
-# Example usage (for testing purposes, typically instantiated from elsewhere in the plugin)
-if __name__ == "__main__":
-    import sys
-
-    from qgis.PyQt.QtWidgets import QApplication
-
-    app = QApplication(sys.argv)
-
-    db_path = r"/Users/bastiaanroos/Documents/testdata/leggertool/Westerkogge Standaard profiel vs gegenereerd/Westerkogge_check_verhang_verschil.sqlite"
-
-    # Define a simple callback
-    def my_callback(item, variant):
-        """Voorbeeld van een callback voor het los starten van dit venster.
-
-        Parameters
-        ----------
-        item : object
-            Rij van het hydrovak, met ``hydrovak['hydro_id']``.
-        variant : object
-            Opgeslagen variant, met ``id``.
-
-        Returns
-        -------
-        None
-
-        Notes
-        -----
-        ``NewWindow`` roept ``callback_on_save`` aan met één argument (een dict); deze functie verwacht er twee.
-        """
-        print(f"Callback executed for item {item.hydrovak['hydro_id']} with variant {variant.id}")
-
-    # Create and show the window
-    window = NewWindow(113298, db_path, callback_on_save=my_callback)
-    window.show()
-    sys.exit(app.exec_())

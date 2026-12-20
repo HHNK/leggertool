@@ -6,15 +6,10 @@
 Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 """
 
-import logging
-import os
-
 from qgis.PyQt.QtCore import QObject
 
 from legger.gui.views.polder_selection import PolderSelectionWidget
 from legger.gui.window_utils import release_window
-
-log = logging.getLogger(__name__)
 
 
 class DatabaseSelection(QObject):
@@ -40,16 +35,10 @@ class DatabaseSelection(QObject):
         Het geopende scherm.
     """
 
-    tool_name = "sqlite_polder_selection"
-
     def __init__(self, iface, ref_root_tool):
-        # Save reference to the QGIS interface
         QObject.__init__(self)
         self.iface = iface
         self.root_tool = ref_root_tool
-
-        # initialize plugin directory
-        self.plugin_dir = os.path.dirname(__file__)
 
         self.icon_path = ":/plugins/legger/media/icon_add_datasource.png"
         self.menu_text = "Selecteer de spatialite database met de database van de hydro-objecten van de polder"
@@ -59,7 +48,6 @@ class DatabaseSelection(QObject):
 
     def on_unload(self):
         """Sluit het scherm als de plugin wordt uitgeladen."""
-        # disconnects
         if self.dialog:
             self.dialog.close()
 
@@ -82,14 +70,10 @@ class DatabaseSelection(QObject):
                     parent=None, iface=self.iface, parent_class=self, root_tool=self.root_tool
                 )
 
-            # connect to provide cleanup on closing of dockwidget
+            # opruimen als het scherm sluit
             self.dialog.closingDialog.connect(self.on_close_dialog)
 
             # show the widget
             self.dialog.show()
         else:
-            # todo: fix this code for qgis3
-            # self.dialog.setWindowState(
-            #     self.dialog.windowState() & ~Qt.WindowMinimized |
-            #     Qt.WindowActive)
             self.dialog.raise_()
