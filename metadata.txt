@@ -4,13 +4,14 @@
 [general]
 name=legger
 qgisMinimumVersion=3.40
-description=Leggertool, tool for getting 'legger' profiles based on dicharged and
+description=Leggertool, tool for getting 'legger' profiles based on discharge and
     situational data
 version=2.2.0
 author=Bastiaan Roos, Wouter van Esse and Jelle Dijkema.
 email=bastiaan.roos@roosgeo.nl
 
-about=...
+about=QGIS plugin of HHNK for assigning 'legger' profiles to watercourses (hydrovakken),
+    based on discharges from 3Di and the resulting hydraulic gradient.
 
 tracker=https://github.com/HHNK/leggertool/issues
 repository=https://github.com/HHNK/leggertool
@@ -27,6 +28,9 @@ changelog=2.2.0
     - Undo, redo en wissen van de profielkeuze herzien
     - Leggerdiepte als stippellijn in de dwarsdoorsnede
     - Versienummer zichtbaar in het venster voor het kiezen van de leggerdatabase
+    - Losse vensters blijven vóór QGIS staan
+    - Knop 'zet begroeiing' werkt weer
+    - Juiste melding na de DAMO-export en bij het aanmaken van een leggerdatabase
 
 # Tags are comma separated with spaces allowed
 # tags=

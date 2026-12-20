@@ -20,7 +20,8 @@ def keep_above_qgis(widget):
 
     Het venster blijft een eigen venster, maar verdwijnt niet meer achter QGIS als de gebruiker
     in QGIS klikt. Vóór andere programma's blijft het niet staan. Zonder hoofdvenster (buiten
-    QGIS, in de tests) gebeurt er niets.
+    QGIS, in de tests) gebeurt er niets. Het hoofdvenster wordt eigenaar van het venster: na
+    sluiten blijft het bestaan tot ``release_window`` wordt aangeroepen.
 
     Parameters
     ----------

@@ -19,8 +19,17 @@ leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uit
   profiel is donkerder en dikker getekend en ligt bovenop (#34).
 - Het versienummer staat in de titel van het venster voor het kiezen van de leggerdatabase.
 - De plugin vraagt minimaal QGIS 3.40.
+- Bij het aanmaken van een leggerdatabase volgt een waarschuwing als brontabellen niet zijn
+  ingelezen.
 
 ### Gewijzigd
+- De losse vensters (leggerdatabase kiezen, rekenscherm, aangepast profiel, kijkprofiel)
+  blijven vóór QGIS staan. Het venster "Aangepast profiel" blijft niet meer vóór andere
+  programma's staan.
+- "Punten snappen" geeft bij herhaling dezelfde uitkomst.
+- Standaardprofielen worden ook toegevoegd en ingevuld voor een hydrovak zonder debiet; daar
+  geldt de kleinste debietklasse.
+- De knop "zet begroeiing" wijzigt geen laag die al in bewerking staat.
 - Undo, redo en wissen van de profielkeuze zijn herzien. Hoort een stap bij een ander gebied
   of een ander categoriefilter, dan vraagt de tool of daarheen geschakeld moet worden.
 - De dieptereeks van de profielvarianten loopt tot en met de maximale diepte. Bij opnieuw
@@ -37,6 +46,13 @@ leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uit
   opgeslagen, waardoor `geselecteerde_overbreedte` en `WS_BODEMBREEDTE` in de export niet
   klopten. Eerder aangemaakte aangepaste profielen houden hun oude waarden.
 - Informatieve meldingen in de meldingenbalk gaven een fout.
+- De knop "zet begroeiing" gaf bij elke keuze een fout.
+- De DAMO-export meldde "Export gelukt." ook na annuleren of een mislukte export.
+- Annuleren van de bestandsdialoog bij het kiezen of aanmaken van een leggerdatabase gaf een
+  fout.
+- Er kunnen niet meer meerdere kijkprofielvensters tegelijk open staan.
+- QGIS kon bij het opstarten blijven hangen door een koppeling met een debugger; die
+  koppeling is verwijderd.
 
 ## Tussen 2.1 en 2.2.0 (2020 tot en met 2026)
 
