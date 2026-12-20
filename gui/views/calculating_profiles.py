@@ -564,7 +564,7 @@ class ProfileCalculationWidget(QWidget):  # , FORM_CLASS):
 
     def export_to_gpkg(self):
         """Schrijf de legger naar een GeoPackage dat de gebruiker in een dialoog kiest."""
-        from legger.db.export_to_demo_gpkg import export_sqlite_view_to_geopackage
+        from legger.gui.export_dialog import export_sqlite_view_to_geopackage
 
         gelukt = export_sqlite_view_to_geopackage(self.polder_datasource, self)
         if gelukt is None:

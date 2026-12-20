@@ -14,7 +14,7 @@ op basis van debieten uit 3Di en het verhang dat daarbij hoort. De plugin heet i
 | Map | Inhoud | Mag importeren |
 |---|---|---|
 | `core/` | Rekenlogica: netwerk en debietverdeling, profielvarianten, verhang, standaardprofielen, datacontrole | `db`, geen Qt, geen QGIS, geen `gui` |
-| `db/` | SQLAlchemy-modellen, views, database openen, import en DAMO-export | `core` |
+| `db/` | SQLAlchemy-modellen, views, database openen, import en DAMO-export | `core`, geen `gui` |
 | `gui/` | `views/` (schermen), `qt_models/` (modellen achter tabellen en bomen), `tools/` (knoppen in QGIS), kaartlagen, meldingen | alles |
 | `tests/` | Tests, de kleine testset (`tests/testset/`) en de referentie-uitkomsten | |
 | `tools/dev/` | Hulpscripts voor ontwikkelaars (testset maken, `external/` vullen, diagnose) | |
@@ -26,7 +26,8 @@ In de hoofdmap staan `__init__.py` (laadt `external/` en start de plugin),
 (naam, versie en changelog voor QGIS).
 
 `tests/test_lagen.py` bewaakt de lagen: `core` importeert geen Qt, QGIS of `gui`, ook niet
-via een andere module, en geen bestand in `gui` is groter dan 1000 regels. Per laag staan
+via een andere module, `db` importeert geen `gui`, en geen bestand in `gui` is groter dan
+1000 regels. Per laag staan
 de aandachtspunten in `.claude/rules/`.
 
 ## Commando's

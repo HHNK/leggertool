@@ -40,20 +40,21 @@ lege waarde.
 
 ## Schrijven naar GeoPackage
 
-### `export_sqlite_view_to_geopackage`
+### `export_sqlite_view_to_geopackage` (`gui/export_dialog.py`)
 
 - Toont een dialoog om het GeoPackage te kiezen of aan te maken. De map van de vorige export
   wordt als beginmap gebruikt en na de keuze opnieuw onthouden (`QSettings`, sleutel
   `last_used_damo_export_path`).
 - Kiest de gebruiker niets, dan komt er een regel in het log en gebeurt er verder niets.
-- Zet `.gpkg` achter de naam als die er niet staat en roept `write_view_to_geopackage` aan.
+- Zet `.gpkg` achter de naam als die er niet staat, roept `write_view_to_geopackage` aan en
+  toont de melding die terugkomt in de berichtenbalk.
 
 ### `write_view_to_geopackage`
 
 1. Een bestaand bestand op het doelpad wordt verwijderd.
 2. De view wordt als laag geladen met de provider `spatialite`, via
    `SELECT * FROM <view>` en geometriekolom `GEOMETRY`. Lukt dat niet, dan volgt een melding
-   in het log en in de berichtenbalk en stopt de export.
+   in het log, stopt de export en gaat de melding terug naar de aanroeper.
 3. Er wordt een laag in het geheugen gemaakt met hetzelfde geometrietype en hetzelfde
    coördinatenstelsel als de geladen laag, en met een vaste lijst velden.
 4. Alle objecten worden met hun geometrie naar die laag gekopieerd.
@@ -95,9 +96,8 @@ de onderliggende view `hydroobjects_selected_legger` is in SpatiaLite geregistre
 
 - De lijst velden staat op twee plekken: in de view en in `write_view_to_geopackage`. Ze
   moeten met de hand gelijk worden gehouden.
-- `export_sqlite_view_to_geopackage` opent een verbinding met de database die niet wordt
-  gebruikt of gesloten. De view wordt daar niet aangemaakt of bijgewerkt, al zegt het
-  commentaar in de code van wel; dat gebeurt bij het openen van de database.
+- De export maakt de view niet aan en werkt hem niet bij; dat gebeurt bij het openen van de
+  database.
 - `WS_TALUD_LINKS` en `WS_TALUD_RECHTS` zijn altijd gelijk en `WS_DIEPTE_DROGE_BEDDING` is
   altijd leeg.
 - De functie `my_callback` in het `__main__`-blok wordt nergens aangeroepen, en dat blok

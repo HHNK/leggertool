@@ -22,7 +22,8 @@ Beschrijving: `docs/berekeningen/database.md`, `import.md` en `damo-export.md`.
   weg in een commit die ook iets anders doet.
 - `load_spatialite` staat in `db/spatialite.py`; `db/legger_database.py` geeft dezelfde
   functie door. Ontbreekt de extensie, dan volgt een `RuntimeError`.
-- `db/export_to_demo_gpkg.py`: `export_sqlite_view_to_geopackage` vraagt het bestand op met
-  een dialoog, `write_view_to_geopackage` schrijft. Test het schrijven via de tweede.
+- `db/export_to_demo_gpkg.py`: `write_view_to_geopackage` schrijft en geeft terug of het is
+  gelukt, met de melding. De dialoog en de berichtenbalk staan in `gui/export_dialog.py`
+  (`export_sqlite_view_to_geopackage`). Test het schrijven via de eerste.
 - De testdatabase wordt gebouwd met de aanmaakcode van de plugin (`tests/testset_opbouw.py`);
   een wijziging in het schema is dus direct zichtbaar in `tests/testset/referentie/00_opbouw/`.

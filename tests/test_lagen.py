@@ -1,4 +1,4 @@
-"""Bewaakt de indeling in lagen: ``core`` rekent zonder Qt en zonder QGIS.
+"""Bewaakt de indeling in lagen: ``core`` rekent zonder Qt en zonder QGIS, ``db`` zonder ``gui``.
 
 De controle leest de import-regels uit de broncode, ook die binnen functies, en volgt de
 imports binnen het eigen pakket. Er wordt niets geïmporteerd, dus de test hangt niet af van
@@ -120,6 +120,7 @@ def verboden_imports(path):
 
 
 CORE = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "core").glob("*.py"))
+DB = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "db").glob("*.py"))
 GUI = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "gui").rglob("*.py"))
 
 
@@ -134,6 +135,13 @@ def test_core_importeert_geen_qt_of_qgis(bestand):
     toegestaan = {(naam, module) for naam, modules in UITZONDERINGEN.items() for module in modules}
     # een module die een uitzondering importeert, krijgt die uitzondering mee
     assert gevonden - toegestaan == set()
+
+
+@pytest.mark.parametrize("bestand", DB)
+def test_db_importeert_geen_gui(bestand):
+    # db mag QGIS gebruiken (de export schrijft met QGIS), maar geen schermen of meldingen
+    gevonden = {module for _, module in verboden_imports(ROOT / bestand)}
+    assert {module for module in gevonden if module.startswith("legger.gui")} == set()
 
 
 def test_uitzonderingen_bestaan_nog():
