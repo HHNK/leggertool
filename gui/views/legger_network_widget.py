@@ -1,20 +1,21 @@
 """Hoofdvenster van de legger: bomen met gebieden en hydrovakken, grafieken en de keuze van profielen.
 
-``LeggerWidget`` is opgebouwd uit vier delen (mixins) in de modules
-``legger_network_ui``, ``legger_network_undo``, ``legger_network_tree`` en
-``legger_network_variants``. Deze module bevat het opstarten, de selectie van
-hydrovakken, de koppeling met de kaart en het afsluiten.
+``LeggerWidget`` is opgebouwd uit vijf delen (mixins) in de modules
+``legger_network_ui``, ``legger_network_undo``, ``legger_network_tree``,
+``legger_network_variants`` en ``legger_network_handlers``. Deze module bevat
+het opstarten, de selectie van hydrovakken, de koppeling met de kaart en het
+afsluiten. Constanten en hulpwidgets staan in ``legger_network_controls``.
 """
 
 import logging
 from collections import OrderedDict
 
-from PyQt5.QtGui import QStandardItem, QStandardItemModel
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import (
     Qt,
     pyqtSignal,
 )
+from qgis.PyQt.QtGui import QStandardItem, QStandardItemModel
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QDockWidget,
@@ -62,11 +63,13 @@ class LeggerWidget(
     leggerdatabase gelezen, worden de kaartlagen toegevoegd, wordt het netwerk
     opgebouwd en wordt het eerste gebied geselecteerd.
 
-    De klasse erft van ``QDockWidget`` en van vier delen die samen een klasse
+    De klasse erft van ``QDockWidget`` en van vijf delen die samen een klasse
     vormen en elkaars attributen via ``self`` gebruiken: ``LeggerWidgetUi``
     (opbouw van de widgets), ``LeggerWidgetUndo`` (ongedaan maken, opnieuw en
-    wissen), ``LeggerWidgetTree`` (doorlopen en bijwerken van de boom) en
-    ``LeggerWidgetVariants`` (beschikbare varianten en de keuze daaruit).
+    wissen), ``LeggerWidgetTree`` (doorlopen en bijwerken van de boom),
+    ``LeggerWidgetVariants`` (beschikbare varianten en de keuze daaruit) en
+    ``LeggerWidgetHandlers`` (verwerken van wijzigingen in de bomen en de
+    opmerkingen bij een hydrovak).
 
     Parameters
     ----------
@@ -105,8 +108,6 @@ class LeggerWidget(
         Wijzigingen van de profielkeuze die op dat moment wordt doorgevoerd.
     undo_stack : UndoStack
         Stapel met profielkeuzes voor ongedaan maken en opnieuw uitvoeren.
-    track_nodes : list of LeggerTreeItem
-        Items van het traject tussen startpunt (``sp``) en eindpunt (``ep``).
     init_width, init_depth, init_talud, init_reason : float, float, int, str
         Laatst gebruikte invoer van het venster voor het kijkprofiel.
 
@@ -204,18 +205,14 @@ class LeggerWidget(
 
         self.child_selection_strategy_combo.insertItems(0, self.child_selection_strategies.keys())
         default_child_strategy = "alleen dit hydrovak"
-        if default_child_strategy in self.child_selection_strategies:
-            self.child_selection_strategy_combo.setCurrentIndex(
-                list(self.child_selection_strategies.keys()).index(default_child_strategy)
-            )
-        else:
-            self.child_selection_strategy_combo.setCurrentIndex(0)
+        self.child_selection_strategy_combo.setCurrentIndex(
+            list(self.child_selection_strategies.keys()).index(default_child_strategy)
+        )
 
         log.warning("starting: create line layer and add to map")
         # create line layer and add to map
         self.layer_manager = LeggerMapManager(self.iface, self.path_legger_db)
 
-        # self.line_layer = self.layer_manager.get_line_layer(add_to_map=False)
         self.line_layer = self.layer_manager.get_line_layer(add_to_map=True)
         self.vl_tree_layer = self.layer_manager.get_virtual_tree_layer(add_to_map=True)
         self.vl_endpoint_layer = self.layer_manager.get_endpoint_layer(add_to_map=True)
@@ -230,11 +227,6 @@ class LeggerWidget(
         self.last_map_tool = None
 
         # init network
-        # line_direct = self.layer_manager.get_line_layer(geometry_col='line')
-        # field_nr = line_direct.fields().indexFromName('direction')
-        # director = QgsVectorLayerDirector(
-        #     line_direct, field_nr, '2', '1', '3', 3)
-
         log.warning("starting: init network")
         # this is where the data is read
         self.network = TreeNetwork(
@@ -262,8 +254,6 @@ class LeggerWidget(
         self.kijk_variant_knop.clicked.connect(self.open_kijkprofiel_dialog)
 
         self.make_dockable_button.clicked.connect(self.on_toggle_dockable)
-
-        # self.begroeiings_strategy_combo.currentIndexChanged.connect(self.onSelectBegroeiingsVariantStrategy)
 
         # create and init startpoint (AreaTree) model
         def loop_over(parent, data):
@@ -303,7 +293,6 @@ class LeggerWidget(
 
         self.search_hydrovak.setModel(self.hydrovak_model)
 
-        self.track_nodes = []
         self._kijkprofiel_popup = None
 
         self.init_width = 1.0
@@ -313,7 +302,6 @@ class LeggerWidget(
         self.selected_hydrovak_db = None
 
         log.warning("starting: ready init LeggerWidget")
-        return
 
     def onMapClick(self, identifyFeatures):
         """Verwerk een klik op de kaart: selecteer het aangeklikte hydrovak.
@@ -365,7 +353,6 @@ class LeggerWidget(
                 Het gevonden item, of None.
             """
             if node.data_item and node.data_item.get("line_nr") == line_nr:
-                # self.startpoint_tree_widget.setExpanded(index, True)
                 return node
             for child in node.childs:
                 found = find_child(child, line_nr)
@@ -373,11 +360,21 @@ class LeggerWidget(
                     return found
             return None
 
-        node = self.legger_model.rootItem.child(0)
-        index = self.legger_model.find_younger(
-            self.legger_model.createIndex(node.row(), 0, node), "hydro_id", hydro_id
-        )
-        if index:
+        def select_in_tree():
+            """Zoek het hydrovak in de getoonde leggerboom en selecteer het.
+
+            Returns
+            -------
+            bool
+                True als het hydrovak is gevonden en geselecteerd.
+            """
+            node = self.legger_model.rootItem.child(0)
+            index = self.legger_model.find_younger(
+                self.legger_model.createIndex(node.row(), 0, node), "hydro_id", hydro_id
+            )
+            if not index:
+                return False
+
             self.open_parents_recursive(index)
             node = index.internalPointer()
             self.legger_model.setDataItemKey(node, "selected", Qt.Checked)
@@ -385,7 +382,9 @@ class LeggerWidget(
 
             if self.click_tool_active:
                 self.toggleMapTool()
-        else:
+            return True
+
+        if not select_in_tree():
             arc = self.network.get_arc_by_id(hydro_id)
             if not arc:
                 return
@@ -401,18 +400,7 @@ class LeggerWidget(
             self.area_model.setDataItemKey(item, "selected", Qt.Checked)
             self.startpoint_tree_widget.scrollTo(index, QAbstractItemView.EnsureVisible)
 
-            node = self.legger_model.rootItem.child(0)
-            index = self.legger_model.find_younger(
-                self.legger_model.createIndex(node.row(), 0, node), "hydro_id", hydro_id
-            )
-            if index:
-                self.open_parents_recursive(index)
-                node = index.internalPointer()
-                self.legger_model.setDataItemKey(node, "selected", Qt.Checked)
-                self.legger_tree_widget.scrollTo(index, QAbstractItemView.EnsureVisible)
-
-                if self.click_tool_active:
-                    self.toggleMapTool()
+            select_in_tree()
 
     def toggleMapTool(self):
         """Zet het kaartgereedschap voor het aanklikken van een hydrovak aan of uit.
@@ -506,26 +494,36 @@ class LeggerWidget(
         if len(root.childs) > 0:
             self.loop_tree(root.childs[0], initial=True)
 
-    def show_edit_manual_input_window(self):
-        """Open het venster voor handmatige invoer met de gekozen variant van het hydrovak.
+    def _show_input_window(self, edit):
+        """Open het venster voor handmatige invoer voor het geselecteerde hydrovak.
 
-        Staat het venster al open, dan wordt het naar voren gehaald. Bij
-        opslaan in het venster wordt ``update_available_profiles``
-        aangeroepen voor het geselecteerde hydrovak.
+        Staat het venster al open, dan wordt het naar voren gehaald en
+        verandert er verder niets. Bij opslaan in het venster wordt
+        ``update_available_profiles`` aangeroepen voor het hydrovak dat op dat
+        moment geselecteerd is. Sluit het venster, dan wordt het opgeruimd en
+        wordt de verwijzing ``self._new_window`` losgelaten.
+
+        Parameters
+        ----------
+        edit : bool
+            True om het venster te openen met de gekozen variant van het
+            hydrovak (``selected_variant_id``), False voor een nieuw profiel.
         """
         if self._new_window:
             self._new_window.show()
             self._new_window.raise_()
             return
 
-        # get selected variant of hydrovak
-        variant_id = self.legger_model.selected.hydrovak.get("selected_variant_id")
+        kwargs = {}
+        if edit:
+            # get selected variant of hydrovak
+            kwargs["variant_id"] = self.legger_model.selected.hydrovak.get("selected_variant_id")
 
         self._new_window = NewWindow(
             self.legger_model.selected.hydrovak.get("hydro_id"),
             self.path_legger_db,
             callback_on_save=lambda calc_out: self.update_available_profiles(self.legger_model.selected, calc_out),
-            variant_id=variant_id,
+            **kwargs,
         )
 
         def on_close():
@@ -538,6 +536,15 @@ class LeggerWidget(
         self._new_window.closeSignal.connect(on_close)
 
         self._new_window.show()
+
+    def show_edit_manual_input_window(self):
+        """Open het venster voor handmatige invoer met de gekozen variant van het hydrovak.
+
+        Staat het venster al open, dan wordt het naar voren gehaald. Bij
+        opslaan in het venster wordt ``update_available_profiles``
+        aangeroepen voor het geselecteerde hydrovak.
+        """
+        self._show_input_window(edit=True)
 
     def show_manual_input_window(self):
         """Open het venster voor handmatige invoer van een nieuw profiel.
@@ -546,27 +553,7 @@ class LeggerWidget(
         opslaan in het venster wordt ``update_available_profiles``
         aangeroepen voor het geselecteerde hydrovak.
         """
-        if self._new_window:
-            self._new_window.show()
-            self._new_window.raise_()
-            return
-
-        self._new_window = NewWindow(
-            self.legger_model.selected.hydrovak.get("hydro_id"),
-            self.path_legger_db,
-            callback_on_save=lambda calc_out: self.update_available_profiles(self.legger_model.selected, calc_out),
-        )
-
-        def on_close():
-            """Laat de verwijzing naar het invoervenster los als het sluit."""
-            self._new_window.closeSignal.disconnect(on_close)
-            release_window(self._new_window)
-            self._new_window = None
-
-        # connect to destroy event to set reference to null
-        self._new_window.closeSignal.connect(on_close)
-
-        self._new_window.show()
+        self._show_input_window(edit=False)
 
     def set_next_endpoint(self):
         """Kies als eindpunt het eind van een traject waar nog een profielkeuze ontbreekt.
@@ -623,20 +610,17 @@ class LeggerWidget(
         if self._new_window:
             self._new_window.close()
 
-        if self.vl_tree_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_tree_layer)
-        if self.line_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.line_layer)
-        if self.vl_endpoint_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_endpoint_layer)
-        if self.vl_track_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_track_layer)
-        if self.vl_hover_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_hover_layer)
-        if self.vl_selected_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_selected_layer)
-        if self.vl_startpoint_hover_layer in QgsProject.instance().mapLayers().values():
-            QgsProject.instance().removeMapLayer(self.vl_startpoint_hover_layer)
+        for layer in (
+            self.vl_tree_layer,
+            self.line_layer,
+            self.vl_endpoint_layer,
+            self.vl_track_layer,
+            self.vl_hover_layer,
+            self.vl_selected_layer,
+            self.vl_startpoint_hover_layer,
+        ):
+            if layer in QgsProject.instance().mapLayers().values():
+                QgsProject.instance().removeMapLayer(layer)
 
         self.category_combo.currentIndexChanged.disconnect(self.category_change)
         self.show_manual_input_button.clicked.disconnect(self.show_manual_input_window)

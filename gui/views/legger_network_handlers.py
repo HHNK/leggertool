@@ -2,11 +2,10 @@
 
 import logging
 
-from qgis._core import QgsFields
-from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsPointXY
+from qgis.core import QgsFeature, QgsField, QgsFields, QgsGeometry, QgsPointXY
 from qgis.PyQt.QtCore import (
+    QMetaType,
     Qt,
-    QVariant,
 )
 
 from legger.db.legger import (
@@ -19,7 +18,17 @@ log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
 
 
 class LeggerWidgetHandlers:
-    """Deel van ``LeggerWidget``: verwerken van wijzigingen in de bomen en de opmerkingen bij een hydrovak in het hoofdvenster."""
+    """Deel van ``LeggerWidget``: verwerken van wijzigingen in de bomen en de opmerkingen bij een hydrovak in het hoofdvenster.
+
+    De klasse is een mixin en werkt alleen als deel van ``LeggerWidget``. Ze
+    gebruikt van die klasse onder meer ``self.legger_model``,
+    ``self.area_model``, ``self.variant_model``, ``self.session``,
+    ``self.network``, ``self.selected_hydrovak``, ``self.selected_hydrovak_db``,
+    ``self._new_window``, de kaartlagen (``vl_hover_layer``,
+    ``vl_selected_layer``, ``vl_track_layer``, ``vl_startpoint_hover_layer``,
+    ``vl_tree_layer``) en de methoden ``loop_tree``, ``_find_tree_node`` en
+    ``update_available_variants`` uit de andere delen.
+    """
 
     def data_changed_legger_tree(self, index, to_index):
         """Verwerk een wijziging in de leggerboom: hover, selectie, startpunt of eindpunt.
@@ -65,15 +74,14 @@ class LeggerWidgetHandlers:
 
         Kolommen ``sp`` en ``ep``:
 
-        - Ontbreekt het startpunt of het eindpunt, dan worden het traject
-          (``self.track_nodes``) en de kaartlaag van het traject geleegd.
+        - Ontbreekt het startpunt of het eindpunt, dan wordt de kaartlaag van
+          het traject geleegd.
         - Staat de wijziging op een tak, dan wordt het startpunt of eindpunt
           doorgezet naar het tweede item van ``node.younger()``.
         - Zijn beide gezet, dan wordt vanaf het eindpunt benedenstrooms tot en
-          met het startpunt gelopen. De hydrovakken komen in
-          ``self.track_nodes`` en hun geometrie in de kaartlaag van het
-          traject; takken worden overgeslagen. De laag wordt daarbij niet
-          eerst geleegd.
+          met het startpunt gelopen. De geometrie van de hydrovakken komt in
+          de kaartlaag van het traject; takken worden overgeslagen. De laag
+          wordt daarbij niet eerst geleegd.
 
         De knop "Volgend eindpunt" staat aan zolang er een startpunt is.
         """
@@ -145,7 +153,7 @@ class LeggerWidgetHandlers:
             if node.hydrovak.get("tak"):
                 pass
             elif node.hydrovak.get("selected"):
-                self.on_select_edit_hydrovak(self.legger_model.data(index, role=Qt.UserRole))
+                self.on_select_edit_hydrovak(node)
                 self.show_manual_input_button.setDisabled(False)
                 if node.hydrovak.get("selected_variant_id"):
                     self.show_edit_manual_input_button.setDisabled(False)
@@ -162,8 +170,6 @@ class LeggerWidgetHandlers:
         elif self.legger_model.columns[index.column()].get("field") in ["ep", "sp"]:
             # clear current track
             if self.legger_model.sp is None or self.legger_model.ep is None:
-                self.track_nodes = []
-
                 ids = [feat.id() for feat in self.vl_track_layer.getFeatures()]
                 self.vl_track_layer.dataProvider().deleteFeatures(ids)
                 self.vl_track_layer.commitChanges()
@@ -175,10 +181,9 @@ class LeggerWidgetHandlers:
                     self.legger_model.setDataItemKey(node.younger()[1], "sp", Qt.Checked)
             elif self.legger_model.sp and self.legger_model.ep:
                 features = []
-                nodes = []
 
                 fields = QgsFields()
-                fields.append(QgsField("id", QVariant.Int))
+                fields.append(QgsField("id", QMetaType.Type.Int))
 
                 def loop_rec(node):
                     """Verzamel vanaf ``node`` benedenstrooms de hydrovakken tot en met het startpunt.
@@ -197,14 +202,12 @@ class LeggerWidgetHandlers:
                         feat.setAttributes([node.hydrovak.get("feature")["id"]])
 
                         features.append(feat)
-                        nodes.append(node)
 
                     if node != self.legger_model.sp:
                         loop_rec(node.older())
 
                 loop_rec(self.legger_model.ep)
 
-                self.track_nodes = nodes
                 self.vl_track_layer.dataProvider().addFeatures(features)
                 self.vl_track_layer.commitChanges()
                 self.vl_track_layer.updateExtents()

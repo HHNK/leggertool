@@ -2,7 +2,6 @@
 
 import logging
 
-from PyQt5.QtWidgets import QSplitter
 from qgis.PyQt.QtCore import (
     QMetaObject,
     QSize,
@@ -18,6 +17,7 @@ from qgis.PyQt.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSpacerItem,
+    QSplitter,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -132,7 +132,6 @@ class LeggerWidgetUi:
         sizePolicy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         sizePolicy.setHorizontalStretch(1)
         sizePolicy.setVerticalStretch(1)
-        # sizePolicy.setHeightForWidth(False)
         self.tree_table_tab.setSizePolicy(sizePolicy)
         self.tree_table_tab.setMinimumWidth(850)
 
@@ -151,13 +150,10 @@ class LeggerWidgetUi:
         sizePolicy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         sizePolicy.setHorizontalStretch(1)
         sizePolicy.setVerticalStretch(1)
-        # sizePolicy.setHeightForWidth(False)
 
         self.graph_widget = QSplitter(Qt.Vertical, self)
         self.graph_widget.setSizePolicy(sizePolicy)
         self.graph_widget.setMinimumWidth(250)
-
-        # self.graph_widget.addWidget(self.graph_vlayout)
 
         self.plot_widget = LeggerPlotWidget(
             self,
@@ -289,7 +285,6 @@ class LeggerWidgetUi:
 
             self.hydrovak_graphSplitter.setStretchFactor(0, 1)
             self.hydrovak_graphSplitter.setStretchFactor(1, 1)
-            # self.graph_widget.setMinimumSize()
 
             if self.variantDockWidget:
                 self.variantDockWidget.close()

@@ -5,7 +5,7 @@ Bevat de teksten van de begroeiingsfilters, de keuzelijst met zoekfunctie
 (``clickTool``).
 """
 
-from qgis._gui import QgsMapToolIdentify, QgsMapToolIdentifyFeature
+from qgis.gui import QgsMapToolIdentify, QgsMapToolIdentifyFeature
 from qgis.PyQt.QtCore import (
     QSortFilterProxyModel,
     Qt,
@@ -18,47 +18,25 @@ from qgis.PyQt.QtWidgets import (
 
 precision = 0.000001
 
-try:
-    _encoding = QApplication.UnicodeUTF8
 
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via Qt.
+def _translate(context, text, disambig):
+    """Vertaal een tekst via Qt.
 
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
+    Parameters
+    ----------
+    context : str
+        Context van de vertaling.
+    text : str
+        Te vertalen tekst.
+    disambig : str or None
+        Toelichting om gelijke teksten te onderscheiden.
 
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-        """
-        return QApplication.translate(context, text, disambig, _encoding)
-except AttributeError:
-
-    def _translate(context, text, disambig):
-        """Vertaal een tekst via Qt.
-
-        Parameters
-        ----------
-        context : str
-            Context van de vertaling.
-        text : str
-            Te vertalen tekst.
-        disambig : str or None
-            Toelichting om gelijke teksten te onderscheiden.
-
-        Returns
-        -------
-        str
-            De vertaalde tekst.
-        """
-        return QApplication.translate(context, text, disambig)
+    Returns
+    -------
+    str
+        De vertaalde tekst.
+    """
+    return QApplication.translate(context, text, disambig)
 
 
 SHOW_ALL = "alle"
@@ -118,18 +96,6 @@ class ExtendedCombo(QComboBox):
         self.pFilterModel.setSourceModel(model)
         self.completer.setModel(self.pFilterModel)
 
-    def setModelColumn(self, column):
-        """Zet de kolom van het model die getoond en doorzocht wordt.
-
-        Parameters
-        ----------
-        column : int
-            Nummer van de kolom.
-        """
-        self.completer.setCompletionColumn(column)
-        self.pFilterModel.setFilterKeyColumn(column)
-        super(ExtendedCombo, self).setModelColumn(column)
-
     def view(self):
         """Geef de lijst met suggesties als weergave van de keuzelijst.
 
@@ -139,16 +105,6 @@ class ExtendedCombo(QComboBox):
             De popup van de ``completer``.
         """
         return self.completer.popup()
-
-    def index(self):
-        """Geef de index van de gekozen optie.
-
-        Returns
-        -------
-        int
-            Uitkomst van ``currentIndex()``.
-        """
-        return self.currentIndex()
 
     def setTextIfCompleterIsClicked(self, text):
         """Kies de optie die in de lijst met suggesties is aangeklikt.

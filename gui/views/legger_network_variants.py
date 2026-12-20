@@ -12,6 +12,7 @@ from qgis.PyQt.QtCore import (
 )
 from sqlalchemy import or_
 
+from legger import settings
 from legger.core.colors import interpolated_color
 from legger.db.legger import (
     BegroeiingsVariant,
@@ -20,7 +21,7 @@ from legger.db.legger import (
 )
 from legger.gui.formats import try_round
 from legger.gui.user_message import messagebar_message
-from legger.gui.views.input_widget import DEFAULT_REMARK
+from legger.gui.views.input_widget import DEFAULT_REMARK, first
 
 from .legger_network_controls import (
     PRE_SELECTED,
@@ -85,7 +86,6 @@ class LeggerWidgetVariants:
         - Bij het filter ``"standaard"`` wordt de gekozen variant niet
           toegevoegd als die geen standaardprofielcode heeft; bij de andere
           filters wel.
-        - De lokale variabele ``verhang`` wordt gezet maar niet gebruikt.
         """
         item = self.selected_hydrovak
         hydro_object = self.selected_hydrovak_db
@@ -114,13 +114,7 @@ class LeggerWidgetVariants:
                 )
             )
         elif self.active_begroeiings_variant == STANDARD:
-            var = (
-                self.session.query(Varianten)
-                .join(BegroeiingsVariant)
-                .filter(Varianten.hydro == hydro_object)
-                .filter(Varianten.standaard_profiel_code.is_not(None))
-                .order_by(Varianten.diepte)
-            )
+            var = var.filter(Varianten.standaard_profiel_code.is_not(None))
         elif self.active_begroeiings_variant is not None:
             var = var.filter(
                 or_(
@@ -128,8 +122,6 @@ class LeggerWidgetVariants:
                     Varianten.id == selected_variant_id,
                 )
             )
-
-        from legger import settings
 
         color_map = (
             (1.0, settings.LOW_COLOR),
@@ -180,9 +172,9 @@ class LeggerWidgetVariants:
 
             profs.append(
                 {
-                    "is_standaard": True if profile.standaard_profiel_code else False,
+                    "is_standaard": bool(profile.standaard_profiel_code),
                     "name": profile.id,
-                    "active": active,  # digits differ far after the
+                    "active": active,
                     "depth": profile.diepte,
                     "hydrau_depth": profile.diepte
                     if profile.hydraulische_diepte is None
@@ -192,7 +184,7 @@ class LeggerWidgetVariants:
                     "width": profile.waterbreedte,
                     "begroeiingsvariant": bv_value,
                     "begroeiingsvariant_color": bv_color,
-                    "over_depth": over_depth if over_depth is not None else None,
+                    "over_depth": over_depth,
                     "over_width": over_width if over_depth is not None else None,
                     "over_width_color": over_width_color,
                     "verhang": profile.verhang,
@@ -329,8 +321,6 @@ class LeggerWidgetVariants:
 
         # select variant
         # get item with id id_value
-        from legger.gui.views.input_widget import first
-
         variant = first(self.variant_model.rows, lambda x: x.name.value == id_value)
         row_index = self.variant_model.rows.index(variant)
         col_index = None
@@ -461,7 +451,6 @@ class LeggerWidgetVariants:
                 self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
                 self.update_undo_buttons()
             else:
-                # self.show_edit_manual_input_button.setDisabled(True)
                 item.color.value = list(item.color.value)[:3] + [20]
                 # trigger repaint of sideview
                 self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
@@ -507,7 +496,7 @@ class LeggerWidgetVariants:
                 )
 
                 # set map visualisation of selected hydrovakken
-                self.network._virtual_tree_layer.setSubsetString(
+                self.vl_tree_layer.setSubsetString(
                     "\"hydro_id\" in ('{ids}')".format(
                         ids="','".join([str(hydrovak.hydrovak["hydro_id"]) for hydrovak in hydrovakken])
                     )
@@ -517,7 +506,7 @@ class LeggerWidgetVariants:
             else:
                 self.legger_model.set_column_value("selected_depth_tmp", None)
                 # reset map visualisation
-                self.network._virtual_tree_layer.setSubsetString("")
+                self.vl_tree_layer.setSubsetString("")
                 # trigger repaint of sideview
                 self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
 

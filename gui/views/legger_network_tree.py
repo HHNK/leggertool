@@ -279,8 +279,6 @@ class LeggerWidgetTree:
         - Het commentaar in de code spreekt van "downstream", maar
           ``node.younger()`` geeft de bovenstroomse items.
         """
-        profile_variant_count = None
-
         output_hydrovakken = [node]
         if initial:
             variant_id = node.hydrovak.get("selected_variant_id")
@@ -306,7 +304,7 @@ class LeggerWidgetTree:
                 if (begroeiingsvariant is None or begroeiingsvariant == "all") and profile_variant.count():
                     begroeiingsvariant = profile_variant[0].begroeiingsvariant_id
             else:
-                # use given begroeiingsvariant if stategy is all_upstream otherwise use begroeiingsgraad
+                # use given begroeiingsvariant if strategy is all_upstream otherwise use begroeiingsgraad
                 # set on hydrovak or the default begroeiingsgraad
                 # (correct begroeiingsvariant of first hydrovak is selected by setting variant_id)
                 #  "type(begroeiingsvariant) != str" is to filter out setting 'all'
@@ -345,7 +343,6 @@ class LeggerWidgetTree:
 
             if profile_variant_count > 0:
                 if hover:
-                    # self.legger_model.setDataItemKey(node, 'sel d', depth)
                     self.legger_model.setDataItemKey(node, "selected_depth_tmp", depth)
                 else:
                     profilev = profile_variants[0]
@@ -369,15 +366,9 @@ class LeggerWidgetTree:
                 # no variant which fits criteria. stop iteration here
                 return
 
+        # with any other strategy (all_upstream) the variant is kept as it is
         if begroeiings_strategy == "only_this_hydrovak":
             begroeiingsvariant = None
-        elif begroeiings_strategy == "all_upstream":
-            # keep variant as it is
-            pass
-        # elif begroeiings_strategy == 'minimum':
-        #     pass
-        # elif begroeiings_strategy == 'maximum':
-        #     pass
 
         if child_strategy == "selected_hydrovak":
             loop_childs = []
