@@ -40,3 +40,19 @@ def test_laag_zonder_begroeiingsvariant_blijft_ongewijzigd(qgis_app):
     maak_knop([laag]).attach_variant(variant_id=2)
 
     assert not laag.isEditable()
+
+
+def test_laag_in_bewerking_blijft_ongewijzigd(qgis_app):
+    laag = maak_laag("field=begroeiingsvariant_id:integer")
+    laag.selectAll()
+    laag.startEditing()
+
+    maak_knop([laag]).attach_variant(variant_id=2)
+
+    # de bewerking van de gebruiker loopt door en er is niets gewijzigd
+    assert laag.isEditable()
+    assert not laag.isModified()
+    assert [
+        feature["begroeiingsvariant_id"] for feature in laag.getFeatures() if feature["begroeiingsvariant_id"] == 2
+    ] == []
+    laag.rollBack()

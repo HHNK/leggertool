@@ -150,10 +150,21 @@ class SetBegroeiingsvariant(QObject):
         -----
         De geselecteerde lagen zijn de lagen die in het lagenpaneel zijn aangeklikt. Lukt het
         opslaan van een laag niet, dan worden de wijzigingen teruggedraaid en volgt een foutmelding.
+        Staat een laag al in bewerking, dan wordt er niets gewijzigd: opslaan of terugdraaien zou
+        ook de eigen bewerkingen van de gebruiker raken.
         """
         for layer in self.iface.layerTreeView().selectedLayers():
             if not hasattr(layer, "fields") or layer.fields().indexFromName("begroeiingsvariant_id") < 0:
                 messagebar_message("Fout", "Laag bevat geen link naar begroeiingsVariant", 1, 15)
+                return
+
+            if layer.isEditable():
+                messagebar_message(
+                    "Fout",
+                    "Laag '{0}' staat in bewerking; sla de bewerking eerst op of annuleer haar.".format(layer.name()),
+                    1,
+                    15,
+                )
                 return
 
             features = layer.selectedFeatures()
