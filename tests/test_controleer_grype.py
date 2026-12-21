@@ -31,9 +31,15 @@ def fouten(tekst):
     return controleer_grype.controleer(controleer_grype.lees_regels(tekst), VANDAAG)
 
 
-def test_bestand_in_de_repo_is_in_orde():
+def test_bestand_in_de_repo_heeft_de_juiste_vorm():
+    """De lijst in de repo is te lezen, heeft alle velden en geen looptijd boven de 90 dagen.
+
+    De vervaldatum wordt hier niet tegen vandaag gelegd (de datum is ``datetime.date.min``): of
+    een acceptatie is verlopen bewaakt de workflow ``security-scan``. Zo wordt deze test niet
+    vanzelf rood op de dag dat een acceptatie verloopt.
+    """
     tekst = (ROOT / ".grype.yaml").read_text(encoding="utf-8")
-    assert controleer_grype.controleer(controleer_grype.lees_regels(tekst), datetime.date.today()) == []
+    assert controleer_grype.controleer(controleer_grype.lees_regels(tekst), datetime.date.min) == []
 
 
 def test_lege_lijst():
@@ -72,3 +78,20 @@ def test_onbekende_sleutel_of_vorm_geeft_een_fout():
         controleer_grype.lees_regels("ignore:\n- vulnerability: CVE-1\n")
     with pytest.raises(ValueError):
         controleer_grype.lees_regels("exclude: []\n")
+
+
+def test_main_gebruikt_de_meegegeven_datum(tmp_path, capsys):
+    path = tmp_path / ".grype.yaml"
+    path.write_text(GOED, encoding="utf-8")
+
+    assert controleer_grype.main([str(path)], VANDAAG) == 0
+    assert capsys.readouterr().out == f"{path}: 1 geaccepteerde CVE's, in orde\n"
+
+    na_vervallen = datetime.date(2027, 3, 1)
+    assert controleer_grype.main([str(path)], na_vervallen) == 1
+    assert capsys.readouterr().out == f"{path}: CVE-2026-000001: de acceptatie is verlopen op 2027-02-28\n"
+
+
+def test_main_meldt_onleesbaar_bestand(tmp_path, capsys):
+    assert controleer_grype.main([str(tmp_path / "bestaat_niet.yaml")], VANDAAG) == 1
+    assert "bestaat_niet.yaml" in capsys.readouterr().out

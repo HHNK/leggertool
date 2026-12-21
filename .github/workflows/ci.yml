@@ -1,4 +1,5 @@
-# Controleert opmaak, lint en tests in de pixi-omgeving met QGIS 3.44.
+# Controleert opmaak, lint, tests en de overige pre-commit-controles in de pixi-omgeving met
+# QGIS 3.44.
 #
 # Draait op Linux bij elke pull request en is handmatig te starten. De Windows-run kost meer
 # tijd en draait alleen handmatig: vink bij "Run workflow" de optie voor Windows aan.
@@ -41,6 +42,13 @@ jobs:
         run: pixi run lint
       - name: tests
         run: pixi run test
+      # De overige controles uit .pre-commit-config.yaml (yaml, toml, conflictmarkeringen,
+      # grote bestanden, sleutels, witruimte in tekstbestanden). ruff draait hierboven al;
+      # no-commit-to-branch gaat over de branch van een commit en zegt in CI niets.
+      - name: overige pre-commit-controles
+        env:
+          SKIP: no-commit-to-branch,ruff-check,ruff-format
+        run: pixi run pre-commit-run
 
   windows:
     name: tests (${{ matrix.os }})

@@ -115,13 +115,15 @@ def controleer(items, vandaag):
     return fouten
 
 
-def main(argv):
+def main(argv, vandaag=None):
     """Controleer het bestand uit de opdrachtregel en druk de meldingen af.
 
     Parameters
     ----------
     argv : list of str
         Argumenten zonder de naam van het script; het eerste is het pad naar ``.grype.yaml``.
+    vandaag : datetime.date, optional
+        Datum waartegen de vervaldatum wordt gelegd; standaard de datum van vandaag.
 
     Returns
     -------
@@ -134,7 +136,7 @@ def main(argv):
     except (OSError, ValueError) as error:
         print(f"{path}: {error}")
         return 1
-    fouten = controleer(items, datetime.date.today())
+    fouten = controleer(items, vandaag or datetime.date.today())
     for fout in fouten:
         print(f"{path}: {fout}")
     if not fouten:

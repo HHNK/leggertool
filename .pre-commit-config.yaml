@@ -21,16 +21,18 @@ repos:
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
         types_or: [markdown, yaml, toml]
-  # ruff uit de pixi-omgeving, zodat de versie gelijk is aan die van `pixi run lint`
+  # ruff uit de pixi-omgeving, zodat de versie gelijk is aan die van `pixi run lint`. De hooks
+  # roepen `pixi run` aan en werken daardoor ook bij een commit vanuit een IDE of een shell
+  # waarin de pixi-omgeving niet actief is; pixi zelf moet wel op het zoekpad staan.
   - repo: local
     hooks:
       - id: ruff-check
-        name: ruff check
-        entry: ruff check --force-exclude
+        name: ruff check (pixi)
+        entry: pixi run ruff check --force-exclude
         language: system
         types: [python]
       - id: ruff-format
-        name: ruff format
-        entry: ruff format --force-exclude
+        name: ruff format (pixi)
+        entry: pixi run ruff format --force-exclude
         language: system
         types: [python]

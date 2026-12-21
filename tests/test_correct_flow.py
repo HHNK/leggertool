@@ -162,13 +162,16 @@ class TestTheoreticalSimpleNetwork(unittest.TestCase):
             self.assertListEqual([101], sorted([n.id for n in network.graph.get_startnodes()]))
             self.assertListEqual([100, 104, 105], sorted([n.id for n in network.graph.get_endnodes()]))
 
-    def test_build_tree_small_bidirectional(self):
-        """test init network en get start nrs  with one simple network
+    def test_startnrs_line_without_flow(self):
+        """Start- en eindknopen als de zijtak (lijn 3) geen 3Di-debiet heeft.
+
+        Er wordt geen boom opgebouwd en niets herverdeeld; de test kijkt alleen naar de knopen.
         network:
               o
               |
-              v
-        o <-- o <-- o <-> o <-- o
+              3 (geen debiet)
+              |
+        o <-- o <-- o <-- o <-- o
         """
         self.lines[2].debiet_3di = None
 
@@ -203,8 +206,11 @@ class TestTheoreticalComplexerNetwork(unittest.TestCase):
             Line(oid=8, startnode_id=103, endnode_id=107, category=1, length=1, debiet_3di=0.6, debiet_modified=None),
         ]
 
-    def test_rerouting_of_flow(self):
-        """
+    def test_startnrs_complexer_network_line_without_flow(self):
+        """Start- en eindknopen van het netwerk met lus als lijn 2 geen 3Di-debiet heeft.
+
+        Het herverdelen zelf wordt hier niet aangeroepen; dat staat in
+        ``tests/test_gradient_graph.py`` en ``tests/test_herverdelen_naar_rato.py``.
 
                   o <-1(6)- o <-----
                   |         ^       2(8)

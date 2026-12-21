@@ -1,11 +1,20 @@
 """Gedeelde fixtures voor de tests op de kleine testset."""
 
+import logging
 import shutil
 
 import pytest
 
 from legger.tests.testset_opbouw import bouw_testdatabase, voer_keten_uit
 from legger.tests.utilities import get_qgis_app
+
+
+def pytest_configure(config):
+    """Meld de eigen markering aan, zodat pytest er geen waarschuwing over geeft."""
+    config.addinivalue_line(
+        "markers",
+        "gelogde_fout_verwacht: de test lokt bewust een gelogde fout uit; de fixture hoofdvenster faalt daar dan niet op",
+    )
 
 
 @pytest.fixture(scope="session")
@@ -28,13 +37,43 @@ def ketendatabase(tmp_path, keten):
     return str(shutil.copy(keten[0], tmp_path / "keten.sqlite"))
 
 
+def ruim_kaartlagen_op():
+    """Haal alle kaartlagen en laaggroepen uit het QGIS-project van de testapplicatie.
+
+    De testapplicatie heeft één project en één kaart voor alle tests. Lagen van een eerdere
+    test wijzen naar de database van die test en blijven anders op de kaart staan.
+    """
+    from qgis.core import QgsProject
+    from qgis.PyQt.QtWidgets import QApplication
+
+    project = QgsProject.instance()
+    project.removeAllMapLayers()
+    project.layerTreeRoot().removeAllChildren()
+    QApplication.processEvents()
+
+
 @pytest.fixture
-def hoofdvenster(ketendatabase, iface):
-    """Het hoofdvenster van de leggertool op een eigen kopie van de database ná de rekenketen."""
+def hoofdvenster(ketendatabase, iface, caplog, request):
+    """Het hoofdvenster van de leggertool op een eigen kopie van de database ná de rekenketen.
+
+    Vooraf en achteraf worden de kaartlagen uit het project gehaald, zodat een test niet met de
+    lagen van een eerdere test werkt. De kaart tekent tijdens de test niet: het tekenen leest
+    dezelfde database, en een commit van het venster die daarmee samenviel wachtte vijf seconden
+    en mislukte dan met "database is locked" (ongeveer 1 op de 10 keer; zonder tekenen 0 op de
+    125). Dat was de wisselende fout in ``test_undo_redo_en_wissen``. Na afloop faalt de test als de plugin tijdens de test een
+    fout heeft gelogd (niveau ERROR of hoger): het venster vangt fouten bij het opslaan af en
+    logt ze alleen, waardoor ze anders pas later als een onverklaard verschil zichtbaar worden
+    (bevindingen, punt 125). Een test die bewust een fout uitlokt, krijgt de markering
+    ``gelogde_fout_verwacht``.
+    """
     from qgis.PyQt.QtWidgets import QApplication
 
     from legger.gui.views.legger_network_widget import LeggerWidget
 
+    ruim_kaartlagen_op()
+    canvas = iface.mapCanvas()
+    tekende = canvas.renderFlag()
+    canvas.setRenderFlag(False)
     widget = LeggerWidget(parent=None, iface=iface, path_legger_db=ketendatabase)
     widget.resize(1724, 900)
     widget.show()
@@ -42,6 +81,17 @@ def hoofdvenster(ketendatabase, iface):
     yield widget
     widget.close()
     QApplication.processEvents()
+    ruim_kaartlagen_op()
+    canvas.setRenderFlag(tekende)
+
+    if request.node.get_closest_marker("gelogde_fout_verwacht") is None:
+        records = caplog.get_records("setup") + caplog.get_records("call") + caplog.get_records("teardown")
+        fouten = [
+            f"{record.name}: {record.getMessage()}"
+            for record in records
+            if record.levelno >= logging.ERROR and record.name.split(".")[0] == "legger"
+        ]
+        assert not fouten, "de plugin heeft tijdens de test fouten gelogd:\n" + "\n".join(fouten)
 
 
 @pytest.fixture(scope="session")

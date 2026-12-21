@@ -11,6 +11,7 @@ leggerprofiel varianten", in de volgorde van dat venster.
 import datetime
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 from qgis.core import NULL, QgsVectorLayer, QgsWkbTypes
@@ -287,6 +288,38 @@ def als_tekst(rows, vandaag):
     return "".join(json.dumps(normaliseer(row, vandaag), ensure_ascii=False) + "\n" for row in rows)
 
 
+def verschil_in_regels(oud, nieuw):
+    """Geef welke regels zijn vervallen en welke erbij zijn gekomen, met behoud van aantallen.
+
+    Een regel die vaker voorkomt telt per keer: staat een rij eerst één keer en daarna twee
+    keer in een tabel, dan is er één regel bijgekomen.
+
+    Parameters
+    ----------
+    oud : list of str
+        De regels vóór de stap.
+    nieuw : list of str
+        De regels na de stap.
+
+    Returns
+    -------
+    tuple of (list of str, list of str)
+        De vervallen regels in de volgorde van ``oud`` en de nieuwe regels in de volgorde van
+        ``nieuw``. Van een regel die vaker voorkomt staan de eerste exemplaren in de uitkomst.
+    """
+
+    def meer_in(regels, andere):
+        over = Counter(regels) - Counter(andere)
+        gevonden = []
+        for regel in regels:
+            if over[regel] > 0:
+                over[regel] -= 1
+                gevonden.append(regel)
+        return gevonden
+
+    return meer_in(oud, nieuw), meer_in(nieuw, oud)
+
+
 def voer_keten_uit(path):
     """Voer de rekenketen uit en leg na elke stap vast wat er is veranderd.
 
@@ -316,9 +349,7 @@ def voer_keten_uit(path):
                 continue
             kolommen, regels = inhoud
             oud = vorige.get(table, [])
-            oude_regels, nieuwe_regels = set(oud), set(regels)
-            vervallen = [regel for regel in oud if regel not in nieuwe_regels]
-            nieuw = [regel for regel in regels if regel not in oude_regels]
+            vervallen, nieuw = verschil_in_regels(oud, regels)
             if vervallen or nieuw:
                 uitkomsten[f"{stap}/{table}.jsonl"] = "".join(
                     [kolommen + "\n"] + [f"- {regel}\n" for regel in vervallen] + [f"+ {regel}\n" for regel in nieuw]
