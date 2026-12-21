@@ -260,7 +260,7 @@ def nieuw_hoofdvenster(path, iface):
     return venster
 
 
-def test_sluiten_ruimt_op_als_opmerking_opslaan_mislukt(ketendatabase, iface, monkeypatch):
+def test_sluiten_ruimt_op_als_opmerking_opslaan_mislukt(ketendatabase, iface, monkeypatch, zonder_tekenen):
     # 97
     venster = nieuw_hoofdvenster(ketendatabase, iface)
     venster.select_hydrovak(HYDROVAK)
@@ -283,7 +283,7 @@ def test_sluiten_ruimt_op_als_opmerking_opslaan_mislukt(ketendatabase, iface, mo
     assert not sessie.in_transaction()
 
 
-def test_sluiten_sluit_de_sessie(ketendatabase, iface):
+def test_sluiten_sluit_de_sessie(ketendatabase, iface, zonder_tekenen):
     # 97
     venster = nieuw_hoofdvenster(ketendatabase, iface)
     venster.select_hydrovak(HYDROVAK)
@@ -341,7 +341,7 @@ def test_losse_deelvensters_worden_verwijderd(hoofdvenster, monkeypatch):
     assert hoofdvenster.variantWidget.isVisibleTo(hoofdvenster)
 
 
-def test_opbouw_selecteert_eerste_gebied_zonder_overbodige_signalen(ketendatabase, iface, monkeypatch):
+def test_opbouw_selecteert_eerste_gebied_zonder_overbodige_signalen(ketendatabase, iface, monkeypatch, zonder_tekenen):
     # 33: tijdens de opbouw wordt alleen het eerste gebied gekozen; het zoekveld zoekt niet
     from legger.gui.views.legger_network_widget import LeggerWidget
 

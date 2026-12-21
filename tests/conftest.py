@@ -53,6 +53,33 @@ def ruim_kaartlagen_op():
 
 
 @pytest.fixture
+def zonder_tekenen(iface):
+    """Laat de kaart niet tekenen tijdens de test en ruim de kaartlagen vooraf en achteraf op.
+
+    Voor tests die zelf een hoofdvenster openen en sluiten. Zonder deze fixture tekent de kaart
+    de lagen van het venster in een eigen thread; het opruimen van die lagen bij de volgende test
+    viel daarmee samen en gaf op Windows een access violation.
+
+    Parameters
+    ----------
+    iface : QgisInterface
+        De nagebootste interface.
+
+    Yields
+    ------
+    QgsMapCanvas
+        De kaart van de testapplicatie.
+    """
+    ruim_kaartlagen_op()
+    canvas = iface.mapCanvas()
+    tekende = canvas.renderFlag()
+    canvas.setRenderFlag(False)
+    yield canvas
+    ruim_kaartlagen_op()
+    canvas.setRenderFlag(tekende)
+
+
+@pytest.fixture
 def hoofdvenster(ketendatabase, iface, caplog, request):
     """Het hoofdvenster van de leggertool op een eigen kopie van de database ná de rekenketen.
 
