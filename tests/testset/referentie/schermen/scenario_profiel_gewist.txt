@@ -10,7 +10,7 @@ LeggerWidget dock_widget titel "Legger"
     QLabel "doortrekken tot:"
     QComboBox gekozen "alleen dit hydrovak" keuzes ["gekozen traject tot waarde", "gekozen traject tot eind", "alleen dit hydrovak", "bovenstrooms (met zijtakken) tot waarde ", "bovenstrooms (met zijtakken) tot eind"]
     QPushButton "Voeg profiel toe"
-    QPushButton "Bewerk profiel"
+    QPushButton [uit] "Bewerk profiel"
     QPushButton "undo (2)"
     QPushButton [uit] "redo"
     QPushButton [uit] "wis"
