@@ -16,18 +16,18 @@ ongewijzigd:** 11, 60, 63, 65, 66, 67, 75, 116.
 **Mogelijk effect gehad, inmiddels hersteld; meenemen in het onderzoek met terugwerkende
 kracht:**
 
-| Punt | Wat kan er in een bestaande database staan |
-|---|---|
-| 92 | Na een wissel van het categoriefilter kon doortrekken profielen wijzigen bij hydrovakken die niet in de getoonde boom stonden. |
-| 102 | Een handmatig profiel met eigen talud dat via "Bewerk profiel" opnieuw is opgeslagen, heeft het standaardtalud gekregen; de oorspronkelijke variant staat nog in `varianten`. |
-| 105 | Een open rekenvenster werkte na een databasewissel door op de vorige database. |
-| 69, 70 | Alleen als het zomerpeil onder het streefpeil ligt: `verhang_inlaat` 999 of een betekenisloos getal, soms een bredere variant dan nodig. De datacontrole meldt zulke hydrovakken nu. |
-| 74 | Bij handmatige startknopen op gelijke afstand kon de route en daarmee `tot_verhang` per run verschillen. |
-| 76 | Zonder ruimtelijke index op `hydroobject` zijn peilen niet afgeleid. |
-| 77 | Een duiker op een knooppunt kan bij het andere hydrovak zijn geteld: 1 cm in `tot_verhang`. |
-| 73 | In `profielfiguren` kunnen rijen ontbreken (fit en overdiepte van varianten na een fout). |
-| 80 | Het opgeslagen verhang van een handmatige variant zonder overdiepte kan na heropenen zijn herberekend met het debiet van dat moment. Volgens de opdrachtgever wijzigt het debiet niet meer nadat het aanwijzen is begonnen; dan is het herberekende verhang gelijk aan het oude. |
-| 64 | Met shapely 2 (QGIS 3.44 op Windows heeft 2.0.6) is de overbreedte links en rechts in `profielfiguren` altijd 0. De kolommen worden alleen gebruikt in de kaartlaag "gekozen overbreedte totaal [m]", niet in de score, de keuze of de DAMO-export. Te herkennen met `SELECT count(*), sum(t_overbreedte_l > 0 OR t_overbreedte_r > 0) FROM profielfiguren WHERE type_prof = 't'`: is de som 0 bij duizenden rijen, dan is er met shapely 2 gerekend. Bergermeer en Oudorp zijn zo berekend. |
+| Punt | Wat kan er in een bestaande database staan | Nagegaan in Bergermeer, Oudorp en Geestmerambacht (21 december) |
+|---|---|---|
+| 64 | Met shapely 2 is de overbreedte in `profielfiguren` altijd 0; alleen de kaartlaag "gekozen overbreedte totaal [m]" gebruikt die. | Opgetreden in Bergermeer en Oudorp (geen enkele overbreedte). Na herberekenen 49 van 70 en 38 van 47 gekozen profielen met een overbreedte. Geestmerambacht heeft geen gemeten profielen. |
+| 69, 70 | Alleen bij een zomerpeil onder het streefpeil: `verhang_inlaat` 999 of berekend op een kleine diepte, soms een bredere variant. | Geestmerambacht: 6 hydrovakken 0,11 m onder het streefpeil; 9 varianten terecht 999, geen ervan gekozen. De grens van punt 70 wordt niet geraakt. Bergermeer en Oudorp: niet. |
+| 73 | In `profielfiguren` kunnen rijen ontbreken. | Oude en nieuwe code geven dezelfde rijen in Bergermeer en Oudorp. |
+| 74 | Bij handmatige startknopen of vastgelopen rondes kon de uitkomst per run verschillen. | Vijf runs met de oude code per database: steeds gelijk, en gelijk aan de nieuwe code. |
+| 76 | Zonder ruimtelijke index zijn peilen niet afgeleid. | Alle drie hebben de index. |
+| 77 | Een duiker op een knooppunt kan bij het andere hydrovak zijn geteld: 1 cm in `tot_verhang`. | Oude en nieuwe code koppelen dezelfde duikers. |
+| 80 | Verhang van een handmatig profiel zonder overdiepte herberekend bij openen. | Geen handmatige profielen zonder overdiepte. |
+| 92 | Doortrekken na een wissel van het categoriefilter wijzigde hydrovakken buiten de getoonde boom. | Niet te bepalen uit de database. |
+| 102 | Een handmatig profiel met eigen talud kreeg bij opnieuw opslaan het standaardtalud. | Niet opgetreden (één paar in Geestmerambacht, beide talud 1,5, niet gekozen). |
+| 105 | Een open rekenvenster werkte na een databasewissel door op de vorige database. | Niet te bepalen uit de database. |
 
 **Mogelijk effect, nog open en nog te beoordelen:** 68 (snappen in een keten), 71 (dubbele of
 lege code), 78 (taludvoorkeur) en de waarnemingen 136, 138 en 140.
