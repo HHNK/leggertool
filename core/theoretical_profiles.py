@@ -8,22 +8,83 @@ en de waterbreedte (zie ``HydroObject``). De uitkomsten komen in de tabel ``vari
 Eenheden: breedtes en dieptes in m, debiet in m3/s, verhang in cm/km.
 """
 
+import functools
 import logging
 import sqlite3
 import typing
-from decimal import Decimal, getcontext
+from decimal import Decimal, getcontext, localcontext
 from math import sqrt
 
 from legger.db.spatialite import load_spatialite
 
 log = logging.getLogger(__name__)
 
-getcontext().prec = 8
+# aantal significante cijfers waarmee de maten van de profielen worden berekend
+REKENPRECISIE = 8
+
+
+def met_rekenprecisie(func):
+    """Voer een functie uit met ``REKENPRECISIE`` significante cijfers voor ``Decimal``.
+
+    De precisie geldt alleen binnen de aanroep; de instelling van de rest van QGIS en van andere
+    plugins blijft zoals ze was.
+
+    Parameters
+    ----------
+    func : callable
+        Functie die met ``Decimal`` rekent.
+
+    Returns
+    -------
+    callable
+        Dezelfde functie, uitgevoerd binnen een eigen ``decimal``-context.
+    """
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        """Roep ``func`` aan binnen een context met ``REKENPRECISIE`` cijfers."""
+        if getcontext().prec == REKENPRECISIE:
+            # al binnen een berekening met deze precisie
+            return func(*args, **kwargs)
+        with localcontext() as context:
+            context.prec = REKENPRECISIE
+            return func(*args, **kwargs)
+
+    return wrapper
+
+
+def to_decimal(value):
+    """Zet een getal om naar de ``Decimal`` van de waarde zoals die geschreven wordt.
+
+    ``Decimal(0.35)`` neemt de afrondingsfout van de float over (0,34999999999999997...). Hier gaat
+    een float via zijn kortste schrijfwijze (``repr``), zodat 0.35 exact 0,35 wordt. De waarde wordt
+    niet afgerond: 10.500000095367431 blijft 10,500000095367431. Afronden op ``REKENPRECISIE``
+    cijfers gebeurt pas bij de eerste bewerking.
+
+    Parameters
+    ----------
+    value : float, int or Decimal
+        Getal om om te zetten. Een ``Decimal`` of ``int`` wordt ongewijzigd overgenomen.
+
+    Returns
+    -------
+    Decimal
+        De waarde als ``Decimal``.
+
+    Raises
+    ------
+    TypeError
+        Als ``value`` geen getal is (bijvoorbeeld None).
+    """
+    if isinstance(value, (Decimal, int)):
+        return Decimal(value)
+    return Decimal(repr(float(value)))
+
 
 # Randvoorwaarden
 
-DEFAULT_MINIMAL_WATER_DEPTH = Decimal(0.3)
-DEFAULT_MINIMAL_BOTTOM_WIDTH = Decimal(0.2)  # (m) Ditch bottom width can not be smaller dan 0,2m.
+DEFAULT_MINIMAL_WATER_DEPTH = Decimal("0.3")
+DEFAULT_MINIMAL_BOTTOM_WIDTH = Decimal("0.2")  # (m) Ditch bottom width can not be smaller dan 0,2m.
 
 
 def sorter_none_last(a):
@@ -154,6 +215,7 @@ def calc_pitlo_griffioen(
     return gradient
 
 
+@met_rekenprecisie
 def get_depth_list(from_depth, to_depth):
     """Geef de dieptes waarvoor profielvarianten worden berekend.
 
@@ -257,26 +319,27 @@ class HydroObject(object):
     #     - waterbreedte >6 m, talud 1:2
     slopes = {
         "veen": [
-            {"max_width_m": Decimal(4.0), "slope_1_on": Decimal(2.0)},
-            {"max_width_m": Decimal(10.0), "slope_1_on": Decimal(3.0)},
-            {"max_width_m": None, "slope_1_on": Decimal(4.0)},
+            {"max_width_m": Decimal("4.0"), "slope_1_on": Decimal("2.0")},
+            {"max_width_m": Decimal("10.0"), "slope_1_on": Decimal("3.0")},
+            {"max_width_m": None, "slope_1_on": Decimal("4.0")},
         ],
         "default": [
-            {"max_width_m": Decimal(6.0), "slope_1_on": Decimal(1.5)},
-            {"max_width_m": None, "slope_1_on": Decimal(2.0)},
+            {"max_width_m": Decimal("6.0"), "slope_1_on": Decimal("1.5")},
+            {"max_width_m": None, "slope_1_on": Decimal("2.0")},
         ],
     }
     over_depth = {
         "veen": [
-            {"max_width_m": Decimal(2.0), "over_depth": Decimal(0.25)},
-            {"max_width_m": None, "over_depth": Decimal(0.35)},
+            {"max_width_m": Decimal("2.0"), "over_depth": Decimal("0.25")},
+            {"max_width_m": None, "over_depth": Decimal("0.35")},
         ],
         "default": [
-            {"max_width_m": Decimal(6.0), "over_depth": Decimal(0.15)},
-            {"max_width_m": None, "over_depth": Decimal(0.20)},
+            {"max_width_m": Decimal("6.0"), "over_depth": Decimal("0.15")},
+            {"max_width_m": None, "over_depth": Decimal("0.20")},
         ],
     }
 
+    @met_rekenprecisie
     def __init__(
         self,
         object_id,
@@ -294,9 +357,9 @@ class HydroObject(object):
 
         self.object_id = object_id
         self.object_code = object_code
-        self.ditch_depth = Decimal(ditch_depth) if ditch_depth is not None else None
-        self.zpeil_diff = Decimal(zpeil_diff) if zpeil_diff is not None else Decimal(0)
-        self.ditch_width = Decimal(ditch_width) if ditch_width is not None else Decimal(999)
+        self.ditch_depth = to_decimal(ditch_depth) if ditch_depth is not None else None
+        self.zpeil_diff = to_decimal(zpeil_diff) if zpeil_diff is not None else Decimal(0)
+        self.ditch_width = to_decimal(ditch_width) if ditch_width is not None else Decimal(999)
         self.category = category
         self.slope_preference = slope_preference
         self.grondsoort = grondsoort.lower() if grondsoort is not None else ""
@@ -339,6 +402,7 @@ class HydroObject(object):
         """Taludtabel (list of dict) van de grondsoort, of die van ``default`` als de grondsoort ontbreekt."""
         return self.slopes[self.grondsoort] if self.grondsoort in self.slopes else self.slopes["default"]
 
+    @met_rekenprecisie
     def get_slope(self, water_width):
         """Geef het talud bij een waterbreedte.
 
@@ -356,7 +420,7 @@ class HydroObject(object):
         """
         table = self.slope_table
         if self.slope_preference is not None:
-            return Decimal(self.slope_preference)
+            return to_decimal(self.slope_preference)
 
         if water_width is None:
             water_width = Decimal(10000)
@@ -369,6 +433,7 @@ class HydroObject(object):
         """Overdieptetabel (list of dict) van de grondsoort, of die van ``default`` als de grondsoort ontbreekt."""
         return self.over_depth[self.grondsoort] if self.grondsoort in self.over_depth else self.over_depth["default"]
 
+    @met_rekenprecisie
     def get_over_depth(self, water_width):
         """Geef de overdiepte bij een waterbreedte.
 
@@ -389,6 +454,7 @@ class HydroObject(object):
                 return row.get("over_depth")
 
     @staticmethod
+    @met_rekenprecisie
     def water_width_from_bottom_width(bottom_width, slope, depth):
         """Bereken de waterbreedte uit de bodembreedte.
 
@@ -409,6 +475,7 @@ class HydroObject(object):
         return Decimal(bottom_width + Decimal(2) * slope * depth)
 
     @staticmethod
+    @met_rekenprecisie
     def bottom_width_from_water_width(water_width, slope, depth):
         """Bereken de bodembreedte uit de waterbreedte.
 
@@ -428,6 +495,7 @@ class HydroObject(object):
         """
         return Decimal(water_width - Decimal(2) * slope * depth)
 
+    @met_rekenprecisie
     def get_profile_size_from_bottom_width_and_hydraulic_depth(self, hydraulic_depth, bottom_width):
         """Bepaal het leggerprofiel bij een bodembreedte en een hydraulische diepte.
 
@@ -470,6 +538,7 @@ class HydroObject(object):
             "hydraulic_bottom_width": self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
         }
 
+    @met_rekenprecisie
     def get_profile_and_gradient_from_water_width_and_legger_depth(
         self,
         legger_depth,
@@ -503,14 +572,14 @@ class HydroObject(object):
         -----
         Anders dan de naam zegt wordt er geen verhang berekend.
         """
-        legger_depth = Decimal(legger_depth)
-        water_width = Decimal(water_width)
+        legger_depth = to_decimal(legger_depth)
+        water_width = to_decimal(water_width)
 
         if slope is None:
             slope = self.get_slope(water_width)
         if extra_maintenance_depth is None:
             extra_maintenance_depth = self.get_over_depth(water_width)
-        extra_maintenance_depth = max(Decimal(0), Decimal(extra_maintenance_depth))
+        extra_maintenance_depth = max(Decimal(0), to_decimal(extra_maintenance_depth))
         hydraulic_depth = max(Decimal(0), legger_depth - extra_maintenance_depth)
         bottom_width = self.bottom_width_from_water_width(water_width, slope, legger_depth)
         hydraulic_bottom_width = self.bottom_width_from_water_width(water_width, slope, hydraulic_depth)
@@ -524,6 +593,7 @@ class HydroObject(object):
             "hydraulic_depth_inlet": hydraulic_depth + self.zpeil_diff,
         }
 
+    @met_rekenprecisie
     def get_minimum_profile(self, hydraulic_depth):
         """Bepaal het smalste profiel bij een hydraulische diepte.
 
@@ -567,6 +637,7 @@ class HydroObject(object):
             "hydraulic_bottom_width": self.bottom_width_from_water_width(water_width, slope, hydraulic_depth),
         }
 
+    @met_rekenprecisie
     def get_minimum_and_maximum(self, hydraulic_depth):
         """Bepaal het smalste en het breedste profiel bij een hydraulische diepte.
 
@@ -629,6 +700,7 @@ class HydroObject(object):
 # Varianten berekenen
 
 
+@met_rekenprecisie
 def create_variants(legger_db_filepath):
     """Bereken de profielvarianten van alle hydrovakken en schrijf ze naar de tabel ``varianten``.
 
@@ -735,7 +807,7 @@ def create_variants(legger_db_filepath):
     last_category = 15
     for cat in categories_max_depth:
         try:
-            cat_max_depth = Decimal(cat["max_diepte"]) * Decimal(1.2)
+            cat_max_depth = to_decimal(cat["max_diepte"]) * Decimal("1.2")
         except TypeError:
             log.warning(
                 "category max depth caclulation fault. Max depth is {} of type {}".format(
@@ -759,8 +831,8 @@ def create_variants(legger_db_filepath):
         from_depth = min_depth_settings.get(hydro_object.category, DEFAULT_MINIMAL_WATER_DEPTH)
         to_depth = max_depth_settings.get(hydro_object.category, 8)
         to_depth = (
-            hydro_object.ditch_depth * Decimal(1.2)
-            if hydro_object.ditch_depth and hydro_object.ditch_depth * Decimal(1.2) > to_depth
+            hydro_object.ditch_depth * Decimal("1.2")
+            if hydro_object.ditch_depth and hydro_object.ditch_depth * Decimal("1.2") > to_depth
             else to_depth
         )
 
@@ -901,7 +973,7 @@ def create_variants(legger_db_filepath):
                             break
                         else:
                             # increase bottom width
-                            bottom_width += Decimal(0.1)
+                            bottom_width += Decimal("0.1")
                             bottom_width = round(bottom_width, 1)
 
         except ValueError as e:

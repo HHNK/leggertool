@@ -13,7 +13,8 @@ paths:
 Beschrijving: `docs/berekeningen/profielvarianten.md`, `automatisch-invullen.md`,
 `peilen-afleiden.md` en `verhang.md`.
 
-- De varianten worden berekend met `Decimal` (`getcontext().prec = 8`) en daarna als
+- De varianten worden berekend met `Decimal` (8 cijfers, gezet binnen de berekening met
+  `met_rekenprecisie`; maak een `Decimal` uit tekst of via `to_decimal`, nooit uit een float) en daarna als
   kommagetal opgeslagen. Kleine wijzigingen in afronding of volgorde van bewerkingen
   veranderen honderden regels in `tests/testset/referentie/02_varianten_berekenen/`.
 - De naam van een variant (`<hydro_id>_<diepte>-<nr>`, standaardprofielen `<code>_stand_<type>`,

@@ -382,18 +382,21 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
             xlinks = clijn.coords[0][0]
             xrechts = clijn.coords[1][0]
 
+            # de delen van hlijn; een enkele LineString (geen ``geoms``) heeft geen delen. ``geoms`` werkt
+            # in shapely 1.x en 2.x; ``len()`` en een index op een multigeometrie alleen in 1.x
+            delen = list(getattr(hlijn, "geoms", ()))
             try:
-                if len(hlijn) == 2:  # is hlijn een MultiLineString van twee LineStrings
-                    if (hlijn[0].coords[0][0] == xlinks) and (hlijn[1].coords[1][0] == xrechts):
-                        linksover = hlijn[0].length
-                        rechtsover = hlijn[1].length
-                elif len(hlijn) == 3:  # is hlijn een MultiLineString van drie LineStrings
-                    if (hlijn[0].coords[1][0] == xlinks) and (hlijn[2].coords[1][0] == xrechts):
-                        linksover = hlijn[1].length
-                        rechtsover = hlijn[2].length
-            except Exception:
-                # hlijn is geen MultiLineString
-                pass
+                if len(delen) == 2:  # is hlijn een MultiLineString van twee LineStrings
+                    if (delen[0].coords[0][0] == xlinks) and (delen[1].coords[1][0] == xrechts):
+                        linksover = delen[0].length
+                        rechtsover = delen[1].length
+                elif len(delen) == 3:  # is hlijn een MultiLineString van drie LineStrings
+                    if (delen[0].coords[1][0] == xlinks) and (delen[2].coords[1][0] == xrechts):
+                        linksover = delen[1].length
+                        rechtsover = delen[2].length
+            except Exception as e:
+                # een deel van hlijn is geen lijnstuk met twee punten
+                logger.warning("overbreedte niet bepaald, doorsnede op de meetdiepte is %s: %r", hlijn.wkt, e)
         except Exception:
             # clijn is geen LineString
             pass

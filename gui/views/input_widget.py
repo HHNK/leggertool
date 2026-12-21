@@ -723,7 +723,7 @@ class NewWindow(QtWidgets.QWidget):
         gradient_pitlo_griffioen = None
 
         if size.get("hydraulic_bottom_width") >= 0:
-            if size.get("hydraulic_depth") >= 0.05 and self.hydro.normative_flow is not None:
+            if size.get("hydraulic_depth") >= Decimal("0.05") and self.hydro.normative_flow is not None:
                 gradient_pitlo_griffioen = calc_pitlo_griffioen(
                     abs(self.hydro.normative_flow),
                     size.get("hydraulic_bottom_width"),
@@ -734,7 +734,7 @@ class NewWindow(QtWidgets.QWidget):
                     bv["begroeiingsdeel"],
                 )
 
-            if size.get("hydraulic_depth_inlet") >= 0.05 and self.hydro.debiet_inlaat is not None:
+            if size.get("hydraulic_depth_inlet") >= Decimal("0.05") and self.hydro.debiet_inlaat is not None:
                 gradient_pitlo_griffioen_inlet = calc_pitlo_griffioen(
                     abs(self.hydro.debiet_inlaat),
                     size.get("hydraulic_bottom_width"),
@@ -761,7 +761,7 @@ class NewWindow(QtWidgets.QWidget):
 
         valid = True
         warnings = []
-        if size.get("hydraulic_bottom_width") < 0 or size.get("hydraulic_depth") < 0.05:
+        if size.get("hydraulic_bottom_width") < 0 or size.get("hydraulic_depth") < Decimal("0.05"):
             # geen bruikbaar hydraulisch profiel
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
             valid = False
@@ -786,7 +786,7 @@ class NewWindow(QtWidgets.QWidget):
             # default color
             self.output_inlet_gradient.setStyleSheet("color: black; font-weight: normal;")
 
-        if size.get("hydraulic_depth_inlet") < 0.05:
+        if size.get("hydraulic_depth_inlet") < Decimal("0.05"):
             self.output_waterdepth_hydraulic_inlet.setStyleSheet("color: red; font-weight: normal;")
             if self.hydro.debiet_inlaat:
                 # opslaan mag, het inlaatverhang blijft leeg

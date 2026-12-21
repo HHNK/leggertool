@@ -1,14 +1,20 @@
 """Tests bij de herstelde punten 73, 74, 76, 77 en 86 uit ``docs/plannen/bevindingen.md`` (rekenlogica)."""
 
+import decimal
 import itertools
 import logging
 import math
+from decimal import Decimal
 from unittest import mock
+
+import pytest
+import shapely.geometry
 
 from legger.core import validate_database as vd
 from legger.core.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
 from legger.core.network import Graph, Line, Network, Node
-from legger.core.profile_match_a import doe_profinprof, maaktabellen
+from legger.core.profile_match_a import doe_profinprof, maaktabellen, mkmogelijktheoprofiel, prof_in_prof
+from legger.core.theoretical_profiles import HydroObject, to_decimal
 from legger.db.legger_database import load_spatialite
 
 # twee hydrovakken uit de testset die op elkaar aansluiten: het eindpunt van A is het beginpunt van B
@@ -328,3 +334,54 @@ def test_inlaatdiepte_van_precies_vijf_centimeter_voldoet(ketendatabase):
     con.close()
     assert verhangen
     assert 999 not in verhangen
+
+
+def test_overbreedte_bij_gemeten_profiel_breder_dan_variant():
+    # punt 64: len() en een index op een MultiLineString werken niet in shapely 2; de overbreedte bleef 0
+    # gemeten profiel: bak van 6 m breed op het peil (0 m), bodem van 4 m op 1 m diepte, vanaf afstand 0
+    gemeten = shapely.geometry.Polygon([(0, 0), (1, -1), (5, -1), (6, 0)])
+    # variant: talud 1,5, waterdiepte 0,5 m, bodembreedte 1 m, dus 2,5 m breed op het peil
+    variant = mkmogelijktheoprofiel(1.5, 0.5, 1.0, 0.0)
+
+    fit, _, _, _, links, rechts = prof_in_prof(gemeten, variant)
+
+    assert fit == pytest.approx(1.0)
+    assert links > 0
+    assert rechts > 0
+    # samen de breedte van het gemeten profiel min die van de variant, 1 mm onder het peil gemeten
+    assert links + rechts == pytest.approx(6.0 - 2.5, abs=0.01)
+
+
+def test_decimal_uit_float_is_de_bedoelde_waarde():
+    # punten 70 en 79: Decimal(0.35) is 0,34999999999999997...
+    assert to_decimal(0.35) == Decimal("0.35")
+    assert to_decimal(2.6) == Decimal("2.6")
+    # er wordt niet afgerond: een breedte die als float32 is opgeslagen blijft zoals ze is
+    assert to_decimal(10.500000095367431) == Decimal("10.500000095367431")
+    assert to_decimal(3) == Decimal(3)
+    with pytest.raises(TypeError):
+        to_decimal(None)
+
+
+def test_smalste_profiel_precies_zo_breed_als_de_watergang():
+    # het smalste profiel bij 0,65 m diepte is 0,2 + 2 * 1,5 * (0,65 + 0,15) = 2,6 m breed, precies de breedte
+    # van de watergang. Decimal(2.6) is iets groter dan 2,6, waardoor de vergelijking ">=" niet opging
+    hydrovak = HydroObject(1, "A-1", 1.0, 0.0, 2.6, 1, None, "klei", 100.0, 0.01, None)
+
+    smalste, breedste, gelijk = hydrovak.get_minimum_and_maximum(Decimal("0.65"))
+
+    assert smalste["water_width"] == Decimal("2.6")
+    assert gelijk is True
+    assert breedste is smalste
+
+
+def test_rekenprecisie_geldt_alleen_binnen_de_berekening():
+    # punt 79: de precisie van 8 cijfers stond globaal en gold daarmee voor heel QGIS
+    with decimal.localcontext() as context:
+        context.prec = 28
+
+        breedte = HydroObject.water_width_from_bottom_width(Decimal("0.2"), Decimal("1.5"), Decimal("0.123456789"))
+
+        assert breedte == Decimal("0.57037037")  # 0,570370367 op 8 cijfers
+        assert decimal.getcontext().prec == 28
+        assert Decimal(1) / Decimal(3) == Decimal("0.3333333333333333333333333333")
