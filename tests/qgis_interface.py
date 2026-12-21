@@ -194,6 +194,14 @@ class QgisInterface(QObject):
         """
         pass
 
+    def removeDockWidget(self, dock_widget):
+        """Remove a dock widget from the main window.
+
+        :param dock_widget: A dock widget to remove from the UI.
+        :type dock_widget: QDockWidget
+        """
+        pass
+
     def legendInterface(self):
         """Get the legend."""
         return self.canvas

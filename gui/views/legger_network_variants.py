@@ -61,7 +61,8 @@ class LeggerWidgetVariants:
         overdiepte en overbreedte ten opzichte van de gemeten maten (eerste
         rij van ``kenmerken``), het verhang met kleur en de vier punten van
         het dwarsprofiel. De knop om de keuze te wissen staat alleen aan als
-        een van de rijen de gekozen variant is.
+        een van de rijen de gekozen variant is. De knop "Bewerk profiel" staat
+        alleen aan als het hydrovak een gekozen variant heeft.
 
         Notes
         -----
@@ -96,6 +97,8 @@ class LeggerWidgetVariants:
             return
 
         selected_variant_id = item.hydrovak.get("selected_variant_id")
+        # also after undo, redo and clear: there is only something to edit with a selected variant
+        self.show_edit_manual_input_button.setDisabled(not selected_variant_id)
 
         var = (
             self.session.query(Varianten)
@@ -223,7 +226,9 @@ class LeggerWidgetVariants:
         varianten wordt opnieuw gevuld, de kleinste en grootste diepte van het
         hydrovak in de boom worden zo nodig verruimd en de nieuwe variant
         wordt in de tabel aangevinkt. Dat aanvinken zet de keuze door via
-        ``data_changed_variant``.
+        ``data_changed_variant``. Verbergt het begroeiingsfilter de nieuwe
+        variant, dan wordt het filter eerst op "alle" gezet en volgt een
+        melding.
 
         Parameters
         ----------
@@ -322,6 +327,17 @@ class LeggerWidgetVariants:
         # select variant
         # get item with id id_value
         variant = first(self.variant_model.rows, lambda x: x.name.value == id_value)
+        if variant is None:
+            # the begroeiingsfilter hides the new variant: show all variants, so it can be selected
+            # (triggers onSelectBegroeiingsVariant, which fills the table again)
+            self.begroeiings_combo.setCurrentIndex(self.begroeiings_combo.findText(SHOW_ALL))
+            messagebar_message(
+                "Aangepast profiel",
+                "Het nieuwe profiel valt buiten het begroeiingsfilter; het filter is op '{0}' gezet.".format(SHOW_ALL),
+                0,
+                15,
+            )
+            variant = first(self.variant_model.rows, lambda x: x.name.value == id_value)
         row_index = self.variant_model.rows.index(variant)
         col_index = None
         for i, col in enumerate(self.variant_model.columns):
@@ -358,8 +374,9 @@ class LeggerWidgetVariants:
            en de sessie wordt gecommit. De wijzigingen komen als een stap op
            de undo-stapel.
         4. Mislukt het opslaan, dan volgt een rollback, worden de al
-           bijgewerkte hydrovakken in de boom teruggezet naar hun oude keuze
-           en volgt een melding. Er komt dan geen stap op de undo-stapel.
+           bijgewerkte hydrovakken in de boom teruggezet naar hun oude keuze,
+           wordt de tabel met varianten opnieuw gevuld en volgt een melding.
+           Er komt dan geen stap op de undo-stapel.
         5. Het lengteprofiel wordt opnieuw getekend en de knoppen voor
            ongedaan maken worden bijgewerkt.
 
@@ -374,7 +391,8 @@ class LeggerWidgetVariants:
         ``loop_tree`` met ``hover=True`` door de boom: er wordt niets
         opgeslagen, de hydrovakken die de variant zouden krijgen worden op de
         kaart getoond (filter op de laag van de boom) en het lengteprofiel
-        wordt opnieuw getekend.
+        wordt opnieuw getekend. Geeft ``loop_tree`` niets terug (de variant
+        bestaat niet meer), dan komt er geen filter op de kaartlaag.
 
         Kolom ``hover``, uit: de voorbeelddiepte en het filter op de kaartlaag
         worden gewist en het lengteprofiel wordt opnieuw getekend.
@@ -434,6 +452,8 @@ class LeggerWidgetVariants:
                     # set tree back to the values in the database
                     for change in reversed(self.change_cache):
                         self._refresh_tree_node(change["hydro_id"], change["old"]["variant_id"])
+                    # and the variant table: the checked row is not the saved choice
+                    self.update_available_variants()
                     messagebar_message(
                         "Profielkeuze",
                         "Opslaan van de profielkeuze is mislukt, de keuze is teruggedraaid. Zie het log voor details.",
@@ -495,12 +515,16 @@ class LeggerWidgetVariants:
                     traject_nodes=traject,
                 )
 
-                # set map visualisation of selected hydrovakken
-                self.vl_tree_layer.setSubsetString(
-                    "\"hydro_id\" in ('{ids}')".format(
-                        ids="','".join([str(hydrovak.hydrovak["hydro_id"]) for hydrovak in hydrovakken])
+                if hydrovakken is None:
+                    # loop_tree stopped at the selected hydrovak (the variant does not exist anymore)
+                    self.vl_tree_layer.setSubsetString("")
+                else:
+                    # set map visualisation of selected hydrovakken
+                    self.vl_tree_layer.setSubsetString(
+                        "\"hydro_id\" in ('{ids}')".format(
+                            ids="','".join([str(hydrovak.hydrovak["hydro_id"]) for hydrovak in hydrovakken])
+                        )
                     )
-                )
                 # trigger repaint of sideview
                 self.sideview_widget.draw_selected_lines(self.sideview_widget._get_data())
             else:

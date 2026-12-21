@@ -261,6 +261,24 @@ class LeggerWidgetUi:
         """
         self.toggle_dockable()
 
+    def _remove_dock(self, dock):
+        """Haal een gesloten deelvenster uit het hoofdvenster van QGIS en ruim het op.
+
+        Een deelvenster dat alleen gesloten wordt, blijft verborgen in QGIS
+        bestaan. Hier wordt het uit QGIS gehaald en na de lopende
+        gebeurtenis verwijderd. De inhoud (grafieken of varianten) moet
+        vooraf zijn teruggezet in het hoofdvenster.
+
+        Parameters
+        ----------
+        dock : QDockWidget or None
+            Het deelvenster; bij None gebeurt er niets.
+        """
+        if dock is None:
+            return
+        self.iface.removeDockWidget(dock)
+        dock.deleteLater()
+
     def toggle_dockable(self, force_docked=None):
         """Zet de grafieken en de varianten in het hoofdvenster of in eigen deelvensters.
 
@@ -277,7 +295,9 @@ class LeggerWidgetUi:
         deelvensters staan. Die deelvensters komen onderaan in QGIS. Sluit de
         gebruiker een deelvenster, dan gaat het onderdeel terug naar het
         hoofdvenster; ``self.subwindows_docked`` en de tekst op de knop
-        veranderen daarbij niet.
+        veranderen daarbij niet. Een gesloten deelvenster wordt uit QGIS
+        verwijderd (``_remove_dock``), zodat het niet als leeg paneel
+        achterblijft.
         """
         if (force_docked is not None and not force_docked) or (force_docked is None and self.subwindows_docked):
             self.hydrovak_graphSplitter.addWidget(self.graph_widget)
@@ -311,6 +331,7 @@ class LeggerWidgetUi:
                 self.hydrovak_graphSplitter.addWidget(self.graph_widget)
                 self.hydrovak_graphSplitter.setStretchFactor(0, 1)
                 self.hydrovak_graphSplitter.setStretchFactor(1, 1)
+                self._remove_dock(self.graphDockWidget)
                 self.graphDockWidget = None
                 e.accept()
 
@@ -325,6 +346,7 @@ class LeggerWidgetUi:
                     De sluitgebeurtenis van het deelvenster.
                 """
                 self.contentLayout.addWidget(self.variantWidget)
+                self._remove_dock(self.variantDockWidget)
                 self.variantDockWidget = None
                 e.accept()
 

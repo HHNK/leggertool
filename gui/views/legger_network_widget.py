@@ -124,14 +124,34 @@ class LeggerWidget(
         super(LeggerWidget, self).__init__(parent)
 
         log.warning("starting: init LeggerWidget")
-        # store arguments
+        # ---- 1: arguments and state ----
         self.iface = iface
         self.path_legger_db = path_legger_db
         self.subwindows_docked = False
 
         self._new_window = None
+        self._kijkprofiel_popup = None
 
-        # init parameters
+        self.selected_hydrovak = None
+        self.selected_hydrovak_db = None
+        # undo/redo of profile selections
+        self.change_cache = []
+        self.undo_stack = UndoStack()
+        # line_nr of start arc of the area shown in the legger tree
+        self.current_area_line_nr = None
+        self.active_begroeiings_variant = SHOW_ALL
+        self.category_filter = 4
+
+        self.click_tool_active = False
+        self.last_map_tool = None
+
+        # last used input of the kijkprofiel window
+        self.init_width = 1.0
+        self.init_depth = 0.8
+        self.init_talud = 2
+        self.init_reason = ""
+
+        # ---- 2: models and database session ----
         self.variant_model = ProfileModel()
         self.legger_model = LeggerTreeModel()
         self.area_model = AreaTreeModel()
@@ -151,16 +171,8 @@ class LeggerWidget(
             messagebar_message("Database selectie", "Database bevat geen hydrovakken", level=1)
             raise Exception("Database bevat geen hydrovakken")
 
-        # initial values
-        self.selected_hydrovak = None
-        # undo/redo of profile selections
-        self.change_cache = []
-        self.undo_stack = UndoStack()
-        # line_nr of start arc of the area shown in the legger tree
-        self.current_area_line_nr = None
-        self.active_begroeiings_variant = SHOW_ALL
-
-        # setup ui
+        # ---- 3: widgets and the options of the combo boxes ----
+        # no signals are connected yet, so filling the combo boxes does not trigger handlers
         log.warning("starting: setup ui")
         self.setup_ui(self)
 
@@ -170,7 +182,6 @@ class LeggerWidget(
 
         self.category_combo.insertItems(0, ["4", "3", "2", "1"])
         self.category_combo.setCurrentIndex(0)
-        self.category_filter = 4
 
         self.begroeiings_varianten = OrderedDict(
             [
@@ -209,8 +220,8 @@ class LeggerWidget(
             list(self.child_selection_strategies.keys()).index(default_child_strategy)
         )
 
+        # ---- 4: map layers, map tool and network ----
         log.warning("starting: create line layer and add to map")
-        # create line layer and add to map
         self.layer_manager = LeggerMapManager(self.iface, self.path_legger_db)
 
         self.line_layer = self.layer_manager.get_line_layer(add_to_map=True)
@@ -223,10 +234,7 @@ class LeggerWidget(
 
         log.warning("starting: clickTool")
         self.clickTool = clickTool(iface, self.line_layer, self.onMapClick)
-        self.click_tool_active = False
-        self.last_map_tool = None
 
-        # init network
         log.warning("starting: init network")
         # this is where the data is read
         self.network = TreeNetwork(
@@ -235,27 +243,8 @@ class LeggerWidget(
             virtual_tree_layer=self.vl_tree_layer,
             endpoint_layer=self.vl_endpoint_layer,
         )
-        log.warning("starting: add listeners")
-        # add listeners
-        self.category_combo.currentIndexChanged.connect(self.category_change)
-        self.variant_model.dataChanged.connect(self.data_changed_variant)
-        self.legger_model.dataChanged.connect(self.data_changed_legger_tree)
-        self.area_model.dataChanged.connect(self.data_changed_area_model)
-        self.show_manual_input_button.clicked.connect(self.show_manual_input_window)
-        self.show_edit_manual_input_button.clicked.connect(self.show_edit_manual_input_window)
-        self.next_endpoint_button.clicked.connect(self.set_next_endpoint)
-        self.begroeiings_combo.currentIndexChanged.connect(self.onSelectBegroeiingsVariant)
-        self.search_hydrovak.currentIndexChanged.connect(self.search_hydrovak_combo)
-        self.map_search_button.clicked.connect(self.toggleMapTool)
-        self.undo_button.clicked.connect(self.do_undo)
-        self.redo_button.clicked.connect(self.do_redo)
-        self.clear_variant_button.clicked.connect(self.clear_active_variant)
 
-        self.kijk_variant_knop.clicked.connect(self.open_kijkprofiel_dialog)
-
-        self.make_dockable_button.clicked.connect(self.on_toggle_dockable)
-
-        # create and init startpoint (AreaTree) model
+        # ---- 5: content of the area tree (startpoints) and the search field ----
         def loop_over(parent, data):
             """Zet de gebieden uit ``data`` als items onder ``parent``, met alle onderliggende gebieden.
 
@@ -273,17 +262,11 @@ class LeggerWidget(
                 loop_over(item, child)
 
         log.warning("starting: get startingpoints and select first")
-        # get startingpoints and select first
         sp_tree = self.network.get_start_arc_tree()
 
         root = AreaTreeItem(None, None)
         loop_over(root, sp_tree)
         self.area_model.setNewTree(root.childs)
-
-        log.warning("starting: initial, select first area")
-        # initial, select first area
-        first_area = root.child(0)
-        self.area_model.setDataItemKey(first_area, "selected", True)
 
         self.hydrovak_model = QStandardItemModel()
         self.hydrovak_model.appendRow(QStandardItem(""))
@@ -293,15 +276,42 @@ class LeggerWidget(
 
         self.search_hydrovak.setModel(self.hydrovak_model)
 
-        self._kijkprofiel_popup = None
+        # ---- 6: signals ----
+        log.warning("starting: add listeners")
+        self._connect_signals()
 
-        self.init_width = 1.0
-        self.init_depth = 0.8
-        self.init_talud = 2
-        self.init_reason = ""
-        self.selected_hydrovak_db = None
+        # ---- 7: initial state ----
+        # selecting the first area is the one handler that is meant to run during init:
+        # data_changed_area_model builds the legger tree of that area and zooms the map
+        log.warning("starting: initial, select first area")
+        first_area = root.child(0)
+        self.area_model.setDataItemKey(first_area, "selected", True)
 
         log.warning("starting: ready init LeggerWidget")
+
+    def _connect_signals(self):
+        """Koppel de signalen van de modellen, de knoppen, de keuzelijsten en het kaartvenster.
+
+        Wordt in ``__init__`` aangeroepen nadat de widgets, de keuzelijsten, de
+        gebiedenboom en het zoekveld gevuld zijn, zodat het vullen zelf geen
+        handlers start. ``closeEvent`` koppelt de signalen weer los.
+        """
+        self.category_combo.currentIndexChanged.connect(self.category_change)
+        self.variant_model.dataChanged.connect(self.data_changed_variant)
+        self.legger_model.dataChanged.connect(self.data_changed_legger_tree)
+        self.area_model.dataChanged.connect(self.data_changed_area_model)
+        self.show_manual_input_button.clicked.connect(self.show_manual_input_window)
+        self.show_edit_manual_input_button.clicked.connect(self.show_edit_manual_input_window)
+        self.next_endpoint_button.clicked.connect(self.set_next_endpoint)
+        self.begroeiings_combo.currentIndexChanged.connect(self.onSelectBegroeiingsVariant)
+        self.search_hydrovak.currentIndexChanged.connect(self.search_hydrovak_combo)
+        self.map_search_button.clicked.connect(self.toggleMapTool)
+        self.undo_button.clicked.connect(self.do_undo)
+        self.redo_button.clicked.connect(self.do_redo)
+        self.clear_variant_button.clicked.connect(self.clear_active_variant)
+        self.kijk_variant_knop.clicked.connect(self.open_kijkprofiel_dialog)
+        self.make_dockable_button.clicked.connect(self.on_toggle_dockable)
+        self.iface.mapCanvas().mapToolSet.connect(self.on_map_tool_set)
 
     def onMapClick(self, identifyFeatures):
         """Verwerk een klik op de kaart: selecteer het aangeklikte hydrovak.
@@ -368,15 +378,13 @@ class LeggerWidget(
             bool
                 True als het hydrovak is gevonden en geselecteerd.
             """
-            node = self.legger_model.rootItem.child(0)
-            index = self.legger_model.find_younger(
-                self.legger_model.createIndex(node.row(), 0, node), "hydro_id", hydro_id
-            )
-            if not index:
+            # _find_tree_node also finds the first hydrovak of the tree
+            node = self._find_tree_node(hydro_id)
+            if node is None:
                 return False
 
+            index = self.legger_model.createIndex(node.row(), 0, node)
             self.open_parents_recursive(index)
-            node = index.internalPointer()
             self.legger_model.setDataItemKey(node, "selected", Qt.Checked)
             self.legger_tree_widget.scrollTo(index, QAbstractItemView.EnsureVisible)
 
@@ -409,8 +417,9 @@ class LeggerWidget(
         het uitzetten wordt dat teruggezet.
         """
         if self.click_tool_active:
-            self.iface.mapCanvas().unsetMapTool(self.clickTool)
+            # first the flag: unsetMapTool triggers on_map_tool_set
             self.click_tool_active = False
+            self.iface.mapCanvas().unsetMapTool(self.clickTool)
             if self.last_map_tool:
                 self.iface.mapCanvas().setMapTool(self.last_map_tool)
                 self.last_map_tool = None
@@ -418,6 +427,26 @@ class LeggerWidget(
             self.last_map_tool = self.iface.mapCanvas().mapTool()
             self.iface.mapCanvas().setMapTool(self.clickTool)
             self.click_tool_active = True
+
+    def on_map_tool_set(self, new_tool, old_tool):
+        """Houd bij dat het kaartgereedschap voor aanklikken niet meer actief is.
+
+        Is gekoppeld aan ``mapToolSet`` van het kaartvenster. Kiest de gebruiker
+        in QGIS zelf een ander kaartgereedschap terwijl "selecteer op kaart"
+        aan staat, dan gaat ``click_tool_active`` uit en wordt het onthouden
+        vorige gereedschap losgelaten: de gebruiker heeft zelf al een ander
+        gereedschap gekozen.
+
+        Parameters
+        ----------
+        new_tool : QgsMapTool or None
+            Het gereedschap dat nu actief is.
+        old_tool : QgsMapTool or None
+            Het gereedschap dat actief was. Wordt niet gebruikt.
+        """
+        if self.click_tool_active and new_tool is not self.clickTool:
+            self.click_tool_active = False
+            self.last_map_tool = None
 
     def open_parents_recursive(self, index):
         """Klap in de leggerboom het item en alle bovenliggende items open.
@@ -479,12 +508,26 @@ class LeggerWidget(
         opbouwen zet ``loop_tree`` met ``initial=True`` de opgeslagen
         profielkeuzes in de boom.
 
+        Vooraf worden de selectie, de hover, het start- en eindpunt en de
+        tabel met varianten gewist, net als bij het kiezen van een ander
+        gebied: ze horen bij items van de oude boom. Het deselecteren slaat
+        de opmerking op. Staat het hydrovak dat geselecteerd was ook in de
+        nieuwe boom, dan wordt het daar opnieuw geselecteerd.
+
         Parameters
         ----------
         nr : int
             Index van de gekozen optie in de keuzelijst. Wordt niet gebruikt;
             de categorie wordt uit de tekst van de keuzelijst gelezen.
         """
+        selected = self.legger_model.selected
+        selected_id = selected.hydrovak.get("hydro_id") if selected is not None else None
+        self.variant_model.removeRows(0, len(self.variant_model.rows))
+        self.legger_model.set_column_value("hover", False)
+        self.legger_model.set_column_value("selected", False)
+        self.legger_model.set_column_value("ep", False)
+        self.legger_model.set_column_value("sp", False)
+
         self.category_filter = int(self.category_combo.currentText())
         root = LeggerTreeItem(None, None)
         # set tree data
@@ -493,6 +536,11 @@ class LeggerWidget(
         self.legger_model.set_column_sizes_on_view(self.legger_tree_widget)
         if len(root.childs) > 0:
             self.loop_tree(root.childs[0], initial=True)
+
+        if selected_id is not None:
+            node = self._find_tree_node(selected_id)
+            if node is not None:
+                self.legger_model.setDataItemKey(node, "selected", Qt.Checked)
 
     def _show_input_window(self, edit):
         """Open het venster voor handmatige invoer voor het geselecteerde hydrovak.
@@ -591,7 +639,9 @@ class LeggerWidget(
         Slaat de opmerking op, sluit het venster voor het kijkprofiel, het
         venster voor handmatige invoer en de losse deelvensters, haalt de
         kaartlagen van het venster uit het project, koppelt de signalen los,
-        zet het kaartgereedschap uit en geeft ``closingWidget`` af.
+        zet het kaartgereedschap uit, sluit de sessie op de database en geeft
+        ``closingWidget`` af. Mislukt het opslaan van de opmerking, dan volgt
+        een melding en gaat het afsluiten verder.
 
         Parameters
         ----------
@@ -604,7 +654,18 @@ class LeggerWidget(
         wissen en het los- en vastzetten van de deelvensters worden niet
         losgekoppeld.
         """
-        self.save_remarks()
+        try:
+            self.save_remarks()
+        except Exception as e:
+            # closing must go on: otherwise layers, signals and the session stay behind
+            log.exception(e)
+            self.session.rollback()
+            messagebar_message(
+                "Sluiten",
+                "Opslaan van de opmerking is mislukt. Zie het log voor details.",
+                2,
+                15,
+            )
         self._close_kijkprofiel_popup()
 
         if self._new_window:
@@ -633,6 +694,7 @@ class LeggerWidget(
         self.kijk_variant_knop.clicked.disconnect(self.open_kijkprofiel_dialog)
         self.search_hydrovak.currentIndexChanged.disconnect(self.search_hydrovak_combo)
         self.map_search_button.clicked.disconnect(self.toggleMapTool)
+        self.iface.mapCanvas().mapToolSet.disconnect(self.on_map_tool_set)
 
         self.legger_model.setTreeWidget(None)
 
@@ -643,6 +705,9 @@ class LeggerWidget(
 
         if self.click_tool_active:
             self.toggleMapTool()
+
+        # releases the connection with the database file
+        self.session.close()
 
         self.closingWidget.emit()
         event.accept()
