@@ -1,6 +1,6 @@
 # Installatie
 
-De leggertool is een plugin voor QGIS 3.44 (ondergrens in `metadata.txt`: QGIS 3.40). De
+De leggertool is een plugin voor QGIS 3.44 (ondergrens in `metadata.txt`: QGIS 3.34). De
 gebruikers bij HHNK werken op Windows; de plugin draait ook op macOS en Linux.
 
 ## De plugin plaatsen
