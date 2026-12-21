@@ -27,6 +27,7 @@ LeggerWidget dock_widget titel "Legger"
           lijn 3 null kleur #f65000 dikte 2.0 doorgetrokken z 0.0 punten []
           lijn 4 null kleur #000000 dikte 3.0 doorgetrokken z 0.0 punten []
           lijn 5 null kleur #3c3c3c dikte 3.0 doorgetrokken z 0.0 punten []
+          lijn 6 null kleur #000000 dikte 2.0 gestippeld z 0.0 punten []
         LeggerPlotWidget
           titel "Onderhoudsprofiel"
           as left "hoogte"
