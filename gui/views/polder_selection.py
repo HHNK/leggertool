@@ -278,7 +278,9 @@ class PolderSelectionWidget(QWidget):
     def select_spatialite(self):
         """Laat de gebruiker een bestaande leggerdatabase kiezen en werk die bij.
 
-        Eerst worden ontbrekende tabellen en kolommen aangemaakt. Daarna komt het gekozen pad in
+        Eerst worden ontbrekende tabellen en kolommen aangemaakt; wijkt de database verder af van de
+        modellen (kolom met een ander type, of een kolom die het model niet kent), dan volgt één
+        waarschuwing in de berichtenbalk. Daarna komt het gekozen pad in
         ``root_tool.polder_datasource`` en in het tekstveld, zodat onderdelen die op de wissel reageren een
         bijgewerkte database lezen. Tot slot worden de views (opnieuw) gemaakt en handmatige varianten uit
         een oudere versie bijgewerkt. Annuleert de gebruiker de dialoog, dan gebeurt er niets.
@@ -296,7 +298,20 @@ class PolderSelectionWidget(QWidget):
 
             db = LeggerDatabase(database)
             log.warning("starting: create and check fields")
-            db.create_and_check_fields()
+            afwijkingen = db.create_and_check_fields()
+            if afwijkingen:
+                messagebar_message(
+                    "Leggerdatabase",
+                    "{0} {1} van het verwachte schema, de database is hierop niet aangepast: {2}{3}. "
+                    "Details staan in het logbestand.".format(
+                        len(afwijkingen),
+                        "afwijking" if len(afwijkingen) == 1 else "afwijkingen",
+                        "; ".join(afwijkingen[:3]),
+                        " (en meer)" if len(afwijkingen) > 3 else "",
+                    ),
+                    level=1,
+                    duration=0,
+                )
 
             self.root_tool.polder_datasource = database
             self.var_text_leggerdatabase.setText(database)

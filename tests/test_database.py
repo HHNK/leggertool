@@ -246,3 +246,111 @@ def test_tijdstip_van_een_keuze_is_utc_zonder_tijdzone():
     assert tijdstip.tzinfo is None
     assert abs((verwacht - tijdstip).total_seconds()) < 5
     assert utc_nu().tzinfo is None
+
+
+def maak_afwijkende_database(path):
+    """Geef een database een kolom met een ander type dan het model en een kolom die het model niet kent.
+
+    ``kenmerken.new_category`` (geheel getal in het model) wordt tekst en ``kenmerken`` krijgt de
+    kolom ``eigen_kolom``. De bekende extra kolom ``geselecteerd.hydro_verhang`` komt er ook bij.
+
+    Parameters
+    ----------
+    path : str
+        Pad van de database; wordt gewijzigd.
+    """
+    con = load_spatialite(path)
+    con.execute("ALTER TABLE kenmerken DROP COLUMN new_category")
+    con.execute("ALTER TABLE kenmerken ADD COLUMN new_category TEXT")
+    con.execute("ALTER TABLE kenmerken ADD COLUMN eigen_kolom FLOAT")
+    con.execute("ALTER TABLE geselecteerd ADD COLUMN hydro_verhang FLOAT")
+    con.commit()
+    con.close()
+
+
+AFWIJKINGEN = [
+    "kolom kenmerken.new_category heeft in de database type TEXT, in het model INTEGER",
+    "kolom kenmerken.eigen_kolom staat in de database, maar niet in het model",
+]
+
+
+def test_afwijkende_en_overtollige_kolom_worden_gemeld(tmp_path, caplog):
+    path = str(tmp_path / "legger.sqlite")
+    CreateLeggerSpatialite("", path).create_spatialite()
+    maak_afwijkende_database(path)
+
+    with caplog.at_level(logging.WARNING):
+        afwijkingen = LeggerDatabase(path).create_and_check_fields()
+
+    assert afwijkingen == AFWIJKINGEN
+    assert all(afwijking in caplog.text for afwijking in AFWIJKINGEN)
+    assert "hydro_verhang" not in caplog.text
+
+
+def test_andere_schrijfwijze_van_hetzelfde_type_is_geen_afwijking(tmp_path):
+    # zoals in oudere databases: TEXT en CHAR waar het model VARCHAR heeft, en een sleutel zonder NOT NULL
+    path = str(tmp_path / "legger.sqlite")
+    CreateLeggerSpatialite("", path).create_spatialite()
+    con = sqlite3.connect(path)
+    con.execute("DROP TABLE profielfiguren")
+    con.execute(
+        "CREATE TABLE profielfiguren (id_hydro INTEGER, profid VARCHAR(16), type_prof CHAR(1), coord TEXT, "
+        "peil FLOAT, t_talud FLOAT, t_waterdiepte FLOAT, t_bodembreedte FLOAT, t_fit FLOAT, t_afst FLOAT, "
+        "g_rest FLOAT, t_overdiepte FLOAT, t_overbreedte_l FLOAT, t_overbreedte_r FLOAT, PRIMARY KEY (profid))"
+    )
+    con.commit()
+    con.close()
+
+    assert LeggerDatabase(path).create_and_check_fields() == []
+
+
+def test_testset_wijkt_niet_af_van_het_model(testdatabase):
+    assert LeggerDatabase(testdatabase).create_and_check_fields() == []
+
+
+def test_venster_waarschuwt_bij_afwijkende_database(testdatabase, iface, monkeypatch):
+    from types import SimpleNamespace
+
+    from qgis.PyQt.QtWidgets import QFileDialog
+
+    from legger.gui.views import polder_selection
+
+    maak_afwijkende_database(testdatabase)
+    meldingen = []
+    monkeypatch.setattr(
+        polder_selection, "messagebar_message", lambda titel, tekst, **kwargs: meldingen.append((titel, tekst, kwargs))
+    )
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args, **kwargs: (testdatabase, ""))
+    venster = polder_selection.PolderSelectionWidget(
+        None, iface, parent_class=None, root_tool=SimpleNamespace(polder_datasource=None)
+    )
+
+    venster.select_spatialite()
+    venster.close()
+
+    ((titel, tekst, opties),) = meldingen
+    assert titel == "Leggerdatabase"
+    assert tekst.startswith("2 afwijkingen van het verwachte schema")
+    assert all(afwijking in tekst for afwijking in AFWIJKINGEN)
+    assert "logbestand" in tekst
+    assert opties == {"level": 1, "duration": 0}
+
+
+def test_venster_waarschuwt_niet_bij_gewone_database(testdatabase, iface, monkeypatch):
+    from types import SimpleNamespace
+
+    from qgis.PyQt.QtWidgets import QFileDialog
+
+    from legger.gui.views import polder_selection
+
+    meldingen = []
+    monkeypatch.setattr(polder_selection, "messagebar_message", lambda *args, **kwargs: meldingen.append(args))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args, **kwargs: (testdatabase, ""))
+    venster = polder_selection.PolderSelectionWidget(
+        None, iface, parent_class=None, root_tool=SimpleNamespace(polder_datasource=None)
+    )
+
+    venster.select_spatialite()
+    venster.close()
+
+    assert meldingen == []

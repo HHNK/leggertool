@@ -16,6 +16,10 @@ from .sqlalchemy_add_columns import create_and_upgrade
 
 log = logging.getLogger(__name__)
 
+# kolommen die in bestaande databases staan en bewust niet in het model: ``hydro_verhang`` is in 2023
+# met de hand gevuld en wordt door de plugin niet gelezen of geschreven
+BEKENDE_KOLOMMEN = frozenset({"geselecteerd.hydro_verhang"})
+
 
 class LeggerDatabase(object):
     """Schil om SQLAlchemy voor de leggerdatabase: aanmaken, bijwerken en verbindingen ophalen.
@@ -51,15 +55,17 @@ class LeggerDatabase(object):
         Base.metadata.create_all(self.engine)
 
     def create_and_check_fields(self):
-        """Maak ontbrekende tabellen en kolommen aan volgens de modellen.
+        """Maak ontbrekende tabellen en kolommen aan volgens de modellen en meld wat afwijkt.
 
-        Notes
-        -----
-        ``create_and_upgrade`` vergelijkt ook de specificatie van bestaande kolommen, maar krijgt
-        hier de metadata uit ``get_metadata``, waarin de kolommen uit de database die van de
-        modellen al hebben vervangen. Die vergelijking levert daardoor geen waarschuwingen op.
+        Returns
+        -------
+        list of str
+            Eén regel per kolom die in de database een ander type heeft dan in het model, of die in
+            de database staat maar niet in het model. De kolommen uit ``BEKENDE_KOLOMMEN`` worden
+            niet gemeld. De afwijkingen staan ook als waarschuwing in het log; de database wordt
+            er niet op aangepast.
         """
-        create_and_upgrade(self.engine, self.get_metadata())
+        return create_and_upgrade(self.engine, Base.metadata, bekende_kolommen=BEKENDE_KOLOMMEN)
 
     @property
     def engine(self):
