@@ -17,6 +17,7 @@ leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uit
   (#35, #26).
 - Stippellijn op de leggerdiepte van het gekozen profiel in de dwarsdoorsnede; het gekozen
   profiel is donkerder en dikker getekend en ligt bovenop (#34).
+- Ook het lengteprofiel heeft een stippellijn op de leggerdiepte van het gekozen profiel.
 - Het versienummer staat in de titel van het venster voor het kiezen van de leggerdatabase.
 - De plugin vraagt minimaal QGIS 3.34.
 - Bij het aanmaken van een leggerdatabase volgt een waarschuwing als brontabellen niet zijn
