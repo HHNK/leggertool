@@ -11,7 +11,7 @@ standaardprofielen, het gekozen profiel en het verhang. Opmerkingen en het kijkp
 daarbij niet mee.
 
 **Mogelijk effect, later onderzoeken (ook met terugwerkende kracht); de code blijft tot dan
-ongewijzigd:** 11, 60, 63, 64, 65, 66, 67, 75, 116.
+ongewijzigd:** 11, 60, 63, 65, 66, 67, 75, 116.
 
 **Mogelijk effect gehad, inmiddels hersteld; meenemen in het onderzoek met terugwerkende
 kracht:**
@@ -26,13 +26,13 @@ kracht:**
 | 76 | Zonder ruimtelijke index op `hydroobject` zijn peilen niet afgeleid. |
 | 77 | Een duiker op een knooppunt kan bij het andere hydrovak zijn geteld: 1 cm in `tot_verhang`. |
 | 73 | In `profielfiguren` kunnen rijen ontbreken (fit en overdiepte van varianten na een fout). |
+| 64 | Met shapely 2 (QGIS 3.44 op Windows heeft 2.0.6) is de overbreedte links en rechts in `profielfiguren` altijd 0. De kolommen worden alleen gebruikt in de kaartlaag "gekozen overbreedte totaal [m]", niet in de score, de keuze of de DAMO-export. Te herkennen met `SELECT count(*), sum(t_overbreedte_l > 0 OR t_overbreedte_r > 0) FROM profielfiguren WHERE type_prof = 't'`: is de som 0 bij duizenden rijen, dan is er met shapely 2 gerekend. Bergermeer en Oudorp zijn zo berekend. |
 
 **Mogelijk effect, nog open en nog te beoordelen:** 68 (snappen in een keten), 71 (dubbele of
-lege code), 78 (taludvoorkeur), 79 (overige `Decimal` uit een float), 80 (verhang van
-handmatige varianten), 135 en 136 (waarnemingen).
+lege code), 78 (taludvoorkeur), 80 (verhang van handmatige varianten) en 136 (waarneming).
 
 **Geen effect:** 12, 19, 81, 82, 83, 84, 85, 86, 88, 89, 90, 91, 93, 94 tot en met 101, 103, 104,
-106 tot en met 115, 117 tot en met 126, 134 en 137. Punt 87 raakt alleen de DAMO-export.
+106 tot en met 115, 117 tot en met 126, 134, 135 en 137. Punt 87 raakt alleen de DAMO-export.
 
 **Testen of nog beoordelen:** 34, 36.
 
@@ -60,22 +60,19 @@ van 20 december; zoek op de naam van de functie.
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
 | 63 | `core/network.py:1620-1649`, `re_distribute_flow` | Komt er bij een knoop minder binnen dan `min_flow` per lijn, dan wordt de factor 0 en krijgt elke lijn met een 3Di-debiet `flow * 0 = 0.0`, met surplus 0. Strijdig met de docstring en met `docs/berekeningen/debieten-herverdelen.md` ("nooit precies nul"). | Nagerekend op een klein netwerk: twee lijnen na een zijtak krijgen `0.0`. `hydroobject.debiet` wordt 0, `create_variants` slaat het hydrovak over en de datacontrole meldt het niet (toetst alleen `IS NULL`). |
-| 64 | `core/profile_match_a.py:388-399` | `len(hlijn)` en `hlijn[0]` bestaan sinds shapely 2 niet meer voor een multigeometrie; de `TypeError` wordt ingeslikt door `except Exception: pass`. | De overbreedte links en rechts is voor elk profiel 0,0. Nagegaan met shapely 2.2 in de pixi-omgeving. QGIS 3.44 op Windows heeft shapely 2.0.6 (opgave van de opdrachtgever), dus daar speelt het; QGIS 3.40.5 op de Mac heeft 1.7.0, waar het nog werkt. Sinds welke QGIS-versie de gebruikers shapely 2 hebben, is nog niet nagegaan. In de tak met drie lijnstukken worden bovendien stuk 1 en 2 gebruikt, waar 0 en 2 logischer lijkt. |
 | 65 | `core/calc_gradient.py:96-98` | Startknopen worden bepaald in modus 3Di, het doorlopen gebeurt in modus db. Een lijn met omgekeerde richting midden in een keten telt als startknoop en begint weer bij 0. | Nagerekend: keten van drie lijnen van 1000 m met 2 cm/km, de middelste met tegengesteld 3Di-debiet; de bovenste krijgt `tot_verhang` 0,02 in plaats van 0,06. Het mechanisme staat in `docs/berekeningen/verhang.md`. |
 | 66 | `core/redirect_flows_to_main_branches.py:44-46` | Met "stroomrichting aanpasbaar" wordt de uitkomst van `re_distribute_flow()` weggegooid; de waarschuwing bestaat alleen in de andere tak. | Loopt de herverdeling vast (kringloop), dan wordt een bestaand debiet NULL en meldt het scherm alleen "Debieten zijn aangepast." |
 | 67 | `core/calc_gradient.py:79-80` | Recursie per hydrovak stroomopwaarts. | Nagerekend: een keten van 1200 hydrovakken geeft een `RecursionError`. Of zulke routes voorkomen is niet nagegaan. |
-| 68 | `core/snap_points.py` | Elk punt krijgt de oorspronkelijke plek van het gekoppelde punt met de kleinste sleutel; snappen werkt niet door in een keten. | Voorbeeld: A op 0 m, B op 0,4 m, C op 0,8 m. B gaat naar A; C gaat naar de oude plek van B (0,4 m) en sluit na één run nog niet aan. Een tweede run lost het op. Uit de SQL gelezen. Richtingen: herhalen tot niets meer verschuift, of melden hoeveel punten nog binnen 0,5 m liggen zonder samen te vallen. |
+| 68 | `core/snap_points.py` | Elk punt krijgt de oorspronkelijke plek van het gekoppelde punt met de kleinste sleutel; snappen werkt niet door in een keten. Sinds 21 december telt de stap de punten die nog binnen 0,5 m van een ander punt liggen en meldt het rekenvenster dat de stap nog een keer moet draaien. | Het snappen zelf is ongewijzigd. Niet gevangen (beredeneerd): heeft C een kleinere sleutel dan B, dan blijft C liggen en ligt het daarna buiten de snapafstand van A; een tweede keer helpt dan niet en er komt geen melding. Op de drie volledige databases: 0 losse punten na één keer. |
 | 71 | `core/automatic_fill_legger.py` | Het variant-id van een standaardprofiel is `<code>_stand_<profiel>`; bij twee hydrovakken met dezelfde of een lege code blijft `hydro_id` van het eerste. | Het tweede hydrovak vindt geen eigen standaardprofielen; bij invullen kan een rij in `geselecteerd` komen met `variant_id` NULL. In de testset komen geen dubbele of lege codes voor. Richting: een controle op dubbele en lege codes in de datacontrole; het id anders opbouwen vraagt een migratie. |
 | 75 | `core/network.py:1338-1342` | Een lijn met 3Di-debiet precies 0,0 die tegen de boom in ligt, krijgt `forced_direction` maar wordt niet omgedraaid (toets `> 0`). | Niet nagegaan of een debiet van exact 0 uit de import komt. |
 | 78 | `core/automatic_fill_legger.py`, `core/theoretical_profiles.py` | `kenmerken.taludvoorkeur` (uit de import) werkt op drie plekken: het talud van berekende varianten, welke standaardprofielen worden toegevoegd, en bij automatisch invullen als filter vóór de keuze van de debietklasse. Debietklassen zonder profiel met dat talud vervallen. | De gekozen klasse kan veel groter zijn dan het debiet vraagt, of er wordt niets gekozen. In de testset bij 8 van de 64 hydrovakken: 3 krijgen een grotere klasse, 5 geen klasse. Of dat de bedoeling is, is een keuze van de opdrachtgever. |
-| 79 | `core/theoretical_profiles.py` | `getcontext().prec = 8` geldt voor alle `Decimal`-berekeningen in dezelfde thread van QGIS. Daarnaast worden nog `Decimal`-waarden uit een float gemaakt (`Decimal(0.3)`, `Decimal(0.2)`, `Decimal(1.2)`), die niet exact zijn; `Decimal("0.20000000") < Decimal(0.2)` is waar. | Kan andere plugins raken; geen effect aangetoond. Voorstel: `Decimal` uit tekst maken en de precisie alleen binnen de berekening zetten (`decimal.localcontext()`). Het herstel van de overige float-plekken kan uitkomsten wijzigen en hoort bij het onderzoek naar de punten met mogelijk effect. |
 
 ### Database en import (`db`)
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
 | 80 | `db/legger_views.py`, `update_handmatige_varianten_oude_versie` (sinds juni 2025, PR #22) | Draait bij elke opening van een database. De voorwaarde (`hydraulische_bodembreedte = bodembreedte`) geldt ook voor elke nieuwe handmatige variant zonder overdiepte: van die varianten wordt het verhang bij elke opening leeggemaakt en opnieuw berekend met het debiet van dat moment. In `LIKE 'm_%'` is `_` bovendien een jokerteken. | Na opnieuw herverdelen en heropenen verandert het opgeslagen verhang van zo'n variant zonder melding; `afvoer_leidend` en `geselecteerd.tot_verhang` niet. De afmetingen en de keuze veranderen niet. In de drie volledige databases valt één variant eronder (Geestmerambacht, niet gekozen). Richtingen: alleen varianten met `hydraulische_diepte < diepte`; eenmalig per database met een versiekenmerk; of ook `afvoer_leidend` bijwerken en melden. |
-| 82 | `db/legger_database.py`, `db/sqlalchemy_add_columns.py` | `reflect(extend_existing=True)` vervangt de modelkolommen door die uit de database; de controle op afwijkende en overtollige kolommen vergelijkt de database daarna met zichzelf. De `UnboundLocalError` is op 21 december hersteld. | De waarschuwingen over afwijkende kolommen verschijnen nooit. Voorstel: de modellen zelf doorgeven (`Base.metadata`); de meldingen komen dan in het logbestand. Geprobeerd op kopieën: Bergermeer en Oudorp geven 4 meldingen (`geselecteerd.hydro_verhang` en drie typeverschillen in `profielfiguren`), Geestmerambacht 1. Wacht op keuze. |
 | 87 | `db/legger_views.py`, view `hydroobj_sel_export_damo`, kolom `WS_MAX_BEGROEIING` | Begroeiingsvariant 1, 2, 3 staan vast op 25, 50, 100 procent, terwijl de tabel aanpasbaar is en variant 3 standaard `begroeiingsdeel` 0,9 heeft. Een variant met id 4 of hoger geeft een lege waarde. | Inhoudelijke vraag voor de DAMO-export; ticket #39. |
 | 89 | `db/legger.py`; `db/read_data_and_make_leggerdatabase.py` | `vormkoker` is `Float`; de waarde `'tertaire'` staat in de tabel `categorie` van bestaande databases. (`datetime.utcnow` is op 21 december vervangen.) | Geen gevolg in de praktijk: de plugin leest `vormkoker` en `categorie.naam` nergens. `'tertaire'` verbeteren in bestaande databases wijzigt een opgeslagen waarde. |
 
@@ -83,7 +80,6 @@ van 20 december; zoek op de naam van de functie.
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 94 | `gui/views/legger_network_handlers.py`, `loop_rec` | Bij een `tak`-item wordt het hydrovak van de splitsing niet aan het traject toegevoegd. | Alleen de weergave op de kaart: het hydrovak direct benedenstrooms van een splitsing met drie aftakkingen ontbreekt in het gekleurde traject. Het doortrekken neemt het wel mee. Herstel is twee regels; de testset heeft geen splitsing met drie aftakkingen, dus er is nog geen test. |
 
 ### Overige vensters en knoppen
 
@@ -110,8 +106,6 @@ van 20 december; zoek op de naam van de functie.
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 134 | `gui/views/legger_network_variants.py`, `legger_network_undo.py` (oorzaak van het oude punt 125) | De kaart tekent de lagen uit dezelfde database terwijl het leggerscherm commit. De commit wacht dan vijf seconden en mislukt met `database is locked`; het venster vangt dat af. | Gemeten in de tests: ongeveer 1 op de 10 keuzes direct na het selecteren van een hydrovak mislukt. De keuze is dan niet opgeslagen en teruggedraaid; de gebruiker krijgt een melding in de berichtenbalk. Of het in een echte QGIS ook optreedt, is niet nagegaan. Richting: het tekenen stoppen vóór de commit (`canvas.stopRendering()`), of de commit herhalen. In de tests tekent de kaart nu niet. |
-| 135 | `gui/views/legger_network_tree.py`, doortrekken "bovenstrooms tot eind" | Waarneming bij het schrijven van `tests/test_doortrekken.py`: de keuze wijzigt alles wat in de boom ná het hydrovak komt, ook de andere takken van het peilgebied (28 hydrovakken in de testset). | Niet als fout bevestigd; nagaan of dit de bedoeling is. |
 | 136 | `db/read_data_and_make_leggerdatabase.py`, `vul_queries` | Waarneming bij het schrijven van `tests/test_import_vullen.py`: de diepte van een hydrovak komt ook uit een profiel waarvan de punten direct daarna worden weggegooid (minder dan vier punten), en `bron_diepte` blijft "meting". Heeft één meting van een profiel minder dan vier punten, dan gaan alle punten van dat profiel weg. | Niet als fout bevestigd. |
 | 137 | `gui/map_layers.py` | De laag "gekozen onderhouds diepte [m]" kleurt op `geselecteerde_hydraulische_diepte`, dezelfde kolom als "gekozen legger diepte [m]". | Niet als fout bevestigd; alleen weergave. |
 
@@ -189,6 +183,12 @@ de stand van 20 december.
 | 112 | `gui/formats.py`, `make_type` | Toets op de ingebouwde `round` in plaats van op `round_digits`. | De laag "Verbonden hydrovakken" toont decimalen. |
 | 113, 114, 115, 118 | `gui/qt_models/`, `gui/qlogging.py` | `insertRows` met een lege lijst; `__repr__` zonder streefpeil; dubbele loghandlers; `Qt.TextColorRole`. | Hersteld; `Qt.ForegroundRole` werkt in Qt 5 en Qt 6. |
 | 120 tot en met 124 | `tests/`, `.github/`, `.pre-commit-config.yaml` | Zie de punten. | Test met een ontbrekende kolom; de ketenvergelijking telt dubbele rijen (geen verschil op de referenties); tests doen wat hun naam zegt; de grype-test hangt niet meer af van de datum en een verlopen acceptatie opent een issue; de scan telt alleen vondsten in pakketten die de plugin uitlevert; de ruff-hooks lopen via pixi en de CI draait de overige pre-commit-controles. De workflows zijn niet op GitHub uitgeprobeerd. |
+| 64 | `core/profile_match_a.py` | `len(hlijn)` en `hlijn[0]` bestaan in shapely 2 niet voor een multigeometrie; de fout werd ingeslikt en de overbreedte was altijd 0. | De delen komen uit `.geoms` (werkt in shapely 1.7 en 2.x); een fout wordt gelogd. Vergeleken op Bergermeer en Oudorp: de nieuwe code onder shapely 2.2 geeft dezelfde overbreedte als de oude onder shapely 1.7 (5.493 en 4.350 rijen groter dan 0; drie rijen verschillen door de nieuwere GEOS). De tak met drie lijnstukken (stuk 1 en 2 in plaats van 0 en 2) is ongewijzigd en komt in beide databases niet voor. Zie de indeling. |
+| 79 | `core/theoretical_profiles.py`, `gui/views/input_widget.py` | Globale `getcontext().prec = 8`; `Decimal`-waarden uit een float; vergelijkingen van een `Decimal` met de float `0.05`. | Constanten uit tekst, waarden uit de database via `to_decimal`, de precisie alleen binnen de berekening (`met_rekenprecisie`). De varianten van de drie volledige databases zijn rij voor rij gelijk (Oudorp 25.719, Bergermeer 164.675, Geestmerambacht 594.305). Een float32-breedte als 10.500000095 wordt niet afgerond; afronden zou één verhang wijzigen (631,96 naar 631,97). |
+| 82 | `db/legger_database.py`, `db/sqlalchemy_add_columns.py`, `gui/views/polder_selection.py` | De controle op afwijkende kolommen vergeleek de database met zichzelf. | Vergelijking met de modellen; afwijkingen in het log en als één waarschuwing in de berichtenbalk bij "kies leggerdatabase". Typen die SQLite gelijk behandelt, `NOT NULL` en `geselecteerd.hydro_verhang` tellen niet mee; de drie volledige databases geven geen melding. |
+| 94 | `gui/views/legger_network_handlers.py`, `loop_rec` | Het hydrovak direct onder een splitsing met drie of meer aftakkingen ontbrak in het gekleurde traject. | Een tak-regel wordt overgeslagen zonder een regel op te schuiven. Alleen de kaartweergave. |
+| 134 | `gui/views/legger_network_handlers.py`, `_commit` | Een commit kan mislukken met `database is locked` terwijl de kaart tekent (journal mode `delete`). Eén keer gemeten in de tests (ongeveer 1 op 10, met meerdere processen tegelijk); bij een tweede poging niet op te roepen (0 van ruim 250). | Eén plek voor de commits van het leggerscherm: eerst het tekenen stoppen, bij een vergrendeling één keer herhalen, daarna de kaart verversen. Het kijkprofiel en het rekenvenster schrijven via een eigen verbinding en zijn niet gedekt. Niet in QGIS geprobeerd. |
+| 135 | doortrekken "bovenstrooms (met zijtakken)" | Waarneming dat ook andere takken wijzigen. | Vervallen: nagegaan op de testset tegen het netwerk; er wordt niets gewijzigd dat niet bovenstrooms ligt. Het stopt bij de grens van het peilgebied en volgt het categoriefilter. |
 | 125 | `tests/conftest.py` | `test_undo_redo_en_wissen` faalde één keer onverklaard. | Oorzaak gevonden (punt 134). In de tests tekent de kaart niet, worden kaartlagen opgeruimd en faalt een test als de plugin een fout logt. |
 
 ## Opgelost op 20 december 2026
