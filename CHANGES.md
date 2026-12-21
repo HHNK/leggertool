@@ -21,6 +21,9 @@ leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uit
 - De plugin vraagt minimaal QGIS 3.34.
 
 ### Gewijzigd
+- De knoppenbalk van het leggerscherm loopt door op een volgende rij als het venster te smal
+  is. Met de onderdelen los kan het leggerscherm smaller, zodat het naast of achter de grafieken
+  en de varianten past in plaats van eroverheen te tekenen.
 - Undo, redo en wissen van de profielkeuze zijn herzien. Hoort een stap bij een ander gebied
   of een ander categoriefilter, dan vraagt de tool of daarheen geschakeld moet worden.
 - De dieptereeks van de profielvarianten loopt tot en met de maximale diepte. Bij opnieuw
