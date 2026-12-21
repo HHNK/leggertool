@@ -1,8 +1,11 @@
 """SQL van de views in de leggerdatabase en een correctie van handmatige profielvarianten."""
 
+import logging
 import sqlite3
 
 from legger.core.theoretical_profiles import calc_pitlo_griffioen
+
+log = logging.getLogger(__name__)
 
 
 def create_legger_views(conn: sqlite3.Connection):
@@ -246,7 +249,9 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     aan de bodembreedte, wordt de hydraulische bodembreedte opnieuw afgeleid uit waterbreedte,
     hydraulische diepte en talud en wordt het verhang leeggemaakt. Daarna wordt voor alle handmatige
     varianten zonder verhang het verhang bij afvoer en bij inlaat opnieuw berekend met
-    ``calc_pitlo_griffioen``.
+    ``calc_pitlo_griffioen``. Een variant met een lege of onbekende begroeiingsvariant of een lege
+    hydraulische maat (talud, bodembreedte of diepte) wordt daarbij overgeslagen, met een waarschuwing
+    in het log; het verhang blijft dan leeg.
 
     Parameters
     ----------
@@ -311,6 +316,20 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
         hydraulische_bodembreedte = variant["hydraulische_bodembreedte"]
         hydraulische_diepte = variant["hydraulische_diepte"]
         begroeiingsvariant_id = variant["begroeiingsvariant_id"]
+
+        if begroeiingsvariant_id not in begroeiingsvariants or None in (
+            hydraulische_talud,
+            hydraulische_bodembreedte,
+            hydraulische_diepte,
+        ):
+            # een onvolledige variant mag het openen van de database niet afbreken
+            log.warning(
+                "Handmatige variant %s overgeslagen bij het herberekenen van het verhang: "
+                "begroeiingsvariant %s onbekend of hydraulische maat leeg",
+                variant_id,
+                begroeiingsvariant_id,
+            )
+            continue
 
         friction_manning = begroeiingsvariants[begroeiingsvariant_id]["friction_manning"]
         friction_begroeiing = begroeiingsvariants[begroeiingsvariant_id]["friction_begroeiing"]

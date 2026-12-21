@@ -17,7 +17,7 @@ def create_and_upgrade(engine, metadata):
     """Breng de database in lijn met de modellen, voor zover dat zonder verlies kan.
 
     Een tabel die nog niet bestaat wordt aangemaakt. Bij een bestaande tabel worden ontbrekende
-    kolommen toegevoegd met ``ALTER TABLE``. Kolommen waarvan de specificatie in de database afwijkt
+    kolommen toegevoegd met ``ALTER TABLE``, in de volgorde waarin ze in het model staan. Kolommen waarvan de specificatie in de database afwijkt
     van het model en kolommen die wel in de database maar niet in het model staan, worden alleen als
     waarschuwing gelogd.
 
@@ -32,8 +32,7 @@ def create_and_upgrade(engine, metadata):
     -----
     Lukt het toevoegen van een kolom niet, om welke reden ook, dan wordt dat alleen als waarschuwing
     gelogd. Een kolom met een constraint wordt daardoor niet toegevoegd.
-    Na een ``CompileError`` bij het vergelijken van een kolom gaat de vergelijking verder met de
-    specificaties die nog van een eerdere kolom over zijn.
+    Geeft het vergelijken van een kolom een ``CompileError``, dan wordt die kolom overgeslagen.
     De waarschuwingen over afwijkende en overtollige kolommen verschijnen alleen als ``metadata``
     de modellen zelf bevat. De plugin geeft de metadata uit ``LeggerDatabase.get_metadata`` mee,
     waarin de kolommen uit de database die van de modellen al hebben vervangen; dan zijn er geen
@@ -55,7 +54,8 @@ def create_and_upgrade(engine, metadata):
             model_columns = _column_names(model_table)
             db_columns = _column_names(db_table)
 
-            to_create = model_columns - db_columns
+            # in de volgorde van het model, zodat de kolommen in elke database gelijk komen te staan
+            to_create = [column.name for column in model_table.c if column.name not in db_columns]
             to_remove = db_columns - model_columns
             to_check = db_columns.intersection(model_columns)
 
@@ -90,6 +90,7 @@ def create_and_upgrade(engine, metadata):
                     db_col_spec = ddl_c.get_column_specification(db_column)
                 except exc.CompileError:
                     log.debug("error in compiling  %s.%s" % (model_table.name, model_column.name))
+                    continue
 
                 model_col_spec = re.sub(r"[(][\d ,]+[)]", "", model_col_spec)
                 db_col_spec = re.sub(r"[(][\d ,]+[)]", "", db_col_spec)

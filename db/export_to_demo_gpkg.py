@@ -67,8 +67,6 @@ def write_view_to_geopackage(sqlite_path, output_path, view_name=VIEW_NAME):
     # opties voor het wegschrijven naar GeoPackage
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName = "GPKG"
-    options.crs = vlayer.crs()  # Behoud het CRS van de virtuele laag
-    options.writeBBox = False
 
     # velden met een decimaal getal, met hun precisie
     double_fields = [

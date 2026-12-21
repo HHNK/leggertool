@@ -113,14 +113,18 @@ class LeggerDatabase(object):
         Notes
         -----
         Het inlezen gebeurt met ``extend_existing=True``: een kolom die in de database staat
-        vervangt de gelijknamige kolom van het model, en kolommen en tabellen die alleen in de
-        database staan komen erbij. Kolommen die alleen in het model staan blijven staan.
+        vervangt de gelijknamige kolom van het model, en kolommen die alleen in de database staan
+        komen erbij. Kolommen die alleen in het model staan blijven staan. Alleen de tabellen van
+        de modellen worden ingelezen; andere tabellen in de database (zoals de virtuele tabellen
+        van SpatiaLite) blijven buiten de metadata.
         """
         metadata = copy.deepcopy(Base.metadata)
         if engine is None:
             engine = self.engine
 
-        metadata.reflect(extend_existing=True, bind=engine)
+        # alleen de tabellen van de modellen: een virtuele tabel als KNN2 is in een oudere SpatiaLite
+        # niet in te lezen en heeft de plugin niet nodig
+        metadata.reflect(extend_existing=True, bind=engine, only=lambda name, _: name in Base.metadata.tables)
         return metadata
 
     def get_session(self):

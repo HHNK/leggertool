@@ -25,6 +25,10 @@ from legger.db.legger_database import LeggerDatabase
 log = logging.getLogger(__name__)
 
 
+class ImportMisluktError(RuntimeError):
+    """De import uit DAMO is gestopt omdat brontabellen ontbreken; de tekst is bedoeld voor de gebruiker."""
+
+
 class CreateLeggerSpatialite(object):
     """Maakt een leggerdatabase (SpatiaLite) uit een export van DAMO in een bestandsgeodatabase.
 
@@ -74,8 +78,13 @@ class CreateLeggerSpatialite(object):
         Returns
         -------
         list of str
-            Namen van de brontabellen waarvoor ``ogr2ogr`` een foutcode gaf. Leeg als alles is
-            ingelezen. De import gaat bij een foutcode door.
+            Namen van de brontabellen waarvoor ``ogr2ogr`` een foutcode gaf, terwijl de tabel wel is
+            aangemaakt. Leeg als alles is ingelezen.
+
+        Raises
+        ------
+        ImportMisluktError
+            Als een brontabel na het kopiëren ontbreekt. De nieuwe database is dan weer verwijderd.
         """
         # Volgende activiteiten:
         # stap 1: aanmaken lege sqlite met de juiste tabellen en de juiste kolommen in tabellen lukt niet in mijn testomgeving.
@@ -83,6 +92,17 @@ class CreateLeggerSpatialite(object):
 
         # Stap 2: Laad data uit DAMO in spatialite
         mislukte_tabellen = self.dump_gdb_to_spatialite()
+
+        ontbrekend = self.ontbrekende_brontabellen()
+        if ontbrekend:
+            self.verwijder_database()
+            raise ImportMisluktError(
+                "Aanmaken van de leggerdatabase is gestopt: deze tabellen zijn niet ingelezen uit de "
+                "DAMO-export: {0}. Controleer of ze in '{1}' staan en of ogr2ogr is gevonden ({2}); "
+                "de uitvoer van ogr2ogr staat in het log. Er is geen leggerdatabase aangemaakt.".format(
+                    ", ".join(ontbrekend), self.filepath_DAMO, self.ogr_exe
+                )
+            )
 
         # Stap 3: vul tabellen met queries
         self.vul_queries()
@@ -119,6 +139,35 @@ class CreateLeggerSpatialite(object):
         # Make new database
         self.db.create_db()
 
+    def ontbrekende_brontabellen(self):
+        """Geef de brontabellen waarvan de tabel ``imp_<naam>`` niet in de leggerdatabase staat.
+
+        Returns
+        -------
+        list of str
+            Namen uit ``self.tables``, in die volgorde; leeg als alle tabellen er zijn.
+        """
+        session = self.db.get_session()
+        aanwezig = {
+            row[0].lower() for row in session.execute(text("SELECT name FROM sqlite_master WHERE type = 'table'"))
+        }
+        session.close()
+        return [table for table in self.tables if "imp_{0}".format(table.lower()) not in aanwezig]
+
+    def verwijder_database(self):
+        """Verwijder het bestand van de leggerdatabase, na een import die niet af te maken is.
+
+        Notes
+        -----
+        Lukt het verwijderen niet (bijvoorbeeld omdat het bestand nog in gebruik is), dan wordt dat
+        alleen gelogd.
+        """
+        self.db.engine.dispose()
+        try:
+            os.remove(self.database_path)
+        except OSError:
+            log.warning("onvolledige leggerdatabase %s kon niet worden verwijderd", self.database_path)
+
     def dump_gdb_to_spatialite(self):
         """Kopieer de brontabellen met ``ogr2ogr`` naar tabellen ``imp_<naam>`` in de leggerdatabase.
 
@@ -129,7 +178,8 @@ class CreateLeggerSpatialite(object):
 
         Notes
         -----
-        Een foutcode van ``ogr2ogr`` wordt gelogd; de import gaat door met de volgende tabel.
+        Een foutcode van ``ogr2ogr`` wordt gelogd, met de foutuitvoer van ``ogr2ogr``; het kopiëren
+        gaat door met de volgende tabel.
         """
         mislukte_tabellen = []
 
@@ -152,12 +202,15 @@ class CreateLeggerSpatialite(object):
             log.info(cmd)
             print(cmd)
 
-            ret = subprocess.call(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            # de uitvoer wordt uitgelezen: een volle pipe laat ogr2ogr anders wachten
+            result = subprocess.run(cmd, shell=True, capture_output=True, text=True, errors="replace")
+            ret = result.returncode
 
             if ret != 0:
                 msg = "ogr2ogr return code was '{ret}' unequal to 0 for table '{table}'".format(ret=ret, table=table)
                 mislukte_tabellen.append(table)
                 log.error(msg)
+                log.error("uitvoer van ogr2ogr voor tabel '%s': %s", table, (result.stderr or result.stdout).strip())
 
         return mislukte_tabellen
 
@@ -166,7 +219,8 @@ class CreateLeggerSpatialite(object):
 
         Vult profielpunten, profielen, kenmerken, hydrovakken, waterdelen, peilen en duikers, en maakt de
         tabel ``debiet_3di``. Koppelt daarna de 3Di-debieten aan de hydrovakken op basis van punten langs
-        het hydrovak (uitkomst in ``debiet_score_matched`` en ``score``), zet het debiet van het hydrovak
+        het hydrovak (uitkomst in ``debiet_score_matched`` en ``score``; per hydrovak de 3Di-lijn met
+        de hoogste score, bij gelijke score die met het grootste debiet), zet het debiet van het hydrovak
         en neemt diepte en bodemhoogte over uit de gemeten profielen. Als laatste worden de punten
         verwijderd van profielen waarvan een meting minder dan vier punten heeft.
 
@@ -305,7 +359,7 @@ class CreateLeggerSpatialite(object):
              hoogtebinnenonderkantbene,
              hoogtebinnenonderkantbov,
              vormkoker,
-             "0",
+             '0',
              geometry
          FROM imp_duikersifonhevel
          """)
@@ -360,7 +414,12 @@ class CreateLeggerSpatialite(object):
                             FROM link
                             GROUP BY h_id, d_id
                             ORDER BY h_id, 3 DESC, 4 DESC),
-                    linked as (SELECT distinct * FROM score WHERE cnt >= 2 GROUP BY h_id),
+                    linked as (SELECT h_id, d_id, score, flow, cnt
+                            FROM (SELECT score.*,
+                                         row_number() OVER (PARTITION BY h_id ORDER BY score DESC, flow DESC, d_id) as nr
+                                  FROM score
+                                  WHERE cnt >= 2)
+                            WHERE nr = 1),
                     matched as (SELECT
                                     h.id as hydro_id,
                                     CASE WHEN Line_Locate_Point(h.geometry, st_startpoint(d.geometry)) <= Line_Locate_Point(h.geometry, st_endpoint(d.geometry))

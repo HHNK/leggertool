@@ -13,7 +13,8 @@ from legger.gui.user_message import messagebar_message
 def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
     """Laat de gebruiker een GeoPackage kiezen en schrijf de DAMO-view daarheen.
 
-    De map van het gekozen bestand wordt onthouden voor de volgende keer. Kiest de gebruiker niets,
+    De map van het gekozen bestand wordt onthouden voor de volgende keer; is er nog geen map
+    onthouden, dan begint de dialoog in de thuismap. Kiest de gebruiker niets,
     dan gebeurt er verder niets. Het resultaat of de fout van het schrijven wordt in de
     berichtenbalk gemeld.
 
@@ -35,10 +36,8 @@ def export_sqlite_view_to_geopackage(sqlite_path, parent=None):
     De view zelf wordt hier niet aangemaakt of bijgewerkt.
     """
     settings = QSettings("leggertool", "filepaths")
-    try:
-        init_path = settings.value("last_used_damo_export_path", type=str)
-    except Exception:
-        init_path = os.path.expanduser("~")  # get path to respectively "user" folder
+    # zonder bewaarde map begint de dialoog in de thuismap van de gebruiker
+    init_path = settings.value("last_used_damo_export_path", os.path.expanduser("~"), type=str)
 
     output_path, _ = QFileDialog.getSaveFileName(
         parent, "Selecteer of maak het output GeoPackage bestand", init_path, "GeoPackage Files (*.gpkg)"

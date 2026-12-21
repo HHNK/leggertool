@@ -9,6 +9,17 @@ from sqlalchemy.orm import declarative_base, relationship
 Base = declarative_base()
 
 
+def utc_nu():
+    """Geef het huidige tijdstip in UTC, zonder tijdzone.
+
+    Returns
+    -------
+    datetime.datetime
+        Tijdstip in UTC zonder ``tzinfo``, gelijk aan wat het verouderde ``datetime.utcnow`` gaf.
+    """
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
 class BegroeiingsVariant(Base):
     """Tabel ``begroeiingsvariant``: een begroeiingsgraad waarvoor profielvarianten worden berekend.
 
@@ -383,7 +394,7 @@ class GeselecteerdeProfielen(Base):
 
     hydro_id = Column(Integer, ForeignKey(HydroObject.__tablename__ + ".id"), primary_key=True, index=True)
     variant_id = Column(String(), ForeignKey(Varianten.__tablename__ + ".id"), index=True)
-    selected_on = Column(DateTime, default=datetime.datetime.utcnow)
+    selected_on = Column(DateTime, default=utc_nu)
     tot_verhang = Column(Float)
 
     hydro = relationship(HydroObject, back_populates="geselecteerd")
