@@ -11,6 +11,11 @@ naast [bevindingen.md](bevindingen.md).
 
 ## Raakt de uitkomst of de gebruiker
 
+Stand op 21 december 2026: hersteld zijn de kolom `waarschuwing` in de export (punt 35), de
+kale `except` en de `CompileError` in `db/sqlalchemy_add_columns.py` (punten 23 en 82), de reden
+in het kijkprofiel (punt 100) en `make_type` (punt 112). De overige regels zijn nog niet
+ingedeeld naar effect op het aanwijzen (punt 36).
+
 | Bestand, functie | Wat |
 |---|---|
 | `db/export_to_demo_gpkg.py`, `write_view_to_geopackage` | De kolom `waarschuwing` staat in de view `hydroobj_sel_export_damo`, maar niet in de vaste veldenlijst van de export en komt dus niet in het GeoPackage. De changelog van 2.2.0 zegt dat de kolom in de DAMO-export staat. Gecontroleerd in de code en in `tests/testset/referentie/07_damo_export/`. Opgelost, zie bevinding 35. |
