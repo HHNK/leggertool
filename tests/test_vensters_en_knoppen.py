@@ -459,6 +459,30 @@ def test_aanmaken_zonder_damo_map_laat_pad_en_instelling_staan(iface, tmp_path, 
     venster.close()
 
 
+def test_aanmaken_met_ontbrekende_brontabel_geeft_melding(iface, tmp_path, monkeypatch):
+    """Stopt de import op een ontbrekende brontabel, dan volgt een melding en is er geen database gekozen (punt 83)."""
+    meldingen = []
+    monkeypatch.setattr(polder_selection, "messagebar_message", lambda *args, **kwargs: meldingen.append(args))
+
+    def mislukt(self):
+        raise polder_selection.ImportMisluktError("deze tabellen zijn niet ingelezen: imp_hydroobject")
+
+    monkeypatch.setattr(polder_selection.CreateLeggerSpatialite, "full_import_ogr2ogr", mislukt)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (str(tmp_path / "legger.sqlite"), ""))
+    venster, root_tool = maak_keuzevenster(iface)
+    damo = tmp_path / "damo.gdb"
+    damo.mkdir()
+    venster.var_text_DAMO.setText(str(damo))
+    tekst_voor = venster.var_text_leggerdatabase.text()
+
+    venster.create_spatialite_database()
+
+    assert meldingen == [("Aanmaken leggerdatabase mislukt", "deze tabellen zijn niet ingelezen: imp_hydroobject")]
+    assert venster.var_text_leggerdatabase.text() == tekst_voor
+    assert root_tool.polder_datasource is None
+    venster.close()
+
+
 def test_kiezen_meldt_database_pas_na_bijwerken(ketendatabase, iface, monkeypatch):
     volgorde = []
 

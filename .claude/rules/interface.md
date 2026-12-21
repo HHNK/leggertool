@@ -17,9 +17,10 @@ paths:
   delen via `self`: `_ui`, `_handlers`, `_undo`, `_tree` en `_variants`.
   `gui/views/legger_network_controls.py` is geen mixin: daar staan constanten en hulpwidgets.
 - Geen bestand in `gui` boven 1000 regels (`tests/test_lagen.py`). Rekenlogica hoort in `core`.
-- Binnen `LeggerWidget.__init__` staan modellen, kaartlagen en signalen door elkaar, en
-  signalen gaan tijdens de opbouw al af. Verander de volgorde van die regels niet zonder de
-  scenario's in `tests/test_scenarios.py` te draaien.
+- `LeggerWidget.__init__` heeft een vaste volgorde: toestand, modellen en sessie, widgets,
+  kaartlagen en netwerk, inhoud van gebiedenboom en zoekveld, signalen koppelen
+  (`_connect_signals`) en als laatste de beginstand (het eerste gebied kiezen). Koppel
+  signalen niet eerder; draai na een wijziging de scenario's in `tests/test_scenarios.py`.
 - De schermen zijn vastgelegd als tekst in `tests/testset/referentie/schermen/`. Een nieuwe
   knop, kolom of tekst wijzigt die referentie; dat is een bewuste wijziging en gaat via
   overleg (skill `tests-lokaal`).

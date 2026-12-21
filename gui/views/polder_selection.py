@@ -14,7 +14,7 @@ from legger.db.legger_views import (
     create_legger_views,
     update_handmatige_varianten_oude_versie,
 )
-from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
+from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite, ImportMisluktError
 from legger.gui.user_message import messagebar_message
 from legger.gui.window_utils import keep_above_qgis
 
@@ -345,6 +345,7 @@ class PolderSelectionWidget(QWidget):
 
             raise Exception("Geselecteerde DAMO database mist")
 
+        tekst_voor = self.var_text_leggerdatabase.text()
         self.var_text_leggerdatabase.setText(database)
         settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
 
@@ -353,7 +354,13 @@ class PolderSelectionWidget(QWidget):
             database,
         )
 
-        mislukte_tabellen = legger_class.full_import_ogr2ogr()
+        try:
+            mislukte_tabellen = legger_class.full_import_ogr2ogr()
+        except ImportMisluktError as fout:
+            # er is geen database aangemaakt: het tekstveld toont weer de vorige
+            self.var_text_leggerdatabase.setText(tekst_voor)
+            messagebar_message("Aanmaken leggerdatabase mislukt", str(fout), level=2, duration=0)
+            return
 
         # set root_tool as last, because this triggers other actions
         self.root_tool.polder_datasource = database
