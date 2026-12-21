@@ -71,7 +71,7 @@ def classFactory(iface):  # pylint: disable=invalid-name
     """
     from legger.gui.qlogging import setup_logging
 
-    from .qgistools_plugin import Legger
+    from legger.qgistools_plugin import Legger
 
     setup_logging()
     return Legger(iface)
