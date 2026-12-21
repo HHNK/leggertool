@@ -70,7 +70,6 @@ def classFactory(iface):  # pylint: disable=invalid-name
         Het hoofdobject van de plugin.
     """
     from legger.gui.qlogging import setup_logging
-
     from legger.qgistools_plugin import Legger
 
     setup_logging()
