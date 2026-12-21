@@ -47,7 +47,8 @@ def try_round(value_or_function, decimals=0, default_value=None):
 def make_type(value, typ, default_value=None, round_digits=None, factor=1):
     """Zet een waarde om naar een type, met een standaardwaarde voor ``None`` en Qt ``NULL``.
 
-    Getallen (``float`` en ``int``) worden vermenigvuldigd met ``factor`` en afgerond.
+    Getallen (``float`` en ``int``) worden vermenigvuldigd met ``factor`` en, als ``round_digits``
+    is opgegeven, afgerond.
 
     Parameters
     ----------
@@ -58,7 +59,7 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
     default_value : object, optional
         Waarde als ``value`` ``None`` of ``NULL`` is, of als omzetten niet lukt.
     round_digits : int, optional
-        Aantal decimalen waarop wordt afgerond.
+        Aantal decimalen waarop wordt afgerond; zonder opgave wordt niet afgerond.
     factor : float or int, optional
         Vermenigvuldigingsfactor.
 
@@ -66,12 +67,6 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
     -------
     object
         De omgezette waarde of ``default_value``.
-
-    Notes
-    -----
-    De voorwaarde ``if round is not None`` test de ingebouwde functie ``round`` en niet
-    ``round_digits``; ze is altijd waar. Getallen worden dus altijd afgerond, en zonder
-    ``round_digits`` op een geheel getal.
     """
     if value is None or value == NULL:
         return default_value
@@ -81,7 +76,7 @@ def make_type(value, typ, default_value=None, round_digits=None, factor=1):
             float,
             int,
         ):
-            if round is not None:
+            if round_digits is not None:
                 return round(factor * output, round_digits)
             else:
                 return factor * output

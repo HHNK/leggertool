@@ -20,6 +20,9 @@ from qgis.core import Qgis, QgsApplication, QgsMessageLog
 LOGFILE_NAME = "legger-qgis-log.txt"
 PYTHON_FORMAT = "%(name)s %(levelname)s %(message)s"
 QGIS_FORMAT = "%(name)s\n%(message)s"  # Note: split over two lines.
+#: Attribuut waaraan ``setup_logging`` de handlers herkent die het zelf heeft toegevoegd. Een
+#: attribuut en geen lijst in de module, omdat de module bij het herladen opnieuw wordt geladen.
+HANDLER_MARKER = "_legger_handler"
 
 
 logger = logging.getLogger(__name__)
@@ -71,8 +74,9 @@ def setup_logging():
     """Stel de logging van Python en van QGIS in.
 
     Wordt aangeroepen vanuit ``legger.classFactory``, die QGIS aanroept bij het laden van de
-    plugin. Elke aanroep voegt de handlers opnieuw toe; eerdere handlers worden niet weggehaald,
-    dus na het herladen van de plugin verschijnen logregels dubbel.
+    plugin. De handlers van een eerdere aanroep (herkenbaar aan het attribuut
+    ``HANDLER_MARKER``) worden eerst weggehaald en gesloten, zodat logregels na het herladen van
+    de plugin niet dubbel verschijnen.
 
     Alle logging van Python gaat naar de console en naar een logbestand; bij elke start begint
     het bestand opnieuw. In het meldingenpaneel van QGIS komen alleen de meldingen van deze
@@ -81,6 +85,12 @@ def setup_logging():
     root_logger = logging.getLogger("")
     our_plugin_logger = logging.getLogger("legger")
     verbose_pyqt_logger = logging.getLogger("PyQt5.uic")
+
+    for existing_logger in (root_logger, our_plugin_logger):
+        for handler in list(existing_logger.handlers):
+            if getattr(handler, HANDLER_MARKER, False):
+                existing_logger.removeHandler(handler)
+                handler.close()
 
     # Python's default log level is WARN, but we also want to see DEBUG
     # messages.
@@ -106,4 +116,8 @@ def setup_logging():
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(python_formatter)
     root_logger.addHandler(file_handler)
+
+    for handler in (stream_handler, qgis_log_handler, file_handler):
+        setattr(handler, HANDLER_MARKER, True)
+
     logger.info("Started logfile: %s", logfile_path())

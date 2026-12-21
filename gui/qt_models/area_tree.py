@@ -36,9 +36,12 @@ class area_class(object):
         Returns
         -------
         str
-            De omschrijving.
+            De omschrijving; ``"area - None"`` voor een peilgebied zonder streefpeil.
         """
-        return "area - %.2f" % (self.get("target_level"))
+        target_level = self.get("target_level")
+        if target_level is None:
+            return "area - None"
+        return "area - %.2f" % target_level
 
     def data(self, column_nr, qvalue=False):
         """Geef de waarde van een kolom; gebruikt door het Qt-model.
@@ -184,8 +187,12 @@ class AreaTreeModel(BaseTreeModel):
     Notes
     -----
     De oorspronkelijke docstring beschreef een afgevlakte boom van hydrovakken met functies voor
-    boven- en benedenstrooms; die functies staan niet in deze klasse. Het attribuut ``selected``
-    wordt niet in ``__init__`` gezet, maar pas in ``data_change_post_process``.
+    boven- en benedenstrooms; die functies staan niet in deze klasse.
+
+    Attributes
+    ----------
+    hover, selected : AreaTreeItem or None
+        De knoop onder de muisaanwijzer en de geselecteerde knoop.
     """
 
     def __init__(self, parent=None, root_item=None, item_class=AreaTreeItem, headers=HORIZONTAL_HEADERS):
@@ -196,6 +203,7 @@ class AreaTreeModel(BaseTreeModel):
         self.ep = None
         self.sp = None
         self.hover = None
+        self.selected = None
 
     def data(self, index, role):
         """Geef de gegevens van een veld (verplichte functie van ``QAbstractItemModel``).
@@ -244,7 +252,8 @@ class AreaTreeModel(BaseTreeModel):
     def data_change_post_process(self, index, to_index):
         """Bewaar na een wijziging de knoop onder de muisaanwijzer of de geselecteerde knoop.
 
-        Bij de velden ``hover`` en ``selected`` worden alle cellen van de rij opnieuw getekend.
+        Gaat het vinkje uit bij de bewaarde knoop, dan wordt de verwijzing ``None``. Bij de velden
+        ``hover`` en ``selected`` worden alle cellen van de rij opnieuw getekend.
 
         Parameters
         ----------
@@ -259,6 +268,8 @@ class AreaTreeModel(BaseTreeModel):
             value = self.data(index, Qt.CheckStateRole)
             if value:
                 self.hover = index.internalPointer()
+            elif index.internalPointer() == self.hover:
+                self.hover = None
 
             for colnr in range(0, len(HORIZONTAL_HEADERS)):
                 self.tree_widget.update(self.index(index.row(), colnr, index.parent()))
@@ -267,6 +278,8 @@ class AreaTreeModel(BaseTreeModel):
             value = self.data(index, Qt.CheckStateRole)
             if value:
                 self.selected = index.internalPointer()
+            elif index.internalPointer() == self.selected:
+                self.selected = None
 
             for colnr in range(0, len(HORIZONTAL_HEADERS)):
                 self.tree_widget.update(self.index(index.row(), colnr, index.parent()))

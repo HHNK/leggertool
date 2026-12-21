@@ -187,7 +187,7 @@ class LeggerTreeModel(BaseTreeModel):
                     return None
             elif self.headers[index.column()].get("field_type") != CHECKBOX_FIELD:
                 return item.data(index.column())
-        elif role == Qt.TextColorRole:
+        elif role == Qt.ForegroundRole:
             if item.hydrovak.get("soort_vak") == 4:
                 return QBrush(QColor(*settings.PSEUDOVAK_COLOR))
         elif role == Qt.FontRole:

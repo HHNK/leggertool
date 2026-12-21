@@ -388,7 +388,14 @@ class BaseModel(QAbstractTableModel):
             Per rij een dictionary van veldnaam naar waarde.
         signal : bool, optional
             Bij ``False`` worden de Qt-signalen voor het invoegen niet verstuurd.
+
+        Notes
+        -----
+        Bij een lege lijst gebeurt er niets en gaan er geen signalen uit.
         """
+        if not data_items:
+            return
+
         if signal:
             self.beginInsertRows(QModelIndex(), self.rowCount(), self.rowCount() + len(data_items) - 1)
 
