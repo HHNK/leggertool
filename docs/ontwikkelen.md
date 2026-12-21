@@ -8,7 +8,7 @@ pre-commit. Een losse QGIS-installatie is voor de tests niet nodig.
 ```bash
 pixi install            # eenmalig: haalt QGIS en de tools op
 pixi run postinstall    # eenmalig: zet de pre-commit-hooks
-pixi run test           # de tests, ongeveer 10 seconden
+pixi run test           # de tests, ongeveer 30 seconden
 ```
 
 Wat er op de machine moet staan: `.claude/vereiste-tools.md`.

@@ -3,6 +3,39 @@
 Punten die tijdens de refactor opvallen. Open punten zijn bewust niet opgelost: ze vormen de
 startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitHub-ticket.
 
+## Indeling van de open punten (21 december 2026)
+
+Vastgesteld met de opdrachtgever. De vraag is steeds of een punt de uitkomst van het aanwijzen
+van de legger kan beïnvloeden of hebben beïnvloed: netwerkbepaling, debietverdeling, varianten,
+standaardprofielen, het gekozen profiel en het verhang. Opmerkingen en het kijkprofiel tellen
+daarbij niet mee.
+
+**Mogelijk effect, later onderzoeken (ook met terugwerkende kracht); de code blijft tot dan
+ongewijzigd:** 11, 60, 63, 64, 65, 66, 67, 75, 116.
+
+**Mogelijk effect gehad, inmiddels hersteld; meenemen in het onderzoek met terugwerkende
+kracht:**
+
+| Punt | Wat kan er in een bestaande database staan |
+|---|---|
+| 92 | Na een wissel van het categoriefilter kon doortrekken profielen wijzigen bij hydrovakken die niet in de getoonde boom stonden. |
+| 102 | Een handmatig profiel met eigen talud dat via "Bewerk profiel" opnieuw is opgeslagen, heeft het standaardtalud gekregen; de oorspronkelijke variant staat nog in `varianten`. |
+| 105 | Een open rekenvenster werkte na een databasewissel door op de vorige database. |
+| 69, 70 | Alleen als het zomerpeil onder het streefpeil ligt: `verhang_inlaat` 999 of een betekenisloos getal, soms een bredere variant dan nodig. De datacontrole meldt zulke hydrovakken nu. |
+| 74 | Bij handmatige startknopen op gelijke afstand kon de route en daarmee `tot_verhang` per run verschillen. |
+| 76 | Zonder ruimtelijke index op `hydroobject` zijn peilen niet afgeleid. |
+| 77 | Een duiker op een knooppunt kan bij het andere hydrovak zijn geteld: 1 cm in `tot_verhang`. |
+| 73 | In `profielfiguren` kunnen rijen ontbreken (fit en overdiepte van varianten na een fout). |
+
+**Mogelijk effect, nog open en nog te beoordelen:** 68 (snappen in een keten), 71 (dubbele of
+lege code), 78 (taludvoorkeur), 79 (overige `Decimal` uit een float), 80 (verhang van
+handmatige varianten), 135 en 136 (waarnemingen).
+
+**Geen effect:** 12, 19, 81, 82, 83, 84, 85, 86, 88, 89, 90, 91, 93, 94 tot en met 101, 103, 104,
+106 tot en met 115, 117 tot en met 126, 134 en 137. Punt 87 raakt alleen de DAMO-export.
+
+**Testen of nog beoordelen:** 34, 36.
+
 ## Open
 
 | Nr | Waar | Wat | Vermoedelijk gevolg |
@@ -10,13 +43,8 @@ startlijst voor de inhoudelijke review daarna en gaan aan het eind naar een GitH
 | 11 | `core/network.py`, `Network.force_direction` | Startknopen krijgen in de boom lijnnummer `-1`. Verderop wordt dat nummer gebruikt als index (`self.graph.line(line_nr)`), en `-1` is in Python de laatste lijn van de lijst. Die laatste lijn wordt daardoor behandeld als de lijn van elke startknoop en kan worden omgekeerd en op "richting geforceerd" gezet. | De uitkomst van het herverdelen hangt af van de volgorde van de lijnen. In het testnetwerk met lus krijgt de uitstroomlijn 0,0000001 in plaats van 2,6 m³/s (verwachting van de oude test). Het huidige gedrag is vastgelegd in `tests/test_gradient_graph.py`, voor twee volgordes. |
 | 12 | `tests/test_network.py` (verwijderd op 19 december 2026) | De oude tests op de boomopbouw (`cum_weight`, `min_category_in_path`, `upstream_arcs`) zijn niet overgenomen: de boom heeft in de huidige code een andere opbouw en deze uitkomsten bestaan daar niet in die vorm. De oude verwachtingen staan in de git-geschiedenis. | De boomopbouw wordt vastgelegd met de referentie-uitkomsten op de kleine testset. |
 | 19 | pyqtgraph 0.13.7 samen met QGIS | Bij het verwijderen van een lijn uit een grafiek (bijvoorbeeld bij undo, of bij het wisselen van hydrovak) verschijnt `TypeError: unable to convert a QVariant back to a Python object` uit `pyqtgraph/graphicsItems/GraphicsObject.py`, `itemChange`. Oorzaak: zodra `qgis.core` is geladen geeft PyQt een lege waarde door als `QVariant` (de NULL-afhandeling van QGIS), en pyqtgraph kan die niet teruggeven. Te reproduceren met alleen pyqtgraph en `import qgis.core`, zonder code van de plugin; het komt dus niet door de vervanging van `QVariant.…` door `QMetaType.…` (punt 5). Daarnaast: `QPen::setWidthF: Setting a pen width that is out of range`. | Alleen foutregels in het log; de grafiek wordt goed bijgewerkt. Treedt vermoedelijk ook in QGIS zelf op. |
-| 21 | `gui/views/input_widget.py` | Het venster "Aangepast profiel" bewaart talud en begroeiingsgraad in de instellingen; een volgend hydrovak opent daardoor met de keuzes van het vorige. | Bewust gedrag of niet: nagaan. In de tests worden de instellingen per test leeggemaakt. |
-| 32 | logboek | Modules met `logging.getLogger("legger." + __name__)` of `getLogger(__name__)` krijgen door de verplaatsing een andere loggernaam (bijvoorbeeld `legger.legger.core.theoretical_profiles` in plaats van `legger.legger.utils.theoretical_profiles`). | Alleen de naam in logregels verandert. De delen van het hoofdvenster houden één gezamenlijke loggernaam. |
-| 33 | `gui/views/legger_network_widget.py`, `LeggerWidget.__init__` | De vaste opbouw (widgets, signalen, handlers) is doorgevoerd in de volgorde van methoden en in de splitsing in bestanden. Binnen `__init__` zelf staan modellen, kaartlagen en signalen nog door elkaar; de volgorde van die regels is niet aangepast, omdat signalen tijdens de opbouw al afgaan. | Geen. Herschikken kan gedrag wijzigen en hoort bij een bewuste wijziging. |
 | 34 | `tests/testset/referentie/schermen/scenario_aangepast_profiel_invoer.png` | De vastgelegde afbeelding toont de grafiek met een ruimer zoombereik dan een nieuwe run geeft, ook op de commit van vóór de herindeling. De tekstuele vastlegging is gelijk. Het zoombereik van pyqtgraph hangt kennelijk af van het moment van tekenen. | Alleen de afbeelding; de tekstvergelijking bewaakt het zoombereik niet. |
 | 36 | alle lagen | Bij het schrijven van de docstrings is elke functie gelezen; de punten die daarbij opvielen staan in [bevindingen-docstrings.md](bevindingen-docstrings.md). | Startlijst voor de inhoudelijke review. |
-| 55 | `db/sqlalchemy_add_columns.py`, `create_and_upgrade` | Ontbrekende kolommen worden toegevoegd in de volgorde van een Python-set; die volgorde verschilt per keer dat de plugin start. In Bergermeer (mist `waarschuwing` en `debiet_score_matched`) staan die twee kolommen daardoor de ene keer andersom dan de andere keer. | Geen effect op de inhoud. De controlesom van `tests/volledig.py` telt de kolomvolgorde mee: een vergelijking van twee runs op een oudere database kan daardoor "ANDERS" melden zonder dat er iets verschilt. Vergelijk in dat geval met `PYTHONHASHSEED=0` voor beide runs. |
-| 59 | `db/legger_database.py`, `get_metadata` | Een leggerdatabase die met een nieuwere SpatiaLite is gemaakt, bevat de virtuele tabel `KNN2`. In een QGIS met een oudere SpatiaLite (gezien in QGIS 3.40.5 op de Mac, met Oudorp) geeft het kiezen van de database `no such module: VirtualKNN2`, omdat `metadata.reflect` alle tabellen naloopt. De regel stond al in de code vóór de refactor. | De database is in die QGIS niet te openen; het pad is dan al wel als gekozen database gezet. Bergermeer (met `KNN`) opent wel. Voor de doelversie 3.44 nog niet nagegaan. |
 | 60 | `gui/views/legger_network_tree.py`, `loop_tree` | Bij een hydrovak met `soort_vak` 3 of 4 is een variant in de tabel aan te vinken, maar `loop_tree` slaat het hydrovak over: er wordt niets opgeslagen en er volgt geen melding. | Het vinkje staat aan terwijl de keuze in de database niet is gewijzigd. Gezien in QGIS op Bergermeer (hydrovak 2217). |
 
 ## Open, uit de review van 20 december 2026
@@ -36,90 +64,56 @@ van 20 december; zoek op de naam van de functie.
 | 65 | `core/calc_gradient.py:96-98` | Startknopen worden bepaald in modus 3Di, het doorlopen gebeurt in modus db. Een lijn met omgekeerde richting midden in een keten telt als startknoop en begint weer bij 0. | Nagerekend: keten van drie lijnen van 1000 m met 2 cm/km, de middelste met tegengesteld 3Di-debiet; de bovenste krijgt `tot_verhang` 0,02 in plaats van 0,06. Het mechanisme staat in `docs/berekeningen/verhang.md`. |
 | 66 | `core/redirect_flows_to_main_branches.py:44-46` | Met "stroomrichting aanpasbaar" wordt de uitkomst van `re_distribute_flow()` weggegooid; de waarschuwing bestaat alleen in de andere tak. | Loopt de herverdeling vast (kringloop), dan wordt een bestaand debiet NULL en meldt het scherm alleen "Debieten zijn aangepast." |
 | 67 | `core/calc_gradient.py:79-80` | Recursie per hydrovak stroomopwaarts. | Nagerekend: een keten van 1200 hydrovakken geeft een `RecursionError`. Of zulke routes voorkomen is niet nagegaan. |
-| 68 | `core/snap_points.py:55-65` | Elk punt krijgt de oorspronkelijke plek van het gekoppelde punt met de kleinste sleutel; snappen werkt niet door in een keten. | Liggen A–B en B–C binnen 0,5 m maar A–C niet, dan sluit C na één run nog niet aan. Uit de SQL gelezen. |
-| 69 | `core/automatic_fill_legger.py:277-286` | Is `hdiepte + zpeil_diff` negatief, dan geeft `calc_pitlo_griffioen` een betekenisloos getal (nagerekend: 2,7 miljoen cm/km) dat in `varianten.verhang_inlaat` komt. `create_variants` zet in dat geval 999. | Het profiel valt bij de keuze wel af; alleen de opgeslagen waarde is onzin. |
-| 70 | `core/theoretical_profiles.py:882`, `:912` | `Decimal(0.05)` is iets groter dan 0,05; een inlaatdiepte van precies 0,05 m voldoet niet aan `>=`. | Die variant krijgt verhang 999 bij inlaat. |
-| 71 | `core/automatic_fill_legger.py:322`, `:352-355` | Het variant-id is `<code>_stand_<profiel>`; bij twee hydrovakken met dezelfde of een lege code blijft `hydro_id` van het eerste. | Het tweede hydrovak vindt geen eigen varianten; bij invullen kan een rij in `geselecteerd` komen met `variant_id` NULL. |
-| 72 | `core/validate_database.py:176-183` | Staat de melding al in `waarschuwing` naast andere tekst, dan wordt de kolom overschreven met alleen de nieuwe melding. | Een bestaande waarschuwing kan verdwijnen als een peil opnieuw wordt afgeleid. |
-| 73 | `core/profile_match_a.py:493` | Een gemeten profiel zonder punten van soort `Z1` geeft een `KeyError`; één fout bij een variant slaat alle volgende varianten van dat profiel over. | Fout met traceback in het log in plaats van overslaan; al geschreven rijen blijven staan. |
-| 74 | `core/network.py:568`, `:1705` | `list(set(...))` van `Node`-objecten heeft een volgorde die per run kan verschillen. | Aangetoond bij het vergelijken van oude en nieuwe code op willekeurige netwerken: twee runs van dezelfde code op hetzelfde netwerk gaven verschillende uitkomsten, bij handmatige startknopen en bij vastgelopen rondes. Met een vaste `Node.__hash__` zijn de uitkomsten gelijk. |
+| 68 | `core/snap_points.py` | Elk punt krijgt de oorspronkelijke plek van het gekoppelde punt met de kleinste sleutel; snappen werkt niet door in een keten. | Voorbeeld: A op 0 m, B op 0,4 m, C op 0,8 m. B gaat naar A; C gaat naar de oude plek van B (0,4 m) en sluit na één run nog niet aan. Een tweede run lost het op. Uit de SQL gelezen. Richtingen: herhalen tot niets meer verschuift, of melden hoeveel punten nog binnen 0,5 m liggen zonder samen te vallen. |
+| 71 | `core/automatic_fill_legger.py` | Het variant-id van een standaardprofiel is `<code>_stand_<profiel>`; bij twee hydrovakken met dezelfde of een lege code blijft `hydro_id` van het eerste. | Het tweede hydrovak vindt geen eigen standaardprofielen; bij invullen kan een rij in `geselecteerd` komen met `variant_id` NULL. In de testset komen geen dubbele of lege codes voor. Richting: een controle op dubbele en lege codes in de datacontrole; het id anders opbouwen vraagt een migratie. |
 | 75 | `core/network.py:1338-1342` | Een lijn met 3Di-debiet precies 0,0 die tegen de boom in ligt, krijgt `forced_direction` maar wordt niet omgedraaid (toets `> 0`). | Niet nagegaan of een debiet van exact 0 uit de import komt. |
-| 76 | `core/validate_database.py:111-131` | Zonder ruimtelijke index op `hydroobject` geeft `SpatialIndex` vermoedelijk een lege uitkomst en geen fout. | Alle peilen blijven "niet af te leiden", zonder terugval op de trage query. Niet geprobeerd. |
-| 77 | `core/link_duikers_to_hydrovakken.py:57-66` | Een duiker die aan twee hydrovakken voldoet, krijgt er één zonder vaste volgorde. | Niet nagegaan of dit in de data voorkomt. |
-| 78 | `core/automatic_fill_legger.py:430-431`, `:521-534` | Met een `taludvoorkeur` vervallen debietklassen zonder profiel met dat talud. | De gekozen klasse kan veel groter zijn dan het debiet vraagt. Of dat de bedoeling is, is niet bekend. |
-| 79 | `core/theoretical_profiles.py:25` | `getcontext().prec = 8` geldt voor alle `Decimal`-berekeningen in dezelfde thread van QGIS. | Kan andere plugins raken; geen effect aangetoond. |
+| 78 | `core/automatic_fill_legger.py`, `core/theoretical_profiles.py` | `kenmerken.taludvoorkeur` (uit de import) werkt op drie plekken: het talud van berekende varianten, welke standaardprofielen worden toegevoegd, en bij automatisch invullen als filter vóór de keuze van de debietklasse. Debietklassen zonder profiel met dat talud vervallen. | De gekozen klasse kan veel groter zijn dan het debiet vraagt, of er wordt niets gekozen. In de testset bij 8 van de 64 hydrovakken: 3 krijgen een grotere klasse, 5 geen klasse. Of dat de bedoeling is, is een keuze van de opdrachtgever. |
+| 79 | `core/theoretical_profiles.py` | `getcontext().prec = 8` geldt voor alle `Decimal`-berekeningen in dezelfde thread van QGIS. Daarnaast worden nog `Decimal`-waarden uit een float gemaakt (`Decimal(0.3)`, `Decimal(0.2)`, `Decimal(1.2)`), die niet exact zijn; `Decimal("0.20000000") < Decimal(0.2)` is waar. | Kan andere plugins raken; geen effect aangetoond. Voorstel: `Decimal` uit tekst maken en de precisie alleen binnen de berekening zetten (`decimal.localcontext()`). Het herstel van de overige float-plekken kan uitkomsten wijzigen en hoort bij het onderzoek naar de punten met mogelijk effect. |
 
 ### Database en import (`db`)
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 80 | `db/legger_views.py:281-362`, `update_handmatige_varianten_oude_versie` | Draait bij elke opening van een database, en de voorwaarde (`hydraulische_bodembreedte = bodembreedte`) geldt ook voor elke nieuwe handmatige variant zonder overdiepte. In `LIKE 'm_%'` is `_` bovendien een jokerteken (elk id dat met `m` begint). | Handmatig profiel aanmaken, debieten herverdelen, database opnieuw openen: het verhang van de handmatige variant verandert stil; `afvoer_leidend` en `geselecteerd.tot_verhang` niet. |
-| 81 | `db/legger_views.py:330-351` | Een handmatige variant zonder verhang met een lege of onbekende `begroeiingsvariant_id` geeft een `KeyError`; een lege hydraulische maat een `TypeError`. Er staat geen afvang omheen. | De database is dan niet te openen. Niet nagegaan of zulke rijen bestaan. |
-| 82 | `db/legger_database.py:141`, `db/sqlalchemy_add_columns.py:58-110` | `reflect(extend_existing=True)` vervangt de modelkolommen door die uit de database; de controle op afwijkende en overtollige kolommen vergelijkt de database daarna met zichzelf. Nagebootst met de SQLAlchemy uit pixi. | De waarschuwingen over afwijkende kolommen verschijnen nooit. Toevoegen van ontbrekende kolommen werkt wel. Treedt een `CompileError` op bij de eerste kolom, dan volgt een `UnboundLocalError` (`:88-95`). |
-| 83 | `db/read_data_and_make_leggerdatabase.py:85-88` (aanvulling op punt 42) | Ontbreekt een `imp_`-tabel (niet in de gdb, of `ogr2ogr` niet gevonden), dan stopt de import alsnog in `vul_queries` met `no such table`. | De waarschuwing in het scherm wordt niet bereikt en er blijft een half gevulde database staan. |
-| 84 | `db/read_data_and_make_leggerdatabase.py:155` | `subprocess.call(..., stdout=PIPE, stderr=PIPE)` leest de pipes niet uit. | Bij veel uitvoer van `ogr2ogr` blokkeert het proces en hangt QGIS; de foutmelding gaat verloren. |
-| 85 | `db/read_data_and_make_leggerdatabase.py:363` | `SELECT distinct * ... GROUP BY h_id` kiest per hydrovak een willekeurige rij. | Welke 3Di-lijn wordt gekoppeld (`debiet_score_matched`, `score`) is niet gegarandeerd de beste. |
-| 86 | `db/read_data_and_make_leggerdatabase.py:308`, `core/profile_match_a.py:485-488` | Tekst tussen dubbele aanhalingstekens in SQL; werkt alleen zolang SQLite dat als tekst toestaat. | Een SQLite-build zonder die terugval geeft een fout. Niet nagegaan voor QGIS op Windows. |
-| 87 | `db/legger_views.py:224-229` | Begroeiingsvariant 1, 2, 3 staan vast op 25, 50, 100 procent, terwijl de tabel aanpasbaar is en variant 3 standaard `begroeiingsdeel` 0,9 heeft. | Inhoudelijke vraag voor de DAMO-export. |
-| 88 | `db/export_to_demo_gpkg.py:129-130`, `:51-54` | `options.crs` en `options.writeBBox` lijken geen attributen van `SaveVectorOptions`; `settings.value(..., type=str)` geeft bij een ontbrekende instelling vermoedelijk een lege tekst, zodat de terugval op de thuismap nooit geldt. | Niet nagegaan tegen QGIS 3.44. |
-| 89 | `db/legger.py:458`, `:536`; `db/read_data_and_make_leggerdatabase.py:469` | `datetime.utcnow` is verouderd sinds Python 3.12; `vormkoker` is `Float`; de waarde `'tertaire'` staat in de tabel `categorie` van bestaande databases. | Niet zomaar aanpassen: raakt opgeslagen waarden. |
+| 80 | `db/legger_views.py`, `update_handmatige_varianten_oude_versie` (sinds juni 2025, PR #22) | Draait bij elke opening van een database. De voorwaarde (`hydraulische_bodembreedte = bodembreedte`) geldt ook voor elke nieuwe handmatige variant zonder overdiepte: van die varianten wordt het verhang bij elke opening leeggemaakt en opnieuw berekend met het debiet van dat moment. In `LIKE 'm_%'` is `_` bovendien een jokerteken. | Na opnieuw herverdelen en heropenen verandert het opgeslagen verhang van zo'n variant zonder melding; `afvoer_leidend` en `geselecteerd.tot_verhang` niet. De afmetingen en de keuze veranderen niet. In de drie volledige databases valt één variant eronder (Geestmerambacht, niet gekozen). Richtingen: alleen varianten met `hydraulische_diepte < diepte`; eenmalig per database met een versiekenmerk; of ook `afvoer_leidend` bijwerken en melden. |
+| 82 | `db/legger_database.py`, `db/sqlalchemy_add_columns.py` | `reflect(extend_existing=True)` vervangt de modelkolommen door die uit de database; de controle op afwijkende en overtollige kolommen vergelijkt de database daarna met zichzelf. De `UnboundLocalError` is op 21 december hersteld. | De waarschuwingen over afwijkende kolommen verschijnen nooit. Voorstel: de modellen zelf doorgeven (`Base.metadata`); de meldingen komen dan in het logbestand. Geprobeerd op kopieën: Bergermeer en Oudorp geven 4 meldingen (`geselecteerd.hydro_verhang` en drie typeverschillen in `profielfiguren`), Geestmerambacht 1. Wacht op keuze. |
+| 87 | `db/legger_views.py`, view `hydroobj_sel_export_damo`, kolom `WS_MAX_BEGROEIING` | Begroeiingsvariant 1, 2, 3 staan vast op 25, 50, 100 procent, terwijl de tabel aanpasbaar is en variant 3 standaard `begroeiingsdeel` 0,9 heeft. Een variant met id 4 of hoger geeft een lege waarde. | Inhoudelijke vraag voor de DAMO-export; ticket #39. |
+| 89 | `db/legger.py`; `db/read_data_and_make_leggerdatabase.py` | `vormkoker` is `Float`; de waarde `'tertaire'` staat in de tabel `categorie` van bestaande databases. (`datetime.utcnow` is op 21 december vervangen.) | Geen gevolg in de praktijk: de plugin leest `vormkoker` en `categorie.naam` nergens. `'tertaire'` verbeteren in bestaande databases wijzigt een opgeslagen waarde. |
 
 ### Leggerscherm (`gui/views/legger_network_*`)
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 90 | `gui/views/legger_network_variants.py:334-335` | Handmatig profiel opslaan terwijl het begroeiingsfilter de nieuwe variant verbergt: `rows.index(None)` geeft een `ValueError`. | Variant en opmerking zijn al opgeslagen, maar de variant wordt niet gekozen en de gebruiker ziet een fout. |
-| 91 | `gui/views/legger_network_widget.py:375-378`, `:403-406` | `find_younger` telt de startknoop niet mee. | Het eerste hydrovak van een gebied is niet te selecteren via de kaart of het zoekveld, en na undo of redo met wisselen van boom niet geselecteerd. `_find_tree_node` vangt dit wel af. |
-| 92 | `gui/views/legger_network_widget.py:475-495` | Na wisselen van het categoriefilter blijven `selected`, `sp`, `ep`, `hover`, `selected_hydrovak` en de variantentabel aan de oude boom hangen. | Een variant aanvinken wijzigt de database, maar niet de getoonde boom. Uit de code gelezen. |
-| 93 | `gui/views/legger_network_variants.py:441-452` | Na een mislukte opslag wordt de boom teruggezet, de variantentabel niet. | De aangevinkte rij blijft aan terwijl de melding zegt dat de keuze is teruggedraaid. |
-| 94 | `gui/views/legger_network_handlers.py:183-203` | Bij een `tak`-item wordt het hydrovak van de splitsing niet aan het traject toegevoegd. | Alleen de weergave op de kaart; het doortrekken gebruikt een andere route. |
-| 95 | `gui/views/legger_network_variants.py:497-512` | `loop_tree` kan `None` teruggeven; het hover-pad vangt dat niet af. | `TypeError` bij hover als de varianten zijn herberekend terwijl het venster open staat. |
-| 96 | `gui/views/legger_network_undo.py:381-396`, `:306-334` | De knop "Bewerk profiel" volgt wissen en undo niet. | Klikken opent het invoervenster als nieuw profiel. |
-| 97 | `gui/views/legger_network_widget.py:587-651` | `closeEvent` sluit de sessie niet en is niet bestand tegen een fout halverwege (`save_remarks`). | Kaartlagen en signalen blijven dan staan. Of een open sessie op Windows het bestand vergrendelt, is niet nagegaan. |
-| 98 | `gui/views/legger_network_widget.py:416-431` | `click_tool_active` loopt uit de pas als de gebruiker in QGIS zelf een ander kaartgereedschap kiest. | De volgende klik op "selecteer op kaart" zet het gereedschap uit in plaats van aan. |
-| 99 | `gui/views/legger_network_ui.py:303-341`; `gui/tools/legger_network_tool.py:54-59` | Dockvensters worden bij terugzetten en sluiten verborgen, niet verwijderd. | Vermoedelijk blijven er lege panelen in het menu Beeld > Panelen. Niet in QGIS bekeken. |
+| 94 | `gui/views/legger_network_handlers.py`, `loop_rec` | Bij een `tak`-item wordt het hydrovak van de splitsing niet aan het traject toegevoegd. | Alleen de weergave op de kaart: het hydrovak direct benedenstrooms van een splitsing met drie aftakkingen ontbreekt in het gekleurde traject. Het doortrekken neemt het wel mee. Herstel is twee regels; de testset heeft geen splitsing met drie aftakkingen, dus er is nog geen test. |
 
 ### Overige vensters en knoppen
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 100 | `gui/views/kijk_legger_popup.py:123-125`, `:307` | De opgeslagen reden wordt nooit getoond; de lijst staat op de lege keuze. | "Opslaan" zonder de reden opnieuw te kiezen overschrijft `kijkp_reden` met een lege tekst. |
-| 101 | `gui/views/kijk_legger_popup.py:257` | Het venster leest het hydrovak pas bij opslaan uit de selectie en sluit niet als de selectie wijzigt. | Openen voor A, B selecteren, "Opslaan": de waarden van A komen bij B; "Maak leeg" wist die van B. |
-| 102 | `gui/views/input_widget.py:409-415`, `:466`, `:685-689` | Bij "profiel bewerken" start het vinkje "Custom talud" altijd uit; de eerste berekening zet het talud van de grondsoort in het veld. | Opslaan zonder het vinkje opnieuw te zetten wijzigt het talud ongemerkt. |
-| 103 | `gui/views/input_widget.py:389`, `:404`, `:339` | De onthouden begroeiingsgraad wordt niet getoetst aan de varianten van deze database. Hangt samen met punt 21. | `ValueError` bij "Voeg profiel toe" als de naam hier niet bestaat; `IndexError` bij een database zonder begroeiingsvarianten. |
-| 104 | `gui/views/input_widget.py:630` | `close()` is overschreven, maar er is geen `closeEvent`. | Sluiten met het kruisje geeft `closeSignal` niet af; voor hetzelfde hydrovak komt daarna het oude venster met de oude invoer terug. |
-| 105 | `gui/tools/profile_variant_calculations.py:92-98`, `gui/views/calculating_profiles.py:70` | Het rekenvenster opent zonder gekozen database; het pad wordt bij openen vastgelegd. | Ruwe Python-fout bij elke stap; na een databasewissel werken open vensters door op de oude. |
-| 106 | `gui/views/calculating_profiles.py:415`, `:527`, `:546`, `:560` | Herverdelen, stap 5, snappen en opstuwing hebben geen foutafhandeling. | Een fout komt als Python-foutvenster en het tekstvak houdt de melding van de vorige stap. |
-| 107 | `gui/views/polder_selection.py:380-392`, `:332` | Bij "Aanmaken" komt het pad in het tekstveld en de instellingen vóór de controle op de DAMO-map; `polder_datasource` wordt gezet vóór `create_and_check_fields`. | Het tekstveld toont een database die niet bestaat; bij een oudere database kan het begroeiingsmenu leeg blijven. |
-| 108 | `gui/views/calculating_profiles.py:511` | Elke klik op "Controleer data" maakt een nieuw rapportvenster. | Eerdere blijven open met een verouderd rapport. |
-| 109 | `gui/views/network_table_widgets.py:280`, `:511`, `:348-356` | De `closeEvent` van de twee boomwidgets wordt nooit aangeroepen; `_last_hovered_item` bewaart een index over een modelwissel heen. | Signalen en gebeurtenisfilter worden niet losgekoppeld; mogelijk een verkeerd item bij hover. Niet gereproduceerd. |
-| 110 | `gui/tools/set_begroeiingsvariant.py:106`, `:112-116`, `:164-165` | Menukeuzes blijven na een databasewissel als object bestaan; `count` telt ook features waarvan `updateFeature` mislukt; bij nul features volgt "0 features ... gezet". | Kleine onjuistheden in melding en opruimen. |
-| 111 | `qgistools_plugin.py:207`, `:45`; `__init__.py:29-45` | Bij uitladen wordt de werkbalk verborgen, niet verwijderd; `locale/userLocale` wordt zonder controle gelezen; een pakket in de Python van QGIS gaat vóór `external/`. | Tweede werkbalk na opnieuw inschakelen; de plugin kan met andere versies draaien dan `pixi.lock`. |
+| 109 | `gui/views/network_table_widgets.py` | De `closeEvent` van de twee boomwidgets wordt nooit aangeroepen (een kindwidget krijgt geen sluitgebeurtenis). (`_last_hovered_item` is op 21 december een `QPersistentModelIndex` geworden.) | Voorstel: de twee dode methoden verwijderen; de widget wordt met het venster vernietigd. |
+| 111 | `__init__.py` | Een pakket in de Python van QGIS gaat vóór `external/`; `external/` komt alleen op het zoekpad als `pyqtgraph`, `sqlalchemy` of `geoalchemy2` ontbreekt, en dan achteraan. (Werkbalk en `locale/userLocale` zijn op 21 december hersteld.) | De plugin kan met andere versies draaien dan `pixi.lock`, of met een mengsel. Voorstel: bij het laden de geïmporteerde versies vergelijken met `pixi.toml` en bij een afwijking waarschuwen. Zie ook punt 126. |
 
 ### Modellen en kaartlagen
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 112 | `gui/network_tree.py:399-403`, `:450` (gevolg van `make_type` in `gui/formats.py`) | `make_type(x, float)` zonder `round_digits` geeft een geheel getal. | De laag "Verbonden hydrovakken" toont `min_depth`, `var_min_depth`, `var_max_depth` en `target_level` afgerond op hele meters. |
-| 113 | `gui/qt_models/base.py:415` | `insertRows` met een lege lijst roept `beginInsertRows(parent, n, n-1)` aan. | In strijd met het modelcontract; meestal zonder zichtbaar gevolg. |
-| 114 | `gui/qt_models/area_tree.py:41`, `:259-262` | `__repr__` doet `"%.2f" % None` bij een peilgebied zonder streefpeil; `hover` wordt niet op `None` gezet en `selected` bestaat pas na de eerste selectie. | `TypeError` bij loggen van zo'n item. |
-| 115 | `gui/qlogging.py:94-107` | `setup_logging` voegt bij elke aanroep handlers toe. | Na herladen van de plugin staat elke logregel dubbel. |
 | 116 | `gui/network_tree.py:178`, `:429` | Index `-1` pakt de laatste lijn (zelfde patroon als punt 11, nu afgevangen); het eindpunt krijgt in `hydro_id` de feature-id. | Meenemen bij punt 11. |
-| 117 | `gui/map_layers.py:385`, `gui/legger_map_manager.py:93` | Per opening worden ongeveer 20 lagen op een view aangemaakt; elke laag rekent de view door (gemeten op een nagebouwde database: 0,1 tot 0,6 s per laag). | Verklaart mogelijk de ene keer dat het leggerscherm 45 s nodig had. Laagbronnen staan in projecten; samenvoegen vraagt overleg. |
-| 118 | `gui/qt_models/legger_tree.py:193` | `Qt.TextColorRole` bestaat niet in Qt 6. | Pas bij een QGIS op Qt 6. |
+| 117 | `gui/map_layers.py`, `gui/legger_map_manager.py` | Per opening worden 11 lagen op `(SELECT * FROM hydroobjects_selected_legger)` en 3 à 4 op `hydroobjects_kenmerken` aangemaakt; elke laag rekent de view door (gemeten op een nagebouwde database: 0,1 tot 0,6 s per laag). | Verklaart mogelijk de ene keer dat het leggerscherm 45 s nodig had. Voorstel: eerst meten op een echte database (tijdstip in de logregels), dan de vaste kaartlagen pas laden bij het openklappen van hun groep; namen, bronnen en velden blijven dan gelijk. |
 
 ### Tests en CI
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 119 | `tests/` | Geen test voor: doortrekken met de strategieën en het traject, begroeiingsfilter en -strategie, hover, undo over een ander gebied, `save_remarks`, `category_change`, de knoppen van het rekenvenster, `vul_queries` en de hele import, `doe_profinprof`, de verdeling naar rato in `re_distribute_flow`, het laden van de plugin en de tools, kaartlaagnamen en -velden. | Fouten in die paden vallen niet op. |
-| 120 | `tests/testset_opbouw.py:99` | De testdatabase heeft alle kolommen; `create_and_upgrade` voegt in `pixi run test` nooit een kolom toe. | Het pad dat bij elke gebruiker met een oudere database loopt, is alleen geraakt door `test-volledig`. |
-| 121 | `tests/testset_opbouw.py:319` | De ketenvergelijking werkt met `set(...)`. | Een view die een rij twee keer gaat teruggeven, geeft geen verschil. |
-| 122 | `tests/test_correct_flow.py:165`, `:206`; `tests/test_herstelde_fouten.py:80`, `:106`, `:132` | Tests die minder bewijzen dan de naam zegt (geen herverdeling, geen boom, geen assert, geen controle op `geselecteerd`). | Punt 57 is alleen deels vastgelegd. |
-| 123 | `tests/test_controleer_grype.py:34`, `.github/workflows/security-scan.yml:54`, `:68` | De test hangt af van de datum (een verlopen acceptatie maakt `pixi run test` rood); de geplande scan opent dan geen issue; de scan omvat ook Python en pip, die de plugin niet uitlevert. | Een vondst buiten `external/` laat de scan falen. |
-| 124 | `.pre-commit-config.yaml:29`, `:34`; `.github/workflows/ci.yml` | De ruff-hooks vinden `ruff` alleen binnen pixi; de CI draait de overige pre-commit-controles niet. | Een commit vanuit PyCharm faalt of gebruikt een andere ruff. Niet uitgeprobeerd. |
-| 125 | `tests/test_scenarios.py:98`, `test_undo_redo_en_wissen` | Eén keer onverklaard gefaald. Een mislukte commit wordt in het scherm afgevangen en is voor de test onzichtbaar; drie partijen lezen en schrijven hetzelfde sqlite-bestand; kaartlagen van eerdere tests blijven in het project. | Geen zekere oorzaak. Een controle op gelogde fouten en het opruimen van de lagen in de fixture zijn een eerste stap. |
-| 126 | `tools/dev/vul_external.py`, `__init__.py:30-46` | `external/` wordt gevuld met `--no-deps` en nergens getest; het zoekpad wordt alleen toegevoegd als `pyqtgraph`, `sqlalchemy` of `geoalchemy2` ontbreekt. | Of de plugin in een kale QGIS laadt, is niet bewaakt. |
+| 119 | `tests/` | Nog geen test voor: het begroeiingsfilter samen met doortrekken, hover, undo over een ander gebied, `save_remarks`, `doe_profinprof` en de import met een echte `ogr2ogr`. (Op 21 december toegevoegd: laden en uitladen van de plugin, kaartlagen, verdeling naar rato, `vul_queries` op nagebouwde brontabellen, doortrekken.) | Fouten in die paden vallen niet op. |
+| 126 | `tools/dev/vul_external.py`, `__init__.py` | `external/` wordt gevuld met `--no-deps`. Sinds 21 december toetst `tests/test_vul_external.py` de inhoud van `external/` (overgeslagen bij een lege map). | Op de Mac van de ontwikkelaar is die test rood: `sqlalchemy` staat daar in `external/uit/` en `typing_extensions` ontbreekt. Het zoekpad zelf: zie punt 111. |
+
+### Nieuw op 21 december 2026
+
+| Nr | Waar | Wat | Gevolg of scenario |
+|---|---|---|---|
+| 134 | `gui/views/legger_network_variants.py`, `legger_network_undo.py` (oorzaak van het oude punt 125) | De kaart tekent de lagen uit dezelfde database terwijl het leggerscherm commit. De commit wacht dan vijf seconden en mislukt met `database is locked`; het venster vangt dat af. | Gemeten in de tests: ongeveer 1 op de 10 keuzes direct na het selecteren van een hydrovak mislukt. De keuze is dan niet opgeslagen en teruggedraaid; de gebruiker krijgt een melding in de berichtenbalk. Of het in een echte QGIS ook optreedt, is niet nagegaan. Richting: het tekenen stoppen vóór de commit (`canvas.stopRendering()`), of de commit herhalen. In de tests tekent de kaart nu niet. |
+| 135 | `gui/views/legger_network_tree.py`, doortrekken "bovenstrooms tot eind" | Waarneming bij het schrijven van `tests/test_doortrekken.py`: de keuze wijzigt alles wat in de boom ná het hydrovak komt, ook de andere takken van het peilgebied (28 hydrovakken in de testset). | Niet als fout bevestigd; nagaan of dit de bedoeling is. |
+| 136 | `db/read_data_and_make_leggerdatabase.py`, `vul_queries` | Waarneming bij het schrijven van `tests/test_import_vullen.py`: de diepte van een hydrovak komt ook uit een profiel waarvan de punten direct daarna worden weggegooid (minder dan vier punten), en `bron_diepte` blijft "meting". Heeft één meting van een profiel minder dan vier punten, dan gaan alle punten van dat profiel weg. | Niet als fout bevestigd. |
+| 137 | `gui/map_layers.py` | De laag "gekozen onderhouds diepte [m]" kleurt op `geselecteerde_hydraulische_diepte`, dezelfde kolom als "gekozen legger diepte [m]". | Niet als fout bevestigd; alleen weergave. |
 
 ### Blijft liggen na het opruimen
 
@@ -143,6 +137,59 @@ van 20 december; zoek op de naam van de functie.
   `legger.db.legger_database`; `core` gebruikt `legger.db.spatialite`.
 - Schermteksten die zijn blijven staan: "undo", "redo" en "wis" in kleine letters en de
   spatie achter "bovenstrooms (met zijtakken) tot waarde ".
+
+## Opgelost op 21 december 2026
+
+Punten zonder effect op het aanwijzen van profielen, na de indeling hierboven. Gecontroleerd met
+`pixi run test`, lint en opmaak, en met de rekenketen op drie volledige databases
+(`pixi run test-volledig`): Bergermeer, Oudorp en Geestmerambacht zijn op elke stap gelijk aan
+de stand van 20 december.
+
+| Nr | Waar | Wat was er | Wat is er gedaan |
+|---|---|---|---|
+| 21 | `gui/views/input_widget.py` | Het venster "Aangepast profiel" onthoudt talud en begroeiingsgraad. | Bewust gedrag; blijft zo. Zie punt 103 voor de toets op de onthouden waarde. |
+| 32 | logboek | Loggernamen in vier vormen, waaronder `legger.legger.…` en één vaste naam voor de delen van het leggerscherm. | Elke module gebruikt `logging.getLogger(__name__)`: de naam is het pad van de module. |
+| 33 | `gui/views/legger_network_widget.py`, `LeggerWidget.__init__` | Modellen, kaartlagen en signalen door elkaar; het zoekveld startte tijdens de opbouw een zoekactie op een lege tekst. | Vaste volgorde: toestand, modellen en sessie, widgets, kaartlagen en netwerk, inhoud, signalen koppelen (`_connect_signals`), beginstand. Het kiezen van het eerste gebied is de laatste, expliciete stap. Schermreferenties ongewijzigd. |
+| 55 | `db/sqlalchemy_add_columns.py` | Ontbrekende kolommen in de volgorde van een set. | Volgorde van het model. |
+| 59 | `db/legger_database.py`, `get_metadata` | `no such module: VirtualKNN2` bij een database van SpatiaLite 5.1 in een QGIS met een oudere SpatiaLite; de gebruiker zag het Python-foutvenster. | De plugin leest alleen nog de eigen twaalf tabellen in. Niet uitgeprobeerd in een QGIS met oude SpatiaLite. |
+| 69 | `core/validate_database.py` | Geen melding als het zomerpeil onder het streefpeil ligt. | Nieuwe waarschuwing in de datacontrole, met wat daardoor niet goed werkt. De rekenlogica is ongewijzigd. |
+| 70 | `core/theoretical_profiles.py` (sinds augustus 2023) | `Decimal(0.05)` is iets groter dan 0,05. | `Decimal("0.05")`. Speelt alleen bij een zomerpeil onder het streefpeil; referenties en de drie volledige databases zijn gelijk. |
+| 72 | `core/validate_database.py` | Een bestaande waarschuwing werd overschreven. | De melding komt achter de bestaande tekst, en niet dubbel. |
+| 73 | `core/profile_match_a.py` | `KeyError` bij een profiel zonder `Z1`-punten; één fout sloeg de volgende varianten over. | Overslaan met een logregel; elke variant heeft een eigen afvang. |
+| 74 | `core/network.py` | `list(set(...))` van knopen. | `list(dict.fromkeys(...))`: volgorde van eerste voorkomen. Op ruim 20.000 willekeurige netwerken herhaalbaar en steeds één van de uitkomsten van de oude code. |
+| 76 | `core/validate_database.py` | Zonder ruimtelijke index een lege uitkomst (uitgeprobeerd). | Terugval op de zoekvraag zonder index, met een logregel. |
+| 77 | `core/link_duikers_to_hydrovakken.py` | Een duiker met twee kandidaten kreeg er één zonder vaste volgorde. | Het dichtstbijzijnde hydrovak, bij gelijke afstand het kleinste id. Werkt pas bij een nieuwe import. |
+| 81 | `db/legger_views.py` | Een onvolledige handmatige variant gaf een fout bij openen. | Overslaan met een waarschuwing in het log. |
+| 83 | `db/read_data_and_make_leggerdatabase.py`, `gui/views/polder_selection.py` | Ontbrekende `imp_`-tabel gaf `no such table` en een half gevulde database. | De import stopt met een melding in de berichtenbalk en verwijdert de nieuwe database. |
+| 84 | `db/read_data_and_make_leggerdatabase.py` | Ongelezen pipes van `ogr2ogr`. | `subprocess.run` met uitgelezen uitvoer; de foutuitvoer staat in het log. |
+| 85 | `db/read_data_and_make_leggerdatabase.py`, `vul_queries` | `GROUP BY h_id` koos een willekeurige rij. De query loopt nog bij elke import; de uitkomst (`debiet_score_matched`, `score`) wordt nergens gelezen. | Vastgelegd met `row_number()`: hoogste score, dan grootste debiet. |
+| 86 | `db/read_data_and_make_leggerdatabase.py`, `core/profile_match_a.py` | Tekst tussen dubbele aanhalingstekens in SQL. | Enkele aanhalingstekens; een aanhalingsteken in een naam wordt verdubbeld. |
+| 88 | `db/export_to_demo_gpkg.py`, `gui/export_dialog.py` | `options.crs` en `options.writeBBox` bestaan niet in QGIS 3.44; de terugval op de thuismap werkte nooit. | De twee regels zijn weg; de dialoog begint bij eerste gebruik in de thuismap. Hetzelfde patroon staat nog in `gui/views/polder_selection.py`. |
+| 89 | `db/legger.py` | `datetime.utcnow`. | Vervangen; de opgeslagen waarde blijft een UTC-tijd zonder tijdzone. De rest van punt 89 staat open. |
+| 90 | `gui/views/legger_network_variants.py` | `ValueError` als het begroeiingsfilter de nieuwe variant verbergt. | Het filter gaat op "alle", met een melding, en het profiel wordt gekozen. |
+| 91 | `gui/views/legger_network_widget.py` | Het eerste hydrovak van een gebied was niet te selecteren via kaart of zoekveld. | `select_hydrovak` gebruikt `_find_tree_node`. |
+| 92 | `gui/views/legger_network_widget.py`, `category_change` | Selectie en variantentabel bleven aan de oude boom hangen. | De wissel laat de selectie los en selecteert het hydrovak opnieuw als het in de nieuwe boom staat. Zie de indeling. |
+| 93 | `gui/views/legger_network_variants.py` | Na een mislukte opslag bleef het vinkje staan. | De variantentabel wordt opnieuw gevuld. |
+| 95 | `gui/views/legger_network_variants.py` | `TypeError` bij hover op een verdwenen variant. | Afgevangen. |
+| 96 | `gui/views/legger_network_variants.py` | "Bewerk profiel" bleef aan na wissen of undo en opende dan een nieuw profiel. | De knop staat aan als het hydrovak een gekozen variant heeft. Wijzigt één regel in de schermreferentie `scenario_profiel_gewist`. |
+| 97 | `gui/views/legger_network_widget.py`, `closeEvent` | Niet bestand tegen een fout halverwege; de sessie bleef open. | Sluiten gaat door met een melding; de sessie wordt gesloten. |
+| 98 | `gui/views/legger_network_widget.py` | `click_tool_active` volgde een ander kaartgereedschap niet. | Het venster luistert naar `mapToolSet`. |
+| 99 | `gui/views/legger_network_ui.py` | Dockvensters werden verborgen, niet verwijderd. | `removeDockWidget` en `deleteLater`. Niet in QGIS bekeken. |
+| 100 | `gui/views/kijk_legger_popup.py` | De opgeslagen reden werd niet getoond en bij opslaan leeggemaakt. | De reden staat in de keuzelijst. |
+| 101 | `gui/views/kijk_legger_popup.py` | Het hydrovak werd pas bij opslaan uit de selectie gelezen. | Het hydrovak wordt vastgelegd bij openen. |
+| 102 | `gui/views/input_widget.py` (sinds oktober 2025) | "Custom talud" stond bij bewerken altijd uit; opslaan gaf het standaardtalud. | Vinkje en taludveld volgen de opgeslagen variant. Zie de indeling. |
+| 103 | `gui/views/input_widget.py` | Fout bij een onthouden begroeiingsgraad die in deze database niet bestaat. | Getoetst aan de varianten van de database; melding bij een lege tabel. |
+| 104 | `gui/views/input_widget.py` | Geen `closeEvent`. | Het kruisje doet hetzelfde als de knop. |
+| 105 | `qgistools_plugin.py`, `gui/views/calculating_profiles.py`, de tools | Rekenvenster en leggerscherm openden zonder database; open vensters werkten na een wissel door op de oude. | Knoppen staan uit zolang er geen leggerdatabase is gekozen. Bij een wissel leest het rekenvenster het nieuwe pad en sluit het leggerscherm met een melding. |
+| 106 | `gui/views/calculating_profiles.py` | Vier stappen zonder foutafhandeling. | Melding in het tekstvak, fout in het log. |
+| 107 | `gui/views/polder_selection.py` | Pad en instelling werden gezet vóór de controles. | Pas na de controle op de DAMO-map, en na `create_and_check_fields`. |
+| 108 | `gui/views/calculating_profiles.py` | Elke klik op "Controleer data" gaf een nieuw venster. | Eén rapportvenster. |
+| 110 | `gui/tools/set_begroeiingsvariant.py` | Menukeuzes bleven bestaan; telling en melding onjuist. | Opgeruimd; alleen gelukte wijzigingen tellen; melding bij nul hydrovakken. |
+| 111 | `qgistools_plugin.py` | Werkbalk bleef na uitladen bestaan; `locale/userLocale` zonder controle. | Hersteld. Het zoekpad van `external/` staat open. |
+| 112 | `gui/formats.py`, `make_type` | Toets op de ingebouwde `round` in plaats van op `round_digits`. | De laag "Verbonden hydrovakken" toont decimalen. |
+| 113, 114, 115, 118 | `gui/qt_models/`, `gui/qlogging.py` | `insertRows` met een lege lijst; `__repr__` zonder streefpeil; dubbele loghandlers; `Qt.TextColorRole`. | Hersteld; `Qt.ForegroundRole` werkt in Qt 5 en Qt 6. |
+| 120 tot en met 124 | `tests/`, `.github/`, `.pre-commit-config.yaml` | Zie de punten. | Test met een ontbrekende kolom; de ketenvergelijking telt dubbele rijen (geen verschil op de referenties); tests doen wat hun naam zegt; de grype-test hangt niet meer af van de datum en een verlopen acceptatie opent een issue; de scan telt alleen vondsten in pakketten die de plugin uitlevert; de ruff-hooks lopen via pixi en de CI draait de overige pre-commit-controles. De workflows zijn niet op GitHub uitgeprobeerd. |
+| 125 | `tests/conftest.py` | `test_undo_redo_en_wissen` faalde één keer onverklaard. | Oorzaak gevonden (punt 134). In de tests tekent de kaart niet, worden kaartlagen opgeruimd en faalt een test als de plugin een fout logt. |
 
 ## Opgelost op 20 december 2026
 

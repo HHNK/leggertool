@@ -36,7 +36,7 @@ Alles draait in de pixi-omgeving (`pixi install` eenmalig; een losse QGIS is nie
 
 | Commando | Wat |
 |---|---|
-| `pixi run test` | alle tests op de kleine testset, ongeveer 10 seconden |
+| `pixi run test` | alle tests op de kleine testset, ongeveer 30 seconden |
 | `pixi run test-volledig` | tests op volledige bestanden in `tests/data_lokaal/` (buiten git) |
 | `pixi run style` | opmaak en volgorde van imports herstellen |
 | `pixi run style-check` | hetzelfde, alleen controleren |
