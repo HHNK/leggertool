@@ -68,6 +68,16 @@ def test_flowlayout_slaat_verborgen_widgets_over(qgis_app):
     assert knoppen[2].geometry().x() == 110
 
 
+def test_flowlayout_smaller_dan_een_vaste_knop(qgis_app):
+    """Een knop die niet kan krimpen houdt zijn breedte als de balk smaller is; geen deling door nul."""
+    widget, layout, knoppen = _knoppen(2)
+
+    layout.setGeometry(QRect(0, 0, 50, 50))
+
+    assert [k.geometry().width() for k in knoppen] == [100, 100]
+    assert [k.geometry().y() for k in knoppen] == [0, 30]
+
+
 def _minimale_breedte(hoofdvenster):
     """Geef de minimale breedte van de inhoud van het leggerscherm na het bijwerken van de indeling.
 

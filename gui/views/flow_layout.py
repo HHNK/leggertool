@@ -229,7 +229,8 @@ class FlowLayout(QLayout):
             wanted = [hint.width() - minimum for hint, minimum in zip(hints, minimums)]
             free = area.width() - sum(minimums) - spacing * (len(row) - 1)
             extra_total = sum(wanted)
-            if extra_total <= free:
+            if extra_total <= free or extra_total == 0:
+                # past alles op voorkeursbreedte, of kan niets krimpen (een vaste knop breder dan de balk)
                 widths = [hint.width() for hint in hints]
             else:
                 widths = [minimum + max(free, 0) * want // extra_total for minimum, want in zip(minimums, wanted)]
