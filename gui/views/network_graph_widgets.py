@@ -575,8 +575,9 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
     """Grafiek met het lengteprofiel van het traject tussen start- en eindpunt.
 
     Toont over de lengte van het traject het streefpeil, de huidige diepte, de kleinste en grootste diepte
-    van de beschikbare profielvarianten (met het vlak daartussen ingekleurd), de gekozen leggerdiepte en de
-    voorlopig gekozen leggerdiepte. Verticale lijnen geven begin en einde aan van het hydrovak onder de
+    van de beschikbare profielvarianten (met het vlak daartussen ingekleurd), de gekozen onderhoudsdiepte, de
+    voorlopig gekozen onderhoudsdiepte en een stippellijn op de leggerdiepte (hydraulische diepte) van de
+    gekozen variant. Verticale lijnen geven begin en einde aan van het hydrovak onder de
     muis en van het geselecteerde hydrovak.
 
     Parameters
@@ -677,6 +678,11 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             x=[], y=[], connect="finite", pen=pg.mkPen(color=[60, 60, 60, 120], width=3)
         )
 
+        # stippellijn op de leggerdiepte (hydraulische diepte) van de gekozen variant
+        self.legger_depth_plot = pg.PlotDataItem(
+            x=[], y=[], connect="finite", pen=pg.mkPen(color=[0, 0, 0, 220], width=2, style=Qt.DotLine)
+        )
+
         self.hover_start = pg.InfiniteLine(None, pen=pg.mkPen(color=QColor(*settings.HOVER_COLOR), width=3))
         self.hover_end = pg.InfiniteLine(None, pen=pg.mkPen(color=QColor(*settings.HOVER_COLOR), width=3))
 
@@ -696,6 +702,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             self.max_depth_plot,
             self.selected_depth_plot,
             self.tmp_selected_depth_plot,
+            self.legger_depth_plot,
         ]:
             self.addItem(item)
 
@@ -728,7 +735,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
 
         Notes
         -----
-        De lijnen van de gekozen en de voorlopig gekozen leggerdiepte blijven staan.
+        De lijnen van de gekozen en de voorlopig gekozen onderhoudsdiepte en van de leggerdiepte blijven staan.
         """
         self.depth_plot.setData(x=[], y=[])
         self.depth_plot_interpolated.setData(x=[], y=[])
@@ -799,7 +806,10 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         self.target_level_plot.setData(x=dist, y=target_level)
 
     def draw_selected_lines(self, data):
-        """Teken de gekozen en de voorlopig gekozen leggerdiepte over het traject.
+        """Teken de gekozen en de voorlopig gekozen onderhoudsdiepte en de leggerdiepte over het traject.
+
+        De leggerdiepte is de hydraulische diepte van de gekozen variant; die staat niet in de boom en wordt
+        in één keer voor alle gekozen varianten op het traject uit de database gehaald.
 
         Parameters
         ----------
@@ -813,6 +823,10 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         dist = []
         depth = []
         tmp_depth = []
+        legger_depth = []
+        hydraulic_depths = self._hydraulic_depths(
+            [item["selected_variant_id"] for item in data.values() if item.get("selected_variant_id") is not None]
+        )
 
         for item in data.values():
             if self.relative_depth:
@@ -822,6 +836,8 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
 
             d = ref_level - item["selected_depth"] if item["selected_depth"] is not None else np.nan
             tmp_d = ref_level - item["selected_depth_tmp"] if item["selected_depth_tmp"] is not None else np.nan
+            hydraulic = hydraulic_depths.get(item.get("selected_variant_id"))
+            legger_d = ref_level - hydraulic if hydraulic is not None else np.nan
 
             dist.append(item["b_distance"])
             dist.append(item["e_distance"])
@@ -829,9 +845,35 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
             depth.append(d)
             tmp_depth.append(tmp_d)
             tmp_depth.append(tmp_d)
+            legger_depth.append(legger_d)
+            legger_depth.append(legger_d)
 
         self.selected_depth_plot.setData(x=dist, y=depth)
         self.tmp_selected_depth_plot.setData(x=dist, y=tmp_depth)
+        self.legger_depth_plot.setData(x=dist, y=legger_depth)
+
+    def _hydraulic_depths(self, variant_ids):
+        """Haal de hydraulische diepte (leggerdiepte) van varianten uit de database.
+
+        Parameters
+        ----------
+        variant_ids : list of str
+            Ids van de varianten.
+
+        Returns
+        -------
+        dict
+            Per variant-id de hydraulische diepte; varianten zonder hydraulische diepte ontbreken. Leeg als
+            er geen ids zijn of geen sessie is.
+        """
+        if not variant_ids or self.session is None:
+            return {}
+        rows = (
+            self.session.query(Varianten.id, Varianten.hydraulische_diepte)
+            .filter(Varianten.id.in_(set(variant_ids)))
+            .all()
+        )
+        return {variant_id: depth for variant_id, depth in rows if depth is not None}
 
     def data_changed_legger(self, index):
         """Werk het lengteprofiel bij na een wijziging in het boommodel.
@@ -916,8 +958,8 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
         -------
         collections.OrderedDict
             Per ``hydro_id`` een dict met ``id``, ``b_distance``, ``e_distance``, ``soort_vak``, ``depth``,
-            ``target_level``, ``variant_min_depth``, ``variant_max_depth``, ``selected_depth`` en
-            ``selected_depth_tmp``. Leeg als er geen eindpunt is; ``line_data`` blijft dan ongewijzigd.
+            ``target_level``, ``variant_min_depth``, ``variant_max_depth``, ``selected_depth``,
+            ``selected_depth_tmp`` en ``selected_variant_id``. Leeg als er geen eindpunt is; ``line_data`` blijft dan ongewijzigd.
         """
         if self.legger_model.ep is None:
             return OrderedDict([])
@@ -948,6 +990,7 @@ class LeggerSideViewPlotWidget(pg.PlotWidget):
                     "variant_max_depth": line.hydrovak.get("variant_max_depth"),
                     "selected_depth": line.hydrovak.get("selected_depth"),
                     "selected_depth_tmp": line.hydrovak.get("selected_depth_tmp"),
+                    "selected_variant_id": line.hydrovak.get("selected_variant_id"),
                 }
             )
 

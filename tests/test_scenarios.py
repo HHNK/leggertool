@@ -5,6 +5,7 @@ het huidige gedrag; waar een heel venster wordt vergeleken staat de referentie i
 ``tests/testset/referentie/schermen/``.
 """
 
+import numpy as np
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QApplication
 
@@ -217,3 +218,38 @@ def test_aangepast_profiel_opslaan_met_waarschuwing(hoofdvenster):
     ]
     assert hoofdvenster._new_window is None
     vergelijk_scherm(hoofdvenster, "scenario_aangepast_profiel_opgeslagen")
+
+
+def test_leggerdiepte_in_lengteprofiel(hoofdvenster):
+    """Het lengteprofiel toont een stippellijn op de leggerdiepte van het gekozen profiel en volgt een nieuwe keuze."""
+    path = hoofdvenster.path_legger_db
+    hoofdvenster.select_hydrovak(HYDROVAK)
+    node = hoofdvenster._find_tree_node(HYDROVAK)
+    hoofdvenster.legger_model.setDataItemKey(node, "sp", Qt.Checked)
+    QApplication.processEvents()
+    zijaanzicht = hoofdvenster.sideview_widget
+    lijn = zijaanzicht.legger_depth_plot
+
+    def leggerdiepte_van(variant_id):
+        return query(path, "SELECT hydraulische_diepte FROM varianten WHERE id = ?", (variant_id,))[0][0]
+
+    def lijnstuk_hydrovak():
+        b = zijaanzicht.line_data[HYDROVAK]["b_distance"]
+        x, y = lijn.getData()
+        return [round(float(waarde), 6) for afstand, waarde in zip(x, y) if afstand == b][:1]
+
+    assert lijn.opts["pen"].style() == Qt.DotLine
+    assert lijn in zijaanzicht.getPlotItem().listDataItems()
+    assert HYDROVAK in zijaanzicht.line_data
+    assert lijnstuk_hydrovak() == [round(-leggerdiepte_van(GEKOZEN), 6)]
+
+    kies_profiel(hoofdvenster, ANDER_PROFIEL)
+
+    assert lijnstuk_hydrovak() == [round(-leggerdiepte_van(ANDER_PROFIEL), 6)]
+    assert leggerdiepte_van(ANDER_PROFIEL) != leggerdiepte_van(GEKOZEN)
+
+    hoofdvenster.clear_active_variant()
+
+    x, y = lijn.getData()
+    b = zijaanzicht.line_data[HYDROVAK]["b_distance"]
+    assert all(np.isnan(waarde) for afstand, waarde in zip(x, y) if afstand == b)
