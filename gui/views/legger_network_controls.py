@@ -39,6 +39,12 @@ def _translate(context, text, disambig):
     return QApplication.translate(context, text, disambig)
 
 
+# minimale breedte van de boom met hydrovakken en de splitter eromheen, met en zonder de
+# grafieken ernaast
+TREE_MIN_WIDTH_TOGETHER = 850
+SPLITTER_MIN_WIDTH_TOGETHER = 1100
+MIN_WIDTH_APART = 300
+
 SHOW_ALL = "alle"
 PRE_SELECTED = "opgegeven"
 STANDARD = "standaard"

@@ -16,14 +16,17 @@ from qgis.PyQt.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
-    QSpacerItem,
     QSplitter,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from .flow_layout import FlowLayout
 from .legger_network_controls import (
+    MIN_WIDTH_APART,
+    SPLITTER_MIN_WIDTH_TOGETHER,
+    TREE_MIN_WIDTH_TOGETHER,
     ExtendedCombo,
     _translate,
 )
@@ -71,10 +74,11 @@ class LeggerWidgetUi:
 
         self.main_vlayout = QVBoxLayout(self)
         self.dock_widget_content.setLayout(self.main_vlayout)
-        self.button_bar_hlayout = QHBoxLayout(self)
+        # knoppenbalk breekt af naar een volgende rij als het venster smaller is dan alle knoppen
+        self.button_bar_hlayout = FlowLayout()
         self.contentLayout = QHBoxLayout(self)
         self.hydrovak_graphSplitter = QSplitter(Qt.Horizontal, self)
-        self.hydrovak_graphSplitter.setMinimumWidth(1100)
+        self.hydrovak_graphSplitter.setMinimumWidth(SPLITTER_MIN_WIDTH_TOGETHER)
         self.contentLayout.addWidget(self.hydrovak_graphSplitter)
 
         # ------------ buttonbar -----------------
@@ -118,9 +122,6 @@ class LeggerWidgetUi:
         self.button_bar_hlayout.addWidget(self.clear_variant_button)
         self.clear_variant_button.setDisabled(True)
 
-        spacer_item = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-        self.button_bar_hlayout.addItem(spacer_item)
-
         self.make_dockable_button = QPushButton(self)
         self.button_bar_hlayout.addWidget(self.make_dockable_button)
 
@@ -133,7 +134,7 @@ class LeggerWidgetUi:
         sizePolicy.setHorizontalStretch(1)
         sizePolicy.setVerticalStretch(1)
         self.tree_table_tab.setSizePolicy(sizePolicy)
-        self.tree_table_tab.setMinimumWidth(850)
+        self.tree_table_tab.setMinimumWidth(TREE_MIN_WIDTH_TOGETHER)
 
         # startpointTree
         self.startpoint_tree_widget = StartpointTreeWidget(self, self.area_model)
@@ -279,6 +280,26 @@ class LeggerWidgetUi:
         self.iface.removeDockWidget(dock)
         dock.deleteLater()
 
+    def set_minimum_widths(self, graphs_together):
+        """Zet de minimale breedte van de boom met hydrovakken en de splitter eromheen.
+
+        Met de grafieken naast de boom geldt een ruime minimale breedte, zodat de grafieken leesbaar
+        blijven. Staan de grafieken in een eigen deelvenster, dan mag het leggerscherm veel smaller,
+        zodat het naast of achter andere panelen past in plaats van eroverheen te tekenen.
+
+        Parameters
+        ----------
+        graphs_together : bool
+            True als de grafieken in het leggerscherm staan, False als ze in een eigen deelvenster
+            staan.
+        """
+        if graphs_together:
+            self.tree_table_tab.setMinimumWidth(TREE_MIN_WIDTH_TOGETHER)
+            self.hydrovak_graphSplitter.setMinimumWidth(SPLITTER_MIN_WIDTH_TOGETHER)
+        else:
+            self.tree_table_tab.setMinimumWidth(MIN_WIDTH_APART)
+            self.hydrovak_graphSplitter.setMinimumWidth(MIN_WIDTH_APART)
+
     def toggle_dockable(self, force_docked=None):
         """Zet de grafieken en de varianten in het hoofdvenster of in eigen deelvensters.
 
@@ -301,6 +322,7 @@ class LeggerWidgetUi:
         """
         if (force_docked is not None and not force_docked) or (force_docked is None and self.subwindows_docked):
             self.hydrovak_graphSplitter.addWidget(self.graph_widget)
+            self.set_minimum_widths(graphs_together=True)
             self.contentLayout.addWidget(self.variantWidget)
 
             self.hydrovak_graphSplitter.setStretchFactor(0, 1)
@@ -329,6 +351,7 @@ class LeggerWidgetUi:
                     De sluitgebeurtenis van het deelvenster.
                 """
                 self.hydrovak_graphSplitter.addWidget(self.graph_widget)
+                self.set_minimum_widths(graphs_together=True)
                 self.hydrovak_graphSplitter.setStretchFactor(0, 1)
                 self.hydrovak_graphSplitter.setStretchFactor(1, 1)
                 self._remove_dock(self.graphDockWidget)
@@ -354,6 +377,9 @@ class LeggerWidgetUi:
 
             self.graphDockWidget.setWidget(self.graph_widget)
             self.variantDockWidget.setWidget(self.variantWidget)
+            # zonder grafieken mag het leggerscherm smaller, zodat het naast of achter andere
+            # panelen past zonder eroverheen te tekenen
+            self.set_minimum_widths(graphs_together=False)
             self.iface.addDockWidget(Qt.BottomDockWidgetArea, self.graphDockWidget)
             self.iface.addDockWidget(Qt.BottomDockWidgetArea, self.variantDockWidget)
 
