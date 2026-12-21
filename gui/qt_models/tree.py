@@ -157,7 +157,7 @@ class BaseTreeItem(object):
 
         return None
 
-    def setData(self, column, value, role, signal=True):
+    def setData(self, column, value, role):
         """Zet de waarde van een kolom op het gegevensobject.
 
         Parameters
@@ -168,8 +168,6 @@ class BaseTreeItem(object):
             Nieuwe waarde.
         role : Qt.ItemDataRole
             Doorgegeven aan het gegevensobject.
-        signal : bool, optional
-            Niet gebruikt.
 
         Returns
         -------
@@ -363,7 +361,7 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
             if self.headers[index.column()].get("single_selection") and value in [True, Qt.Checked]:
                 self.set_column_value(index.column(), Qt.Unchecked, skip=index)
             # hook to implement custom logic
-            self.data_change_post_process(index, index)
+            self.data_change_post_process(index)
 
             if signal:
                 self.dataChanged.emit(index, index)
@@ -682,14 +680,12 @@ class BaseTreeModel(QtCore.QAbstractItemModel):
             else:
                 tree_view.setColumnHidden(i, True)
 
-    def data_change_post_process(self, index, to_index):
+    def data_change_post_process(self, index):
         """Haak voor eigen bewerkingen na het wijzigen van een waarde; doet hier niets.
 
         Parameters
         ----------
         index : QModelIndex
             Index van het gewijzigde veld.
-        to_index : QModelIndex
-            Eindindex van het gewijzigde bereik.
         """
         pass

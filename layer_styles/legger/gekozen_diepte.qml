@@ -144,7 +144,7 @@
       </symbol>
     </profileMarkerSymbol>
   </elevation>
-  <renderer-v2 forceraster="0" symbollevels="0" enableorderby="0" type="graduatedSymbol" referencescale="-1" attr="to_real( &quot;geselecteerde_hydraulische_diepte&quot; )" graduatedMethod="GraduatedColor">
+  <renderer-v2 forceraster="0" symbollevels="0" enableorderby="0" type="graduatedSymbol" referencescale="-1" attr="to_real( &quot;geselecteerde_diepte&quot; )" graduatedMethod="GraduatedColor">
     <ranges>
       <range label=" 0.00 - 0.10 " render="true" lower="0.000000000000000" symbol="0" upper="0.100000000000000"/>
       <range label=" 0.10 - 0.25 " render="true" lower="0.100000000000000" symbol="1" upper="0.250000000000000"/>

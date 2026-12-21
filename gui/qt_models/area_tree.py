@@ -249,7 +249,7 @@ class AreaTreeModel(BaseTreeModel):
                 return item
         return None
 
-    def data_change_post_process(self, index, to_index):
+    def data_change_post_process(self, index):
         """Bewaar na een wijziging de knoop onder de muisaanwijzer of de geselecteerde knoop.
 
         Gaat het vinkje uit bij de bewaarde knoop, dan wordt de verwijzing ``None``. Bij de velden
@@ -259,8 +259,6 @@ class AreaTreeModel(BaseTreeModel):
         ----------
         index : QModelIndex
             Index van het gewijzigde veld.
-        to_index : QModelIndex
-            Eindindex van het bereik; niet gebruikt.
         """
         col = self.column(index.column())
 

@@ -140,3 +140,32 @@ def test_pseudovak_krijgt_tekstkleur_via_foreground_role(qgis_app):
     assert kleur.color().getRgb()[:3] == tuple(settings.PSEUDOVAK_COLOR)[:3]
     assert model.data(model.createIndex(1, 0, gewoon), Qt.ForegroundRole) is None
     assert "TextColorRole" not in open(LeggerTreeModel.data.__code__.co_filename, encoding="utf-8").read()
+
+
+def test_logbestand_heeft_tijdstip_per_regel(qgis_app, logging_hersteld):
+    """Punt 117: het formaat van het logbestand begint met het tijdstip."""
+    qlogging.setup_logging()
+    bestand = [
+        h
+        for h in logging.getLogger("").handlers
+        if getattr(h, qlogging.HANDLER_MARKER, False) and isinstance(h, logging.FileHandler)
+    ][0]
+    record = logging.LogRecord("legger.x", logging.INFO, __file__, 1, "melding", None, None)
+
+    regel = bestand.format(record)
+
+    assert regel.endswith("legger.x INFO melding")
+    assert regel[:4].isdigit() and regel[4] == "-"
+
+
+def test_opbouw_kaartlagen_logt_duur_per_laag_en_totaal(hoofdvenster, caplog):
+    """Punt 117: bij het opbouwen van de vaste kaartlagen staat per laag de duur in het logboek."""
+    caplog.set_level(logging.INFO, logger="legger.gui.map_layers")
+
+    hoofdvenster.layer_manager.map_manager.add_layers_to_map()
+
+    regels = [r.getMessage() for r in caplog.records if r.name == "legger.gui.map_layers"]
+    per_laag = [r for r in regels if r.startswith("kaartlaag '")]
+    assert len(per_laag) == 25
+    assert per_laag[0].startswith("kaartlaag 'basisgegevens/debiet': ")
+    assert regels[-1].startswith("kaartlagen: 25 lagen in ")

@@ -3,6 +3,7 @@
 import logging
 import os.path
 import tempfile
+import time
 from collections import OrderedDict, namedtuple
 
 from qgis.core import QgsDataSourceUri, QgsProject, QgsVectorLayer
@@ -19,8 +20,6 @@ class LayerManager:
 
     Parameters
     ----------
-    iface : QgsInterface
-        Interface van QGIS.
     spatialite_path : str
         Pad naar de leggerdatabase (spatialite).
 
@@ -34,9 +33,8 @@ class LayerManager:
         Naam van de groep met vaste kaartlagen ("kaartlagen").
     """
 
-    def __init__(self, iface, spatialite_path):
+    def __init__(self, spatialite_path):
 
-        self.iface = iface
         self.spatialite_path = spatialite_path
 
         self.legger_root_name = "legger"
@@ -99,13 +97,8 @@ class LayerManager:
         group.insertLayer(position, vector_layer)
         QgsProject.instance().layerTreeRoot().findLayer(vector_layer).setItemVisibilityChecked(visible)
 
-    def get_or_create_legger_root(self, clear=False):
+    def get_or_create_legger_root(self):
         """Geef de hoofdgroep van de legger, en maak die aan als ze nog niet bestaat.
-
-        Parameters
-        ----------
-        clear : bool, optional
-            Bij ``True`` wordt een bestaande groep leeggemaakt.
 
         Returns
         -------
@@ -113,7 +106,7 @@ class LayerManager:
             De groep, en of die nieuw is aangemaakt.
         """
         root = QgsProject.instance().layerTreeRoot()
-        return self._get_or_create_group(root, self.legger_root_name, clear=clear)
+        return self._get_or_create_group(root, self.legger_root_name)
 
     def get_or_create_networktool_root(self, clear=False):
         """Geef de groep voor het leggerscherm binnen de hoofdgroep, en maak die aan als ze nog niet bestaat.
@@ -131,13 +124,8 @@ class LayerManager:
         legger_root, new = self.get_or_create_legger_root()
         return self._get_or_create_group(legger_root, self.legger_netwerktool_name, clear=clear)
 
-    def get_or_create_maplayers_root(self, clear=False):
+    def get_or_create_maplayers_root(self):
         """Geef de groep met vaste kaartlagen binnen de hoofdgroep, en maak die aan als ze nog niet bestaat.
-
-        Parameters
-        ----------
-        clear : bool, optional
-            Bij ``True`` wordt een bestaande groep leeggemaakt.
 
         Returns
         -------
@@ -145,7 +133,7 @@ class LayerManager:
             De groep, en of die nieuw is aangemaakt.
         """
         legger_root, new = self.get_or_create_legger_root()
-        return self._get_or_create_group(legger_root, self.legger_maplayers_name, position=2, clear=clear)
+        return self._get_or_create_group(legger_root, self.legger_maplayers_name, position=2)
 
     def add_layers_to_map(self):
         """Zet de vaste kaartlagen van de legger per thema in de groep met kaartlagen.
@@ -153,7 +141,8 @@ class LayerManager:
         De groep wordt eerst leeggemaakt. Per laag wordt het stijlbestand uit ``layer_styles/legger``
         gelezen, wordt ``<<variable>>`` vervangen door de veldnaam en wordt het resultaat als nieuw
         stijlbestand in de tijdelijke map gezet. Lagen die niet geldig zijn worden overgeslagen. De
-        lagen staan na het toevoegen uit en de themagroepen zijn dichtgeklapt.
+        lagen staan na het toevoegen uit en de themagroepen zijn dichtgeklapt. Per laag komt de
+        duur in het logboek, en aan het eind het totaal.
 
         Notes
         -----
@@ -359,6 +348,8 @@ class LayerManager:
         maplayer_group.removeAllChildren()
 
         tmp_dir = tempfile.gettempdir()
+        start_all = time.perf_counter()
+        nr_layers = 0
 
         for group, layers in styled_layers.items():
             qgroup = maplayer_group.insertGroup(100, group)
@@ -367,7 +358,8 @@ class LayerManager:
             for layer in layers:
                 layer: LayerDefinition
 
-                log.info("create layer %s", layer.name)
+                start_layer = time.perf_counter()
+                nr_layers += 1
 
                 uri = QgsDataSourceUri()
                 uri.setDatabase(self.spatialite_path.replace("\\", "/"))
@@ -377,6 +369,7 @@ class LayerManager:
                     uri.setDataSource("", layer.layer_name, layer.geometry_field)
 
                 vector_layer = QgsVectorLayer(uri.uri(), layer.name, "spatialite")
+                seconds_open = time.perf_counter() - start_layer
 
                 if vector_layer.isValid():
                     style_path = os.path.join(
@@ -397,5 +390,16 @@ class LayerManager:
                     with open(new_style_path, "w") as new_style_file:
                         new_style_file.write(style)
 
-                    log.info("add layer %s", layer.name)
                     self.add_layer_to_group(qgroup, vector_layer, new_style_path, visible=False, position=100)
+                    log.info(
+                        "kaartlaag '%s/%s': %.2f s (openen %.2f s, stijl en toevoegen %.2f s)",
+                        group,
+                        layer.name,
+                        time.perf_counter() - start_layer,
+                        seconds_open,
+                        time.perf_counter() - start_layer - seconds_open,
+                    )
+                else:
+                    log.info("kaartlaag '%s/%s': niet geldig, overgeslagen (%.2f s)", group, layer.name, seconds_open)
+
+        log.info("kaartlagen: %i lagen in %.2f s", nr_layers, time.perf_counter() - start_all)

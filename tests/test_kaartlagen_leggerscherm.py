@@ -40,11 +40,11 @@ VASTE_KAARTLAGEN = [
     ),
     ("gekozen legger/laatst aangepast", "hydroobjects_selected_legger", {"geselecteerd_op"}),
     ("gekozen legger/verhang", "hydroobjects_selected_legger", {"verhang"}),
-    # de stijl van de onderhoudsdiepte kleurt op dezelfde kolom als die van de leggerdiepte
+    # de onderhoudsdiepte kleurt op de volle diepte van het profiel, de leggerdiepte op de hydraulische (punt 137)
     (
         "gekozen legger/gekozen onderhouds diepte [m]",
         "hydroobjects_selected_legger",
-        {"geselecteerde_hydraulische_diepte"},
+        {"geselecteerde_diepte"},
     ),
     (
         "gekozen legger/gekozen legger diepte [m]",

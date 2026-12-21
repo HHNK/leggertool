@@ -19,6 +19,8 @@ from qgis.core import Qgis, QgsApplication, QgsMessageLog
 #: Name of the logfile.
 LOGFILE_NAME = "legger-qgis-log.txt"
 PYTHON_FORMAT = "%(name)s %(levelname)s %(message)s"
+#: Formaat van het logbestand: als ``PYTHON_FORMAT``, met het tijdstip (tot op de milliseconde) ervoor.
+LOGFILE_FORMAT = "%(asctime)s " + PYTHON_FORMAT
 QGIS_FORMAT = "%(name)s\n%(message)s"  # Note: split over two lines.
 #: Attribuut waaraan ``setup_logging`` de handlers herkent die het zelf heeft toegevoegd. Een
 #: attribuut en geen lijst in de module, omdat de module bij het herladen opnieuw wordt geladen.
@@ -79,7 +81,7 @@ def setup_logging():
     de plugin niet dubbel verschijnen.
 
     Alle logging van Python gaat naar de console en naar een logbestand; bij elke start begint
-    het bestand opnieuw. In het meldingenpaneel van QGIS komen alleen de meldingen van deze
+    het bestand opnieuw. In het logbestand staat het tijdstip voor elke regel. In het meldingenpaneel van QGIS komen alleen de meldingen van deze
     plugin (vanaf niveau ``INFO``), zodat meldingen van andere plugins niet dubbel verschijnen.
     """
     root_logger = logging.getLogger("")
@@ -114,7 +116,7 @@ def setup_logging():
 
     file_handler = logging.FileHandler(logfile_path(), mode="w", encoding="utf-8")
     file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(python_formatter)
+    file_handler.setFormatter(logging.Formatter(LOGFILE_FORMAT))
     root_logger.addHandler(file_handler)
 
     for handler in (stream_handler, qgis_log_handler, file_handler):

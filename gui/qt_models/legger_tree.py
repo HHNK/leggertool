@@ -554,7 +554,7 @@ class LeggerTreeModel(BaseTreeModel):
                     pass
         return None
 
-    def data_change_post_process(self, index, to_index):
+    def data_change_post_process(self, index):
         """Werk de snelkoppelingen bij na een wijziging.
 
         Bewaart de knopen onder de muisaanwijzer en de geselecteerde knoop, en het start- en eindpunt
@@ -567,8 +567,6 @@ class LeggerTreeModel(BaseTreeModel):
         ----------
         index : QModelIndex
             Index van het gewijzigde veld.
-        to_index : QModelIndex
-            Eindindex van het bereik; niet gebruikt.
         """
         col = self.column(index.column())
 

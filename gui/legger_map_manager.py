@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
 """Kaartlagen voor het leggerscherm: de hydrovakken en de tijdelijke lagen voor selectie en muisaanwijzer."""
 
+import logging
 import os
+import time
 
 from qgis.core import QgsDataSourceUri, QgsField, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
 from legger.gui.map_layers import LayerManager
+
+log = logging.getLogger(__name__)
 
 
 class LeggerMapManager(object):
@@ -38,7 +42,7 @@ class LeggerMapManager(object):
         self.path_legger_db = path_legger_db
         self.iface = iface
 
-        self.map_manager = LayerManager(self.iface, self.path_legger_db)
+        self.map_manager = LayerManager(self.path_legger_db)
         self.map_manager.add_layers_to_map()
 
         self.network_layer_group, new = self.map_manager.get_or_create_networktool_root(clear=True)
@@ -71,7 +75,7 @@ class LeggerMapManager(object):
     def get_line_layer(self, add_to_map=False, geometry_col="GEOMETRY"):
         """Geef de tabel ``hydroobjects_kenmerken`` (hydrovakken met kenmerken) als vectorlaag.
 
-        Elke aanroep maakt een nieuwe laag.
+        Elke aanroep maakt een nieuwe laag; de duur komt in het logboek.
 
         Parameters
         ----------
@@ -112,12 +116,21 @@ class LeggerMapManager(object):
 
             return QgsVectorLayer(uri2.uri(), table_name, "spatialite")
 
+        start = time.perf_counter()
         layer = get_layer(self.path_legger_db, "hydroobjects_kenmerken", geometry_col)
+        seconds_open = time.perf_counter() - start
 
         if add_to_map:
             self.map_manager.add_layer_to_group(
                 self.network_layer_group, layer, os.path.join(self.style_path, "hydroobjects_kenmerken.qml")
             )
+
+        log.info(
+            "kaartlaag 'hydroobjects_kenmerken' (%s): %.2f s (openen %.2f s)",
+            "op de kaart" if add_to_map else "niet op de kaart",
+            time.perf_counter() - start,
+            seconds_open,
+        )
 
         return layer
 

@@ -163,8 +163,6 @@ class BaseModel(QAbstractTableModel):
 
     Parameters
     ----------
-    ts_datasources : object, optional
-        Wordt alleen bewaard in het attribuut ``ts_datasources``.
     initial_data : list of dict, optional
         Beginrijen; elke rij is een dictionary van veldnaam naar waarde.
     parent : QObject, optional
@@ -174,14 +172,12 @@ class BaseModel(QAbstractTableModel):
     _base_model_item_class = BaseModelRow
     class_name = "BaseModel"
 
-    def __init__(self, ts_datasources=None, initial_data=None, parent=None):
+    def __init__(self, initial_data=None, parent=None):
         if initial_data is None:
             initial_data = []
         self._rows = []
 
         super().__init__(parent)
-
-        self.ts_datasources = ts_datasources
 
         # create item class
         self._fields = sorted(
