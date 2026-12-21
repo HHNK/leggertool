@@ -6,7 +6,7 @@ rij plus de vaste breedte van de boom (reactie van Wouter op PR #37).
 """
 
 from qgis.PyQt.QtCore import QRect
-from qgis.PyQt.QtWidgets import QPushButton, QWidget
+from qgis.PyQt.QtWidgets import QLineEdit, QPushButton, QWidget
 
 from legger.gui.views.flow_layout import FlowLayout
 from legger.gui.views.legger_network_controls import (
@@ -112,3 +112,29 @@ def test_grafieken_terug_na_sluiten_deelvenster_zet_breedte_terug(hoofdvenster):
 
     assert hoofdvenster.hydrovak_graphSplitter.minimumWidth() == SPLITTER_MIN_WIDTH_TOGETHER
     hoofdvenster.toggle_dockable(False)
+
+
+def test_flowlayout_krimpt_in_voordat_het_afbreekt(qgis_app):
+    """Een item dat smaller kan, krimpt eerst in; pas als ook dat niet past gaat de rij naar onder."""
+    widget = QWidget()
+    layout = FlowLayout(widget, spacing=10)
+    layout.setContentsMargins(0, 0, 0, 0)
+    knop = QPushButton("knop")
+    knop.setFixedSize(100, 20)
+    veld = QLineEdit()
+    veld.setMinimumWidth(50)
+    veld.setFixedHeight(20)
+    layout.addWidget(knop)
+    layout.addWidget(veld)
+    voorkeur = veld.sizeHint().width()
+    assert voorkeur > 100
+
+    # past op voorkeursbreedte: beide op hun voorkeur
+    layout.setGeometry(QRect(0, 0, 110 + voorkeur, 20))
+    assert veld.geometry().width() == voorkeur
+    # krap: het veld krimpt in en blijft op dezelfde rij
+    assert layout.heightForWidth(170) == 20
+    layout.setGeometry(QRect(0, 0, 170, 20))
+    assert (veld.geometry().x(), veld.geometry().y(), veld.geometry().width()) == (110, 0, 60)
+    # te krap, ook ingekrompen: het veld gaat naar de volgende rij
+    assert layout.heightForWidth(150) == 50
