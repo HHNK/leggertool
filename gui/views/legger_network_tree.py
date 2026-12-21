@@ -24,7 +24,7 @@ from .legger_network_controls import (
     precision,
 )
 
-log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
+log = logging.getLogger(__name__)
 
 
 class LeggerWidgetTree:

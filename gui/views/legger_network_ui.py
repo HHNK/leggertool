@@ -34,7 +34,7 @@ from .network_table_widgets import (
     VariantenTable,
 )
 
-log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
+log = logging.getLogger(__name__)
 
 
 class LeggerWidgetUi:

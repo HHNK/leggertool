@@ -9,7 +9,7 @@ OUR_DIR = Path(__file__).parent
 EXTERNAL_DEPENDENCY_DIR = OUR_DIR / "external"
 
 
-log = logging.getLogger("legger")
+log = logging.getLogger(__name__)
 log.setLevel(logging.DEBUG)
 
 

@@ -9,7 +9,7 @@ from qgis.PyQt.QtWidgets import QTableView, QTreeView
 from legger.gui.qt_models.area_tree import AreaTreeModel
 from legger.gui.qt_models.legger_tree import LeggerTreeModel
 
-log = logging.getLogger("legger." + __name__)
+log = logging.getLogger(__name__)
 
 
 def last_hovered_index(persistent_index):

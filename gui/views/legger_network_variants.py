@@ -29,7 +29,7 @@ from .legger_network_controls import (
     STANDARD,
 )
 
-log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
+log = logging.getLogger(__name__)
 
 
 class LeggerWidgetVariants:

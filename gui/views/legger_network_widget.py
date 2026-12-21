@@ -49,7 +49,7 @@ from .legger_network_ui import LeggerWidgetUi
 from .legger_network_undo import LeggerWidgetUndo
 from .legger_network_variants import LeggerWidgetVariants
 
-log = logging.getLogger("legger." + __name__)
+log = logging.getLogger(__name__)
 
 
 class LeggerWidget(

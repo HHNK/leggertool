@@ -15,7 +15,7 @@ from legger.gui.formats import make_type
 from legger.gui.qt_models.legger_tree import LeggerTreeItem
 from legger.gui.qt_models.legger_tree_fields import hydrovak_class
 
-logger = logging.getLogger("legger.core.network")
+logger = logging.getLogger(__name__)
 
 
 class TreeNetwork(Network):

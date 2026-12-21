@@ -20,7 +20,7 @@ from legger.db.legger import (
 )
 from legger.gui.user_message import messagebar_message
 
-log = logging.getLogger("legger.legger.gui.views.legger_network_widget")
+log = logging.getLogger(__name__)
 
 
 class LeggerWidgetUndo:
