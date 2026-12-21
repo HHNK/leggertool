@@ -42,6 +42,9 @@ class KijkProfielPopup(QWidget):
     leggerdatabase. De velden worden gevuld met de waarden van het hydrovak; ontbreekt een waarde, dan met
     de laatst ingevulde waarde uit het netwerkvenster.
 
+    Het venster hoort bij het hydrovak dat bij het openen is geselecteerd: opslaan en leegmaken gaan naar
+    dat hydrovak, ook als de gebruiker daarna een ander hydrovak selecteert.
+
     Parameters
     ----------
     parent : QWidget
@@ -57,13 +60,16 @@ class KijkProfielPopup(QWidget):
     ----------
     closingDialog : pyqtSignal
         Wordt afgegeven als het venster sluit.
+    hydrovak_item : LeggerTreeItem
+        Het hydrovak waarvoor het venster is geopend.
 
     Notes
     -----
     ``parent`` wordt niet doorgegeven aan ``QWidget``. Binnen QGIS hangt ``keep_above_qgis`` het venster aan
     het hoofdvenster van QGIS; daarbuiten (in de tests) heeft het geen ouder.
 
-    De reden wordt in de keuzelijst gezet voordat de keuzelijst met de mogelijke redenen is gevuld.
+    Een opgeslagen reden die niet in de keuzelijst staat, wordt niet getoond; de lijst staat dan op de
+    lege keuze.
     """
 
     closingDialog = pyqtSignal()
@@ -76,16 +82,17 @@ class KijkProfielPopup(QWidget):
         self.setup_ui()
 
         self.netwerktool = netwerktool
+        # het hydrovak van dit venster ligt vast bij het openen; de selectie kan daarna wijzigen
+        self.hydrovak_item = netwerktool.selected_hydrovak
 
-        init_width = netwerktool.selected_hydrovak.hydrovak.get("kijkp_breedte")
-        init_depth = netwerktool.selected_hydrovak.hydrovak.get("kijkp_diepte")
-        init_talud = netwerktool.selected_hydrovak.hydrovak.get("kijkp_talud")
-        init_reason = netwerktool.selected_hydrovak.hydrovak.get("kijkp_reden")
+        init_width = self.hydrovak_item.hydrovak.get("kijkp_breedte")
+        init_depth = self.hydrovak_item.hydrovak.get("kijkp_diepte")
+        init_talud = self.hydrovak_item.hydrovak.get("kijkp_talud")
+        init_reason = self.hydrovak_item.hydrovak.get("kijkp_reden")
 
         self.input_width.setValue(init_width if init_width is not None else netwerktool.init_width)
         self.input_depth.setValue(init_depth if init_depth is not None else netwerktool.init_depth)
         self.input_talud.setValue(init_talud if init_talud is not None else netwerktool.init_talud)
-        self.input_reason.setCurrentText(init_reason if init_reason is not None else netwerktool.init_reason)
 
         self.input_reason.insertItems(
             0,
@@ -103,6 +110,8 @@ class KijkProfielPopup(QWidget):
                 "Belangen omgeving",
             ],
         )
+        # pas na het vullen: in een lege keuzelijst is geen tekst te kiezen
+        self.input_reason.setCurrentText(init_reason if init_reason is not None else netwerktool.init_reason)
 
     def setup_ui(self):
         """Bouw het venster op: de vier invoervelden en de knoppen "Maak leeg", "Sluiten" en "Opslaan"."""
@@ -190,10 +199,10 @@ class KijkProfielPopup(QWidget):
         self.clear_button.setText(_translate("Dialog", "Maak leeg", None))
 
     def save_to_db(self, width, depth, talud, reason):
-        """Schrijf het kijkprofiel van het geselecteerde hydrovak naar de leggerdatabase.
+        """Schrijf het kijkprofiel van het hydrovak van dit venster naar de leggerdatabase.
 
         Werkt ook de gegevens van het hydrovak in het boommodel bij, zodat de rij opnieuw wordt getekend.
-        Heeft het geselecteerde hydrovak geen ``id``, dan gebeurt er niets.
+        Heeft het hydrovak geen ``id``, dan gebeurt er niets.
 
         Parameters
         ----------
@@ -213,11 +222,13 @@ class KijkProfielPopup(QWidget):
         Notes
         -----
         Om het hertekenen in gang te zetten wordt ``kijkp_breedte`` via het model eerst op het huidige tijdstip
-        gezet; direct daarna krijgen de gegevens van het hydrovak de echte waarden. De databaseverbinding wordt
+        gezet; direct daarna krijgen de gegevens van het hydrovak de echte waarden. Is de boom sinds het openen
+        van het venster opnieuw opgebouwd (ander gebied of ander filter), dan wordt alleen de database
+        bijgewerkt; de nieuwe boom toont de waarden pas nadat hij opnieuw is opgebouwd. De databaseverbinding wordt
         niet uitdrukkelijk gesloten; ze verdwijnt met de lokale variabele aan het eind van de methode.
         """
         # one hydrovak, as requested on 7-6-2022
-        idv = self.netwerktool.selected_hydrovak.hydrovak.get("id")
+        idv = self.hydrovak_item.hydrovak.get("id")
 
         if idv:
             session = load_spatialite(self.netwerktool.path_legger_db)
@@ -239,11 +250,14 @@ class KijkProfielPopup(QWidget):
             )
             # update table
             # set new value to trigger repaint
-            self.netwerktool.legger_model.setDataItemKey(
-                self.netwerktool.selected_hydrovak, "kijkp_breedte", datetime.datetime.now().isoformat()
-            )
+            item = self.hydrovak_item
+            if item.parent_item is None or item in item.parent_item.childs:
+                self.netwerktool.legger_model.setDataItemKey(
+                    item, "kijkp_breedte", datetime.datetime.now().isoformat()
+                )
+            # anders is de boom sinds het openen opnieuw opgebouwd en valt er niets te hertekenen
 
-            self.netwerktool.selected_hydrovak.hydrovak.update(
+            self.hydrovak_item.hydrovak.update(
                 {
                     "kijkp_breedte": width,
                     "kijkp_diepte": depth,

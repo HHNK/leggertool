@@ -3,13 +3,34 @@
 import logging
 
 from qgis.PyQt import QtGui, QtWidgets
-from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QEvent, QModelIndex, QPersistentModelIndex, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QTableView, QTreeView
 
 from legger.gui.qt_models.area_tree import AreaTreeModel
 from legger.gui.qt_models.legger_tree import LeggerTreeModel
 
 log = logging.getLogger("legger." + __name__)
+
+
+def last_hovered_index(persistent_index):
+    """Geef de index van de rij waar de muis het laatst op stond, als die rij nog bestaat.
+
+    De bomen bewaren die rij als ``QPersistentModelIndex``: Qt maakt zo'n index ongeldig als de rij uit
+    het model verdwijnt, bijvoorbeeld als de boom opnieuw wordt opgebouwd.
+
+    Parameters
+    ----------
+    persistent_index : QPersistentModelIndex or None
+        De bewaarde index.
+
+    Returns
+    -------
+    QModelIndex or None
+        De index, of ``None`` als er geen rij is bewaard of de rij niet meer bestaat.
+    """
+    if persistent_index is None or not persistent_index.isValid():
+        return None
+    return QModelIndex(persistent_index)
 
 
 class VariantenTable(QTableView):
@@ -264,6 +285,8 @@ class StartpointTreeWidget(QTreeView):
             Uitkomst van ``QTreeView.eventFilter``.
         """
         if widget is self.viewport():
+            # een rij die intussen uit het model is verdwenen, telt niet meer als laatste rij
+            last_index = last_hovered_index(self._last_hovered_item)
             if event.type() == QEvent.MouseMove:
                 index = self.indexAt(event.pos())
                 if not index.isValid():
@@ -272,21 +295,21 @@ class StartpointTreeWidget(QTreeView):
                 index = None
                 self.hoverExitAll.emit()
             else:
-                index = self._last_hovered_item
+                index = last_index
 
-            if index != self._last_hovered_item:
-                if self._last_hovered_item is not None:
+            if index != last_index:
+                if last_index is not None:
                     try:
-                        self.hover_exit(self._last_hovered_item)
+                        self.hover_exit(last_index)
                     except IndexError:
-                        log.warning("Hover row index %s out of range", self._last_hovered_item)
+                        log.warning("Hover row index %s out of range", last_index.row())
 
                 if index is not None:
                     try:
                         self.hover_enter(index)
                     except IndexError:
                         log.warning("Hover row index %s out of range", index.row())
-                self._last_hovered_item = index
+                self._last_hovered_item = QPersistentModelIndex(index) if index is not None else None
 
         return QTreeView.eventFilter(self, widget, event)
 
@@ -504,6 +527,8 @@ class LeggerTreeWidget(QTreeView):
             Uitkomst van ``QTreeView.eventFilter``.
         """
         if widget is self.viewport():
+            # een rij die intussen uit het model is verdwenen, telt niet meer als laatste rij
+            last_index = last_hovered_index(self._last_hovered_item)
             if event.type() == QEvent.MouseMove:
                 index = self.indexAt(event.pos())
                 if not index.isValid():
@@ -512,21 +537,21 @@ class LeggerTreeWidget(QTreeView):
                 index = None
                 self.hoverExitAll.emit()
             else:
-                index = self._last_hovered_item
+                index = last_index
 
-            if index != self._last_hovered_item:
-                if self._last_hovered_item is not None:
+            if index != last_index:
+                if last_index is not None:
                     try:
-                        self.hover_exit(self._last_hovered_item)
+                        self.hover_exit(last_index)
                     except IndexError:
-                        log.warning("Hover row index %s out of range", self._last_hovered_item)
+                        log.warning("Hover row index %s out of range", last_index.row())
 
                 if index is not None:
                     try:
                         self.hover_enter(index)
                     except IndexError:
                         log.warning("Hover row index %s out of range", index.row())
-                self._last_hovered_item = index
+                self._last_hovered_item = QPersistentModelIndex(index) if index is not None else None
 
         return QTreeView.eventFilter(self, widget, event)
 

@@ -92,9 +92,11 @@ class SetBegroeiingsvariant(QObject):
             log.warning("not able to get begroeiingsvarianten. Melding: %s", e)
 
     def remove_variant_items(self):
-        """Haal alle keuzes uit het menu."""
+        """Haal alle keuzes uit het menu en ruim ze op."""
         for action in self.popupMenu.actions():
             self.popupMenu.removeAction(action)
+            # de keuze hangt aan het hoofdvenster van QGIS en zou anders blijven bestaan
+            action.deleteLater()
 
     def get_action(self):
         """Maak de actie met het keuzemenu van begroeiingsvarianten.
@@ -114,8 +116,9 @@ class SetBegroeiingsvariant(QObject):
         """Zet de begroeiingsvariant op de geselecteerde features van de geselecteerde lagen.
 
         Per laag met het veld ``begroeiingsvariant_id`` worden de geselecteerde features bijgewerkt
-        en opgeslagen, gevolgd door een melding met het aantal. Bij de eerste laag zonder dat veld
-        volgt een foutmelding en stopt de verwerking.
+        en opgeslagen, gevolgd door een melding met het aantal features waarbij dat is gelukt. Bij de
+        eerste laag zonder dat veld volgt een foutmelding en stopt de verwerking. Een laag zonder
+        geselecteerde features wordt overgeslagen, met een melding.
 
         Parameters
         ----------
@@ -144,12 +147,21 @@ class SetBegroeiingsvariant(QObject):
                 return
 
             features = layer.selectedFeatures()
+            if not features:
+                messagebar_message(
+                    "Let op",
+                    "Geen hydrovakken geselecteerd in laag '{0}'; er is niets gewijzigd.".format(layer.name()),
+                    1,
+                    15,
+                )
+                continue
+
             layer.startEditing()
             count = 0
             for feature in features:
                 feature["begroeiingsvariant_id"] = variant_id
-                count += 1
-                layer.updateFeature(feature)
+                if layer.updateFeature(feature):
+                    count += 1
 
             if not layer.commitChanges():
                 layer.rollBack()

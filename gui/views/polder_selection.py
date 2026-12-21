@@ -278,9 +278,10 @@ class PolderSelectionWidget(QWidget):
     def select_spatialite(self):
         """Laat de gebruiker een bestaande leggerdatabase kiezen en werk die bij.
 
-        Het gekozen pad komt in ``root_tool.polder_datasource`` en in het tekstveld. Daarna worden ontbrekende
-        tabellen en kolommen aangemaakt, de views (opnieuw) gemaakt en handmatige varianten uit een oudere
-        versie bijgewerkt. Annuleert de gebruiker de dialoog, dan gebeurt er niets.
+        Eerst worden ontbrekende tabellen en kolommen aangemaakt. Daarna komt het gekozen pad in
+        ``root_tool.polder_datasource`` en in het tekstveld, zodat onderdelen die op de wissel reageren een
+        bijgewerkte database lezen. Tot slot worden de views (opnieuw) gemaakt en handmatige varianten uit
+        een oudere versie bijgewerkt. Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
         settings = QSettings("leggertool", "filepaths")
         try:
@@ -291,14 +292,14 @@ class PolderSelectionWidget(QWidget):
         database, _ = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
 
         if database:
-            self.root_tool.polder_datasource = database
-            self.var_text_leggerdatabase.setText(database)
-
             settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
 
-            db = LeggerDatabase(self.root_tool.polder_datasource)
+            db = LeggerDatabase(database)
             log.warning("starting: create and check fields")
             db.create_and_check_fields()
+
+            self.root_tool.polder_datasource = database
+            self.var_text_leggerdatabase.setText(database)
 
             con_legger = load_spatialite(self.root_tool.polder_datasource)
             create_legger_views(con_legger)
@@ -308,7 +309,8 @@ class PolderSelectionWidget(QWidget):
     def create_spatialite_database(self):
         """Maak een nieuwe leggerdatabase aan uit de gekozen FileGeoDatabase.
 
-        De gebruiker kiest de bestandslocatie. Daarna worden de DAMO-gegevens geïmporteerd, wordt het pad in
+        De gebruiker kiest de bestandslocatie. Bestaat de gekozen DAMO-map, dan komt het pad in het tekstveld
+        en de instellingen, worden de DAMO-gegevens geïmporteerd, wordt het pad in
         ``root_tool.polder_datasource`` gezet en worden de views aangemaakt. Het resultaat wordt gemeld in de
         berichtenbalk van QGIS.
 
@@ -334,11 +336,6 @@ class PolderSelectionWidget(QWidget):
         if not database:
             return
 
-        self.var_text_leggerdatabase.setText(database)
-
-        settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
-
-        database_path = self.var_text_leggerdatabase.text()
         filepath_DAMO = self.var_text_DAMO.text()
 
         if not os.path.exists(filepath_DAMO):
@@ -348,9 +345,12 @@ class PolderSelectionWidget(QWidget):
 
             raise Exception("Geselecteerde DAMO database mist")
 
+        self.var_text_leggerdatabase.setText(database)
+        settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
+
         legger_class = CreateLeggerSpatialite(
             filepath_DAMO,
-            database_path,
+            database,
         )
 
         mislukte_tabellen = legger_class.full_import_ogr2ogr()

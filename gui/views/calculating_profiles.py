@@ -22,7 +22,7 @@ from legger.core.validate_database import ERROR, WARNING, run_validation
 from legger.db.legger_database import load_spatialite
 from legger.gui.user_message import messagebar_message
 from legger.gui.views.validation_dialog import ValidationDialog
-from legger.gui.window_utils import keep_above_qgis
+from legger.gui.window_utils import keep_above_qgis, release_window
 
 log = logging.getLogger(__name__)
 
@@ -40,8 +40,9 @@ class ProfileCalculationWidget(QWidget):
         Bovenliggend venster.
     iface : QgisInterface
         Interface van QGIS.
-    polder_datasource : str
-        Pad van de leggerdatabase (spatialite) van de polder.
+    polder_datasource : str or None
+        Pad van de leggerdatabase (spatialite) van de polder. Zonder pad staan de knoppen van de stappen
+        uit, tot ``set_polder_datasource`` een pad krijgt.
     ts_datasource : object
         Databron met 3Di-resultaten uit de plugin ThreeDiToolbox, of een tekst als die plugin ontbreekt.
         Wordt alleen bewaard in ``self.ts_datasource``; de rekenstappen gebruiken hem niet.
@@ -54,6 +55,8 @@ class ProfileCalculationWidget(QWidget):
         Wordt afgegeven als het venster sluit.
     feedbacktext : QTextEdit
         Tekstvak met de terugkoppeling van de laatst uitgevoerde stap.
+    validation_dialog : ValidationDialog or None
+        Het rapportvenster van de laatste datacontrole.
     """
 
     closingDialog = pyqtSignal()
@@ -66,7 +69,9 @@ class ProfileCalculationWidget(QWidget):
         self.iface = iface
         self.polder_datasource = polder_datasource
         self.ts_datasource = ts_datasource
+        self.validation_dialog = None
         self.setup_ui()
+        self._update_step_buttons()
 
     def setup_ui(self):
         """Bouw het venster op: per stap een groep met een knop en een uitlegknop, daaronder de terugkoppeling.
@@ -398,6 +403,49 @@ class ProfileCalculationWidget(QWidget):
         self.close()
         event.accept()
 
+    def set_polder_datasource(self, polder_datasource):
+        """Laat het venster verder werken op een andere leggerdatabase.
+
+        Het pad in het venster wordt bijgewerkt; de knoppen van de stappen staan alleen aan als er een
+        pad is. Een rapport van de datacontrole van de vorige database wordt gesloten.
+
+        Parameters
+        ----------
+        polder_datasource : str or None
+            Pad van de leggerdatabase.
+        """
+        if polder_datasource != self.polder_datasource:
+            self._close_validation_dialog()
+        self.polder_datasource = polder_datasource
+        self.polder_filename.setText(polder_datasource)
+        self._update_step_buttons()
+
+    def _close_validation_dialog(self):
+        """Sluit het rapportvenster van de datacontrole en ruim het op, als het er is."""
+        if self.validation_dialog is not None:
+            self.validation_dialog.close()
+            release_window(self.validation_dialog)
+            self.validation_dialog = None
+
+    def _update_step_buttons(self):
+        """Zet de knoppen die een leggerdatabase nodig hebben aan of uit.
+
+        De knoppen voor uitleg en sluiten blijven altijd aan.
+        """
+        enabled = bool(self.polder_datasource)
+        for button in (
+            self.snap_points_button,
+            self.step_redirect_flow_button,
+            self.step3_button,
+            self.step4_button,
+            self.validate_data_button,
+            self.step_optional_fill_button,
+            self.step5_button,
+            self.run_post_process_button,
+            self.run_export_button,
+        ):
+            button.setEnabled(enabled)
+
     def save_spatialite(self):
         """Sluit het venster; gekoppeld aan de knop "Opslaan en sluiten".
 
@@ -412,9 +460,15 @@ class ProfileCalculationWidget(QWidget):
 
         Het vinkje "stroomrichting aanpasbaar" bepaalt of de stroomrichting daarbij mag worden omgekeerd. Is
         de herverdeling niet helemaal gelukt, dan komt de waarschuwing van de rekenstap in de meldingenbalk.
+        Een fout wordt gelogd en als melding in het tekstvak met terugkoppeling gezet.
         """
         change_flow_direction = self.change_flow_direction_checkbox.isChecked()
-        waarschuwing = redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
+        try:
+            waarschuwing = redirect_flows(self.polder_datasource, change_flow_direction=change_flow_direction)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij herverdelen van de debieten: {0}".format(e))
+            return
         if waarschuwing:
             messagebar_message("Fout", waarschuwing, level=1, duration=-1)
         self.feedbacktext.setText("Debieten zijn aangepast.")
@@ -485,7 +539,8 @@ class ProfileCalculationWidget(QWidget):
 
         Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende hydrovakken en gemarkeerd in de
         kolom ``waarschuwing``. De bevindingen worden in een apart venster getoond; in het tekstvak met
-        terugkoppeling komt of er fouten of waarschuwingen zijn gevonden.
+        terugkoppeling komt of er fouten of waarschuwingen zijn gevonden. Een rapportvenster van een eerdere
+        controle wordt gesloten en vervangen.
         """
         try:
             findings = run_validation(self.polder_datasource)
@@ -502,6 +557,8 @@ class ProfileCalculationWidget(QWidget):
         else:
             self.feedbacktext.setText("Controle klaar: de data staat goed klaar.")
 
+        # één rapportvenster: het vorige rapport is verouderd
+        self._close_validation_dialog()
         self.validation_dialog = ValidationDialog(findings, self)
         self.validation_dialog.show()
 
@@ -521,7 +578,8 @@ class ProfileCalculationWidget(QWidget):
     def execute_step5(self):
         """Bepaal per profielvariant de fit met de gemeten profielen (stap 5).
 
-        Maakt eerst de benodigde tabellen aan en berekent daarna de fit.
+        Maakt eerst de benodigde tabellen aan en berekent daarna de fit. Een fout wordt gelogd en als
+        melding in het tekstvak met terugkoppeling gezet.
 
         Notes
         -----
@@ -529,32 +587,52 @@ class ProfileCalculationWidget(QWidget):
         een vaste melding. De databaseverbinding wordt niet uitdrukkelijk gesloten; ze verdwijnt met de lokale
         variabele aan het eind van de methode.
         """
-        con_legger = load_spatialite(self.polder_datasource)
+        try:
+            con_legger = load_spatialite(self.polder_datasource)
 
-        maaktabellen(con_legger.cursor())
-        con_legger.commit()
-        resultaat = doe_profinprof(con_legger.cursor(), con_legger.cursor())
-        con_legger.commit()
+            maaktabellen(con_legger.cursor())
+            con_legger.commit()
+            resultaat = doe_profinprof(con_legger.cursor(), con_legger.cursor())
+            con_legger.commit()
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij berekenen van de fit: {0}".format(e))
+            return
         self.feedbacktext.setText(resultaat)
         self.feedbacktext.setText("De fitpercentages zijn berekend.")
 
     def execute_snap_points(self):
         """Snap de uiteinden van de hydro-objecten op elkaar (stap 1).
 
+        Een fout wordt gelogd en als melding in het tekstvak met terugkoppeling gezet.
+
         Notes
         -----
         Op de verbinding die hier wordt geopend, wordt in deze methode geen ``commit`` gedaan en ze wordt
         niet uitdrukkelijk gesloten; ze verdwijnt met de lokale variabele aan het eind van de methode.
         """
-        con_legger = load_spatialite(self.polder_datasource)
+        try:
+            con_legger = load_spatialite(self.polder_datasource)
 
-        snap_points(con_legger.cursor())
+            snap_points(con_legger.cursor())
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij snappen van de hydro-objecten: {0}".format(e))
+            return
 
         self.feedbacktext.setText("De punten zijn gesnapt.")
 
     def post_process(self):
-        """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger."""
-        calc_gradient(self.polder_datasource)
+        """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger.
+
+        Een fout wordt gelogd en als melding in het tekstvak met terugkoppeling gezet.
+        """
+        try:
+            calc_gradient(self.polder_datasource)
+        except Exception as e:
+            log.exception(e)
+            self.feedbacktext.setText("fout bij berekenen van de opstuwing: {0}".format(e))
+            return
         self.feedbacktext.setText("Totaal verhang berekend.")
 
     def export_to_gpkg(self):

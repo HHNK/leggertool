@@ -40,6 +40,9 @@ class Legger(QObject):
         De map boven de map van dit bestand.
     tools : list
         De onderdelen van de plugin; bestaat na ``initGui``.
+    database_actions : list of QAction
+        De knoppen die een leggerdatabase nodig hebben; ze staan uit zolang er geen is gekozen.
+        Bestaat na ``initGui``.
 
     Notes
     -----
@@ -61,7 +64,8 @@ class Legger(QObject):
         self.plugin_dir = os.path.join(os.path.dirname(__file__), os.path.pardir)
 
         # initialize locale
-        locale = QgsSettings().value("locale/userLocale")[0:2]
+        # de instelling kan ontbreken
+        locale = (QgsSettings().value("locale/userLocale") or "")[0:2]
         locale_path = os.path.join(self.plugin_dir, "i18n", "legger_{}.qm".format(locale))
 
         if os.path.exists(locale_path):
@@ -165,6 +169,9 @@ class Legger(QObject):
         QGIS roept deze methode aan bij het laden van de plugin. Een onderdeel met ``get_action``
         levert zelf zijn actie voor de werkbalk; voor de andere onderdelen komt er een actie in de
         werkbalk en in het menu van de plugin die ``run`` van het onderdeel aanroept.
+
+        Alle knoppen behalve die voor het kiezen van de leggerdatabase staan uit zolang er geen
+        leggerdatabase is gekozen.
         """
         log.info("Legger initGui")
 
@@ -187,6 +194,7 @@ class Legger(QObject):
         self.tools.append(self.network_tool)
         self.tools.append(self.set_begroeiingsvariant)
 
+        self.database_actions = []
         for tool in self.tools:
             if hasattr(tool, "get_action"):
                 action = tool.get_action()
@@ -194,23 +202,37 @@ class Legger(QObject):
                 self.toolbar.addAction(action)
 
             else:
-                self.add_action(
+                action = self.add_action(
                     tool.icon_path,
                     text=self.tr(tool.menu_text),
                     callback=tool.run,
                     parent=self.iface.mainWindow(),
                 )
+            if tool is not self.read_database:
+                self.database_actions.append(action)
+
+        self.polderDatasourceChanged.connect(self.update_database_actions)
+        self.update_database_actions(self.polder_datasource)
+
+    def update_database_actions(self, polder_datasource):
+        """Zet de knoppen die een leggerdatabase nodig hebben aan of uit.
+
+        Parameters
+        ----------
+        polder_datasource : str or None
+            Pad van de gekozen leggerdatabase; zonder pad gaan de knoppen uit.
+        """
+        for action in self.database_actions:
+            action.setEnabled(bool(polder_datasource))
 
     def unload(self):
-        """Haal de acties uit menu en werkbalk en laat elk onderdeel opruimen (``on_unload``).
+        """Haal de acties uit menu en werkbalk, laat elk onderdeel opruimen en verwijder de werkbalk.
 
         QGIS roept deze methode aan bij het uitladen van de plugin.
-
-        Notes
-        -----
-        De werkbalk wordt verborgen, niet verwijderd.
         """
         log.info("Legger unload")
+
+        self.polderDatasourceChanged.disconnect(self.update_database_actions)
 
         for action in self.actions:
             self.iface.removePluginMenu(self.menu, action)
@@ -221,5 +243,9 @@ class Legger(QObject):
             tool.on_unload()
 
         self.tools = []
+        self.database_actions = []
 
-        self.toolbar.setVisible(False)
+        # verwijderen, niet alleen verbergen: anders komt er bij opnieuw inschakelen een tweede werkbalk bij
+        self.iface.mainWindow().removeToolBar(self.toolbar)
+        self.toolbar.deleteLater()
+        self.toolbar = None

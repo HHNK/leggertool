@@ -239,7 +239,7 @@ class NewWindow(QtWidgets.QWidget):
     Attributes
     ----------
     closeSignal : pyqtSignal
-        Wordt afgegeven bij het sluiten van het venster via ``close``.
+        Wordt één keer afgegeven als het venster sluit, met een knop of met het kruisje.
     hydro : legger.core.theoretical_profiles.HydroObject
         Rekenobject van het hydrovak.
     variant_mapping : dict
@@ -248,7 +248,16 @@ class NewWindow(QtWidgets.QWidget):
     Notes
     -----
     Wordt het hydrovak niet gevonden, dan toont het venster alleen de tekst "Hydrovak niet gevonden." en stopt
-    de opbouw. De invoervelden bestaan dan niet; ``close`` koppelt ze in dat geval niet los.
+    de opbouw. Hetzelfde gebeurt, met de tekst "Geen begroeiingsvarianten in de leggerdatabase.", als de
+    tabel ``begroeiingsvariant`` leeg is. De invoervelden bestaan dan niet; bij sluiten worden ze in dat
+    geval niet losgekoppeld.
+
+    Een onthouden begroeiingsgraad die in deze database niet bestaat, wordt vervangen door de
+    standaardvariant.
+
+    Bij het bewerken van een bestaande variant volgt het vinkje "Custom talud" de opgeslagen variant: wijkt
+    het opgeslagen talud af van het talud dat bij het hydrovak en de waterbreedte hoort, dan staat het
+    vinkje aan en staat het opgeslagen talud in het invoerveld.
 
     De databaseverbinding die bij het openen wordt gemaakt, wordt niet uitdrukkelijk gesloten; ze verdwijnt
     met de lokale variabele als het aanmaken van het venster klaar is.
@@ -264,6 +273,7 @@ class NewWindow(QtWidgets.QWidget):
         super(NewWindow, self).__init__()
 
         keep_above_qgis(self)
+        self._closed = False
         self.hydro_id = hydro_id
         self.callback_on_save = callback_on_save
 
@@ -296,8 +306,6 @@ class NewWindow(QtWidgets.QWidget):
 
         self.hydro = HydroObject(*row)
 
-        self.setup_ui()
-
         # begroeiingsvariant
         cursor.execute("""
             SELECT
@@ -322,6 +330,13 @@ class NewWindow(QtWidgets.QWidget):
             for v in cursor.fetchall()
         }
 
+        if not self.variant_mapping:
+            label = QtWidgets.QLabel(self)
+            label.setText("Geen begroeiingsvarianten in de leggerdatabase.")
+            return
+
+        self.setup_ui()
+
         default_variant = first(self.variant_mapping.values(), lambda v: v.get("is_default"))
         default_variant = (
             default_variant.get("naam")
@@ -338,6 +353,7 @@ class NewWindow(QtWidgets.QWidget):
         self.settings = QSettings("leggertool", "new_profile")
 
         defaults = None
+        variant_found = False
 
         if variant_id is not None:
             cursor.execute(
@@ -358,6 +374,7 @@ class NewWindow(QtWidgets.QWidget):
             row = row[0] if len(row) > 0 else None
 
             if row is not None:
+                variant_found = True
                 begroeiings_variant = first(self.variant_mapping.values(), lambda v: v.get("id") == row[0])
 
                 defaults = {
@@ -382,6 +399,9 @@ class NewWindow(QtWidgets.QWidget):
                 "waterdiepte": to_decimal(self.settings.value("waterdiepte", 0.5)),
                 "opmerking": "",
             }
+            if defaults["begroeiingsgraad"] not in self.variants:
+                # de onthouden naam komt uit een andere database of de variant is hernoemd
+                defaults["begroeiingsgraad"] = default_variant
 
         default_extra_maintenance_depth = defaults.get("marge_onderhoud")
         if default_extra_maintenance_depth is None:
@@ -403,6 +423,14 @@ class NewWindow(QtWidgets.QWidget):
         self.input_remarks.setText(str(defaults.get("opmerking", "")))
 
         self.calculate_and_set_values()
+
+        variant_talud = defaults.get("talud") if variant_found else None
+        if variant_talud is not None and round(float(variant_talud), 2) != round(self.input_ditch_slope.value(), 2):
+            # de opgeslagen variant heeft een eigen talud: vinkje aan, zodat opslaan het talud niet verandert
+            self.custom_talud.setChecked(True)
+            self.input_ditch_slope.setEnabled(True)
+            self.input_ditch_slope.setValue(float(variant_talud))
+            self.calculate_and_set_values()
 
         # connect fields
         self.input_waterdepth.valueChanged.connect(self.calculate_and_set_values)
@@ -605,13 +633,22 @@ class NewWindow(QtWidgets.QWidget):
 
         self.setWindowTitle("Aangepast profiel")
 
-    def close(self):
-        """Koppel de signalen van de invoervelden los, geef ``closeSignal`` af en sluit het venster.
+    def closeEvent(self, event):
+        """Koppel de signalen van de invoervelden los, geef ``closeSignal`` af en accepteer het sluiten.
 
-        Notes
-        -----
-        Overschrijft ``QWidget.close``, maar geeft de returnwaarde daarvan niet door.
+        Geldt voor elke manier van sluiten: de knoppen, ``close()`` en het kruisje. Het opruimen
+        gebeurt één keer, ook als het venster vaker een sluitgebeurtenis krijgt.
+
+        Parameters
+        ----------
+        event : QCloseEvent
+            Gebeurtenis die het sluiten in gang zet.
         """
+        event.accept()
+        if self._closed:
+            return
+        self._closed = True
+
         if hasattr(self, "input_waterdepth"):
             # de velden bestaan niet als het hydrovak bij het openen niet is gevonden
             self.input_waterdepth.valueChanged.disconnect(self.calculate_and_set_values)
@@ -623,8 +660,6 @@ class NewWindow(QtWidgets.QWidget):
             self.custom_talud.stateChanged.disconnect(self.change_custom_talud)
 
         self.closeSignal.emit()
-
-        super(NewWindow, self).close()
 
     def calculate_and_set_values(self):
         """Bereken profiel en verhang uit de invoervelden en toon de uitkomsten.

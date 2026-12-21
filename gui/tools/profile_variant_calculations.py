@@ -46,8 +46,23 @@ class ProfileCalculations(QObject):
         self.is_active = False
         self.dialog = None
 
+        # een open scherm volgt de gekozen leggerdatabase
+        self.root_tool.polderDatasourceChanged.connect(self.on_datasource_changed)
+
+    def on_datasource_changed(self, polder_datasource):
+        """Laat een open scherm verder werken op de nieuw gekozen leggerdatabase.
+
+        Parameters
+        ----------
+        polder_datasource : str or None
+            Pad van de leggerdatabase.
+        """
+        if self.dialog is not None:
+            self.dialog.set_polder_datasource(polder_datasource)
+
     def on_unload(self):
-        """Sluit het scherm als de plugin wordt uitgeladen."""
+        """Koppel het signaal van de leggerdatabase los en sluit het scherm als de plugin wordt uitgeladen."""
+        self.root_tool.polderDatasourceChanged.disconnect(self.on_datasource_changed)
         if self.dialog:
             self.dialog.close()
 

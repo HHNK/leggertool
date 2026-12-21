@@ -40,9 +40,34 @@ class LeggerNetworkTool:
         self.menu_text = "legger berekenen"
 
         self.dock_widget = None
+        self._dock_db_path = None
+
+        # een open leggerscherm hoort bij één leggerdatabase
+        self.root_tool.polderDatasourceChanged.connect(self.on_datasource_changed)
+
+    def on_datasource_changed(self, polder_datasource):
+        """Sluit het leggerscherm als er een andere leggerdatabase is gekozen.
+
+        Het scherm heeft het netwerk en de kaartlagen van de database waarmee het is geopend; het kan
+        niet verder werken op een andere. Wordt dezelfde database opnieuw gekozen, dan blijft het open.
+
+        Parameters
+        ----------
+        polder_datasource : str or None
+            Pad van de leggerdatabase.
+        """
+        if self.dock_widget is not None and polder_datasource != self._dock_db_path:
+            self.dock_widget.close()
+            messagebar_message(
+                "Leggerdatabase gewijzigd",
+                "Het leggerscherm is gesloten omdat een andere leggerdatabase is gekozen.",
+                level=0,
+                duration=10,
+            )
 
     def on_unload(self):
-        """Sluit het dockvenster als de plugin wordt uitgeladen."""
+        """Koppel het signaal van de leggerdatabase los en sluit het dockvenster als de plugin wordt uitgeladen."""
+        self.root_tool.polderDatasourceChanged.disconnect(self.on_datasource_changed)
         if self.dock_widget is not None:
             self.dock_widget.close()
 
@@ -91,6 +116,7 @@ class LeggerNetworkTool:
                         )
 
             self.dock_widget = LeggerWidget(iface=self.iface, parent=None, path_legger_db=db_path)
+            self._dock_db_path = db_path
             # connect cleanup on closing of dockwidget
             self.dock_widget.closingWidget.connect(self.on_close_widget)
 
