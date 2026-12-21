@@ -291,7 +291,7 @@ class LeggerWidgetUndo:
                     change[key]["variant_id"],
                     change[key]["selected_on"],
                 )
-            self.session.commit()
+            self._commit()
         except Exception as e:
             log.exception(e)
             self.session.rollback()
@@ -366,7 +366,7 @@ class LeggerWidgetUndo:
 
         try:
             old = set_selected_variant(self.session, hydro_id, None)
-            self.session.commit()
+            self._commit()
         except Exception as e:
             log.exception(e)
             self.session.rollback()

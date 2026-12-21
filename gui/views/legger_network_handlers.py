@@ -1,6 +1,7 @@
 """Verwerken van wijzigingen in de bomen en de opmerkingen bij een hydrovak in het hoofdvenster."""
 
 import logging
+import sqlite3
 
 from qgis.core import QgsFeature, QgsField, QgsFields, QgsGeometry, QgsPointXY
 from qgis.PyQt.QtCore import (
@@ -193,9 +194,8 @@ class LeggerWidgetHandlers:
                     node : LeggerTreeItem
                         Item vanaf waar gelopen wordt.
                     """
-                    if node.hydrovak.get("tak"):
-                        node = node.older()
-                    else:
+                    # a "tak" row is not a hydrovak: skip it and go on with the row before it
+                    if not node.hydrovak.get("tak"):
                         feat = QgsFeature(fields)
                         feat.setGeometry(node.hydrovak.get("feature").geometry())
 
@@ -367,6 +367,49 @@ class LeggerWidgetHandlers:
             parts.append(incoming)
         return ", ".join(parts)
 
+    def _commit(self):
+        """Schrijf de wijzigingen van de sessie naar de leggerdatabase.
+
+        De enige plek waar het hoofdvenster commit. De kaart leest de lagen
+        uit dezelfde database; zolang dat tekenen loopt kan SQLite de commit
+        niet afmaken en volgt na vijf seconden wachten ``database is locked``.
+        Daarom wordt het tekenen van de kaart eerst gestopt en na de commit
+        opnieuw gestart. Lukt de commit toch niet omdat de database
+        vergrendeld is, dan wordt hij een keer herhaald; de wijzigingen staan
+        op dat moment nog klaar in de verbinding.
+
+        Raises
+        ------
+        Exception
+            Als de commit mislukt, ook na de herhaling. De aanroeper doet de
+            rollback en geeft de melding.
+
+        Notes
+        -----
+        De herhaling gebeurt op de verbinding van ``sqlite3`` en niet op de
+        sessie: na een mislukte ``session.commit()`` staat SQLAlchemy alleen
+        nog een rollback toe.
+        """
+        canvas = self.iface.mapCanvas()
+        was_drawing = canvas.isDrawing()
+        if was_drawing:
+            # does not return before the rendering has stopped
+            canvas.stopRendering()
+        try:
+            self.session.flush()
+            dbapi_connection = self.session.connection().connection.dbapi_connection
+            try:
+                dbapi_connection.commit()
+            except sqlite3.OperationalError as e:
+                if "database is locked" not in str(e):
+                    raise
+                log.warning("database is locked bij commit, tweede poging")
+                dbapi_connection.commit()
+            self.session.commit()
+        finally:
+            if was_drawing:
+                canvas.refresh()
+
     def save_remarks(self):
         """Sla de tekst uit het opmerkingenveld op bij het geselecteerde hydrovak.
 
@@ -395,7 +438,7 @@ class LeggerWidgetHandlers:
         # It should replace the previous text, not append to it. The concatenate logic is
         # kept only for manual profile creation elsewhere in the tool.
         hydro_object.opmerkingen = txt
-        self.session.commit()
+        self._commit()
 
         # update tree, if the hydrovak is (still) part of the shown tree
         node = self._find_tree_node(hydro_id)

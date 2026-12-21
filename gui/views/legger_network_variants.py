@@ -307,7 +307,7 @@ class LeggerWidgetVariants:
         )
 
         self.session.add(variant)
-        self.session.commit()
+        self._commit()
 
         if item is not None:
             self.legger_model.setDataItemKey(
@@ -445,7 +445,7 @@ class LeggerWidgetVariants:
                         begroeiings_strategy=self.get_begroeiings_strategy(),
                         traject_nodes=traject,
                     )
-                    self.session.commit()
+                    self._commit()
                 except Exception as e:
                     log.exception(e)
                     self.session.rollback()
