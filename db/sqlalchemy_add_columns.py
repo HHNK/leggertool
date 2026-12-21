@@ -94,7 +94,7 @@ def create_and_upgrade(engine, metadata, bekende_kolommen=()):
             for c in sorted(to_check):
                 model_column = model_table.c[c]
                 db_column = db_table.c[c]
-                log.info("Checking column %s.%s" % (model_table.name, model_column.name))
+                log.debug("Checking column %s.%s" % (model_table.name, model_column.name))
                 try:
                     model_col_spec = ddl_c.get_column_specification(model_column)
                     db_col_spec = ddl_c.get_column_specification(db_column)

@@ -978,7 +978,7 @@ def create_variants(legger_db_filepath):
 
         except ValueError as e:
             log.info("can not calculate variant for profile %s", hydro_object.object_id)
-            log.critical(e)
+            log.warning(e)
             continue
 
     log.info("All potential profiles are created\n")
