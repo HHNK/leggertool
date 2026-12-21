@@ -3,7 +3,7 @@
 
 [general]
 name=legger
-qgisMinimumVersion=3.40
+qgisMinimumVersion=3.34
 description=Leggertool, tool for getting 'legger' profiles based on dicharged and
     situational data
 version=2.2.0
