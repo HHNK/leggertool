@@ -354,3 +354,37 @@ def test_venster_waarschuwt_niet_bij_gewone_database(testdatabase, iface, monkey
     venster.close()
 
     assert meldingen == []
+
+
+def test_nieuwe_handmatige_variant_zonder_overdiepte_houdt_haar_verhang(testdatabase):
+    """Alleen een oude handmatige variant met overdiepte wordt bij het openen herberekend (punt 80)."""
+    con = load_spatialite(testdatabase)
+    (hydro_id,) = con.execute("SELECT id FROM hydroobject WHERE debiet IS NOT NULL ORDER BY id").fetchone()
+    variant = (
+        "INSERT INTO varianten (id, hydro_id, begroeiingsvariant_id, diepte, waterbreedte, bodembreedte, talud, "
+        "hydraulische_diepte, hydraulische_waterbreedte, hydraulische_bodembreedte, hydraulische_talud, "
+        "verhang, verhang_inlaat) VALUES (?, ?, 3, 1.0, 5.0, 2.0, 1.5, ?, 5.0, 2.0, 1.5, 12.5, 3.5)"
+    )
+    # zonder overdiepte zijn de twee bodembreedtes terecht gelijk
+    con.execute(variant, ("m_test_zonder_overdiepte", hydro_id, 1.0))
+    # een oude variant met overdiepte kreeg ten onrechte de bodembreedte als hydraulische bodembreedte
+    con.execute(variant, ("m_test_oud_met_overdiepte", hydro_id, 0.8))
+    # een standaardprofiel van een hydrovak waarvan de code met een M begint, is geen handmatige variant
+    con.execute(variant, ("M1_stand_A1v", hydro_id, 0.8))
+    con.commit()
+
+    update_handmatige_varianten_oude_versie(con)
+
+    rijen = {
+        rij[0]: rij[1:]
+        for rij in con.execute(
+            "SELECT id, hydraulische_bodembreedte, verhang, verhang_inlaat FROM varianten "
+            "WHERE id IN ('m_test_zonder_overdiepte', 'm_test_oud_met_overdiepte', 'M1_stand_A1v')"
+        )
+    }
+    con.close()
+    assert rijen["m_test_zonder_overdiepte"] == (2.0, 12.5, 3.5)
+    assert rijen["M1_stand_A1v"] == (2.0, 12.5, 3.5)
+    bodembreedte, verhang, _ = rijen["m_test_oud_met_overdiepte"]
+    assert bodembreedte == pytest.approx(5.0 - 2 * 0.8 * 1.5)
+    assert verhang is not None and verhang != 12.5

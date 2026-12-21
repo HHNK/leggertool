@@ -242,16 +242,19 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
 def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     """Werk de hydraulische maten en het verhang van handmatige profielvarianten bij.
 
-    De functie is bedoeld voor varianten uit een oudere versie van de database, maar loopt bij elke
-    opening van een database en kijkt alleen naar de voorwaarden hieronder, niet naar de versie.
+    De functie herstelt varianten uit een oudere versie van de database en loopt bij elke opening.
 
-    Bij handmatige varianten (id begint met ``m_``) waarvan de hydraulische bodembreedte gelijk is
-    aan de bodembreedte, wordt de hydraulische bodembreedte opnieuw afgeleid uit waterbreedte,
-    hydraulische diepte en talud en wordt het verhang leeggemaakt. Daarna wordt voor alle handmatige
-    varianten zonder verhang het verhang bij afvoer en bij inlaat opnieuw berekend met
-    ``calc_pitlo_griffioen``. Een variant met een lege of onbekende begroeiingsvariant of een lege
-    hydraulische maat (talud, bodembreedte of diepte) wordt daarbij overgeslagen, met een waarschuwing
-    in het log; het verhang blijft dan leeg.
+    Een oude handmatige variant (id begint met ``m_``) met overdiepte kreeg de bodembreedte als
+    hydraulische bodembreedte. Zo'n variant is te herkennen aan een hydraulische bodembreedte die
+    gelijk is aan de bodembreedte terwijl de hydraulische diepte kleiner is dan de diepte. Daarvan
+    wordt de hydraulische bodembreedte opnieuw afgeleid uit waterbreedte, hydraulische diepte en
+    talud en wordt het verhang leeggemaakt; daarna geldt de voorwaarde niet meer. Een variant
+    zonder overdiepte heeft terecht gelijke bodembreedtes en blijft ongemoeid.
+
+    Daarna wordt voor alle handmatige varianten zonder verhang het verhang bij afvoer en bij inlaat
+    berekend met ``calc_pitlo_griffioen``. Een variant met een lege of onbekende begroeiingsvariant
+    of een lege hydraulische maat (talud, bodembreedte of diepte) wordt daarbij overgeslagen, met
+    een waarschuwing in het log; het verhang blijft dan leeg.
 
     Parameters
     ----------
@@ -261,12 +264,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
     Notes
     -----
     Zet ``row_factory`` van de verbinding op ``sqlite3.Row``; dat blijft daarna zo staan.
-    Een nieuwe handmatige variant zonder overdiepte heeft ook een hydraulische bodembreedte die
-    gelijk is aan de bodembreedte. Het verhang daarvan wordt dus bij elke opening opnieuw berekend,
-    met het debiet en de ruwheden van dat moment. ``afvoer_leidend`` en het totale verhang in
-    ``geselecteerd`` worden niet bijgewerkt.
-    Het patroon ``LIKE 'm_%'`` pakt elk id dat met ``m`` begint, omdat ``_`` in ``LIKE`` voor één
-    willekeurig teken staat.
+    ``afvoer_leidend`` en het totale verhang in ``geselecteerd`` worden niet bijgewerkt.
     """
     conn.executescript(
         """
@@ -281,7 +279,9 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
                     waterbreedte - 2 * hydraulische_diepte * talud as hydraulische_bodembreedte,
                     waterbreedte
                 FROM varianten
-                WHERE id LIKE 'm_%' AND hydraulische_bodembreedte = bodembreedte
+                WHERE substr(id, 1, 2) = 'm_'
+                    AND hydraulische_bodembreedte = bodembreedte
+                    AND hydraulische_diepte < diepte
                 ) sub
             WHERE varianten.id = sub.id
         """
@@ -303,7 +303,7 @@ def update_handmatige_varianten_oude_versie(conn: sqlite3.Connection):
         "var.waterbreedte, var.hydraulische_diepte ,var.begroeiingsvariant_id "
         "FROM varianten var "
         "INNER JOIN hydroobject h ON h.id = var.hydro_id "
-        "WHERE var.id LIKE 'm_%' AND (var.verhang IS NULL AND var.verhang_inlaat IS NULL)"
+        "WHERE substr(var.id, 1, 2) = 'm_' AND (var.verhang IS NULL AND var.verhang_inlaat IS NULL)"
     )
 
     for variant in cursor.fetchall():
