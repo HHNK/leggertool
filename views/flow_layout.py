@@ -182,7 +182,11 @@ class FlowLayout(QLayout):
     def _do_layout(self, rect, test_only):
         """Verdeel de items over rijen binnen de breedte van ``rect``.
 
-        Items op dezelfde rij staan verticaal gecentreerd. Verborgen widgets tellen niet mee.
+        Een rij wordt gevuld zolang de items op hun minimale breedte passen. De ruimte die in de rij
+        overblijft, gaat naar de items die breder willen (tot hun voorkeursbreedte), naar verhouding
+        van hoeveel ze breder willen. Zo staan alle items op één rij zolang dat met wat inkrimpen kan,
+        net als in een ``QHBoxLayout``. Items op dezelfde rij staan verticaal gecentreerd. Verborgen
+        widgets tellen niet mee.
 
         Parameters
         ----------
@@ -202,30 +206,40 @@ class FlowLayout(QLayout):
 
         rows = []
         row = []
-        x = area.x()
+        used = 0
         for item in self._items:
             widget = item.widget()
             if widget is not None and widget.isHidden():
                 continue
-            hint = item.sizeHint()
-            if row and x + hint.width() > area.right() + 1:
+            minimum = min(item.minimumSize().width(), item.sizeHint().width())
+            needed = minimum if not row else used + spacing + minimum
+            if row and needed > area.width():
                 rows.append(row)
                 row = []
-                x = area.x()
-            row.append((item, hint))
-            x += hint.width() + spacing
+                needed = minimum
+            row.append(item)
+            used = needed
         if row:
             rows.append(row)
 
         y = area.y()
         for row in rows:
-            row_height = max(hint.height() for _, hint in row)
+            hints = [item.sizeHint() for item in row]
+            minimums = [min(item.minimumSize().width(), hint.width()) for item, hint in zip(row, hints)]
+            wanted = [hint.width() - minimum for hint, minimum in zip(hints, minimums)]
+            free = area.width() - sum(minimums) - spacing * (len(row) - 1)
+            extra_total = sum(wanted)
+            if extra_total <= free:
+                widths = [hint.width() for hint in hints]
+            else:
+                widths = [minimum + max(free, 0) * want // extra_total for minimum, want in zip(minimums, wanted)]
+            row_height = max(hint.height() for hint in hints)
             x = area.x()
-            for item, hint in row:
+            for item, hint, width in zip(row, hints, widths):
                 if not test_only:
                     offset = (row_height - hint.height()) // 2
-                    item.setGeometry(QRect(QPoint(x, y + offset), hint))
-                x += hint.width() + spacing
+                    item.setGeometry(QRect(QPoint(x, y + offset), QSize(width, hint.height())))
+                x += width + spacing
             y += row_height + spacing
         if rows:
             y -= spacing

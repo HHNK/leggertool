@@ -80,6 +80,8 @@ except AttributeError:
 TREE_MIN_WIDTH_TOGETHER = 850
 SPLITTER_MIN_WIDTH_TOGETHER = 1100
 MIN_WIDTH_APART = 300
+# ruimte tussen de knoppen van de knoppenbalk, gelijk aan die van de vroegere QHBoxLayout
+BUTTON_BAR_SPACING = 6
 
 SHOW_ALL = "alle"
 PRE_SELECTED = "opgegeven"
@@ -2045,7 +2047,8 @@ class LeggerWidget(QDockWidget):
         self.main_vlayout = QVBoxLayout(self)
         self.dock_widget_content.setLayout(self.main_vlayout)
         # knoppenbalk breekt af naar een volgende rij als het venster smaller is dan alle knoppen
-        self.button_bar_hlayout = FlowLayout()
+        self.button_bar_hlayout = FlowLayout(spacing=BUTTON_BAR_SPACING)
+        self.button_bar_hlayout.setContentsMargins(0, 0, 0, 0)
         self.contentLayout = QHBoxLayout(self)
         self.hydrovak_graphSplitter = QSplitter(Qt.Horizontal, self)
         self.hydrovak_graphSplitter.setMinimumWidth(SPLITTER_MIN_WIDTH_TOGETHER)
