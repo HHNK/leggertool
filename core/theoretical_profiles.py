@@ -16,7 +16,7 @@ from math import sqrt
 
 from legger.db.spatialite import load_spatialite
 
-log = logging.getLogger("legger." + __name__)
+log = logging.getLogger(__name__)
 
 getcontext().prec = 8
 
@@ -815,7 +815,7 @@ def create_variants(legger_db_filepath):
                             and hydro_object.debiet_inlaat != 0.0
                         ):
                             # check inlaat
-                            if hydraulic_depth + hydro_object.zpeil_diff >= Decimal(0.05):
+                            if hydraulic_depth + hydro_object.zpeil_diff >= Decimal("0.05"):
                                 gradient_pitlo_griffioen_inlaat = calc_pitlo_griffioen(
                                     abs(hydro_object.debiet_inlaat),
                                     profile_size.get("hydraulic_bottom_width"),
@@ -844,7 +844,7 @@ def create_variants(legger_db_filepath):
                                 gradient_pitlo_griffioen_inlaat = 0.0
                             else:
                                 # check inlaat
-                                if hydraulic_depth + hydro_object.zpeil_diff >= Decimal(0.05):
+                                if hydraulic_depth + hydro_object.zpeil_diff >= Decimal("0.05"):
                                     gradient_pitlo_griffioen_inlaat = calc_pitlo_griffioen(
                                         abs(hydro_object.debiet_inlaat),
                                         profile_size.get("hydraulic_bottom_width"),

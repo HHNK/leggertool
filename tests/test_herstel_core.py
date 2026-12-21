@@ -304,3 +304,27 @@ def test_volgorde_handmatige_startknopen_hangt_niet_af_van_hash():
     # knoop 3 ligt even ver van startknoop 1 (via lijn 3, id 2) als van startknoop 5 (via lijn 7, id 6); met
     # de startknopen in de volgorde [1, 5] loopt de route naar knoop 3 over lijn 7
     assert tree[3][0] == 6
+
+
+def test_inlaatdiepte_van_precies_vijf_centimeter_voldoet(ketendatabase):
+    """Bij een waterdiepte bij inlaat van precies 0,05 m wordt het verhang berekend en niet op 999 gezet (punt 70)."""
+    from legger.core.theoretical_profiles import create_variants
+
+    con = load_spatialite(ketendatabase)
+    con.execute("UPDATE hydroobject SET zomerpeil = streefpeil - 0.25")
+    con.commit()
+    con.close()
+
+    create_variants(ketendatabase)
+
+    con = load_spatialite(ketendatabase)
+    verhangen = [
+        rij[0]
+        for rij in con.execute(
+            "SELECT verhang_inlaat FROM varianten "
+            "WHERE id NOT LIKE '%stand%' AND round(hydraulische_diepte, 2) = 0.30 AND verhang_inlaat IS NOT NULL"
+        )
+    ]
+    con.close()
+    assert verhangen
+    assert 999 not in verhangen
