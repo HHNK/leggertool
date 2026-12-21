@@ -9,6 +9,7 @@ leggerprofiel varianten", in de volgorde van dat venster.
 """
 
 import datetime
+import itertools
 import json
 import re
 from collections import Counter
@@ -159,8 +160,14 @@ def stappen():
     ]
 
 
+_EXPORTNUMMER = itertools.count(1)
+
+
 def damo_export(path):
     """Schrijf de DAMO-export naar een GeoPackage naast de database en lees het terug.
+
+    Elke aanroep schrijft naar een eigen bestand. De OGR-provider van QGIS houdt een gelezen
+    GeoPackage open, en op Windows kan een open bestand niet worden overschreven.
 
     Parameters
     ----------
@@ -173,7 +180,7 @@ def damo_export(path):
         Eerst de velden van de laag als ``[naam, type, lengte, precisie]``, dan per object de
         waarden en de geometrie als WKT op millimeters, gesorteerd op code.
     """
-    output_path = str(Path(path).with_suffix(".gpkg"))
+    output_path = str(Path(path).with_name(f"{Path(path).stem}_{next(_EXPORTNUMMER)}.gpkg"))
     write_view_to_geopackage(path, output_path)
 
     layer = QgsVectorLayer(output_path, "export", "ogr")
