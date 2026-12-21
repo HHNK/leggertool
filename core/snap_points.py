@@ -8,13 +8,25 @@ def snap_points(db_cursor):
     elkaar liggen worden gekoppeld; elk punt krijgt de plek van het gekoppelde punt met de kleinste
     sleutel. De sleutel is vast (het kleinste hydrovak-id, en het beginpunt vóór het eindpunt), zodat
     de uitkomst elke keer dezelfde is. Daarna worden het begin- en eindpunt van de geometrie in
-    ``hydroobject`` vervangen. De hulptabellen ``nodes``, ``nodes_join`` en ``nodes_new`` worden
-    weer verwijderd en de database wordt opgeschoond met ``vacuum``.
+    ``hydroobject`` vervangen. De hulptabellen ``nodes``, ``nodes_join``, ``nodes_new`` en ``nodes_xy``
+    worden weer verwijderd en de database wordt opgeschoond met ``vacuum``.
+
+    Het snappen werkt niet door in een keten: liggen A en B binnen 0,5 m en B en C ook, maar A en C
+    niet, dan komt C op de oude plek van B en ligt C daarna nog los van A en B. Nog een keer snappen
+    legt C er dan bij. Daarom wordt na het snappen geteld hoeveel eindpunten nog binnen 0,5 m van een
+    ander eindpunt liggen zonder ermee samen te vallen.
 
     Parameters
     ----------
     db_cursor : sqlite3.Cursor
         Cursor op de leggerdatabase, met spatialite geladen.
+
+    Returns
+    -------
+    int
+        Aantal begin- en eindpunten dat na het snappen nog dichter dan 0,5 m bij een ander begin- of
+        eindpunt ligt zonder ermee samen te vallen. Is dit meer dan 0, dan helpt het om nog een keer
+        te snappen.
     """
     db_cursor.executescript("""
     -- maak alle begin en eindpunten; de sleutel (kolom uuid) is vast: het beginpunt van een
@@ -108,6 +120,31 @@ def snap_points(db_cursor):
         )
         ;
 
+    """)
+
+    # eindpunten die na het snappen nog dichter dan 0,5 m bij een ander eindpunt liggen zonder ermee
+    # samen te vallen; dat gebeurt bij een keten van punten, zie de docstring. De hulptabel met een
+    # index op x houdt het zoeken naar punten in de buurt snel.
+    db_cursor.executescript("""
+        DROP TABLE IF EXISTS nodes_xy
+        ;
+        CREATE TABLE nodes_xy AS
+        SELECT uuid, ST_X(geometry) AS x, ST_Y(geometry) AS y FROM nodes
+        ;
+        CREATE INDEX nodes_xy_x ON nodes_xy (x)
+        ;
+    """)
+    (not_snapped,) = db_cursor.execute("""
+        SELECT count(*) FROM nodes_xy a
+        WHERE EXISTS (
+            SELECT 1 FROM nodes_xy b
+            WHERE b.x BETWEEN a.x - 0.5 AND a.x + 0.5 AND b.y BETWEEN a.y - 0.5 AND a.y + 0.5
+            AND (b.x <> a.x OR b.y <> a.y)
+            AND ST_Distance(MakePoint(a.x, a.y), MakePoint(b.x, b.y)) < 0.5
+        )
+    """).fetchone()
+
+    db_cursor.executescript("""
         -- ruim de rommel op
         DROP TABLE IF EXISTS nodes
         ;
@@ -115,7 +152,9 @@ def snap_points(db_cursor):
         ;
         DROP TABLE IF EXISTS nodes_new
         ;
+        DROP TABLE IF EXISTS nodes_xy
+        ;
     """)
     db_cursor.execute("vacuum")
 
-    return
+    return not_snapped

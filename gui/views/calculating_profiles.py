@@ -604,7 +604,9 @@ class ProfileCalculationWidget(QWidget):
     def execute_snap_points(self):
         """Snap de uiteinden van de hydro-objecten op elkaar (stap 1).
 
-        Een fout wordt gelogd en als melding in het tekstvak met terugkoppeling gezet.
+        Een fout wordt gelogd en als melding in het tekstvak met terugkoppeling gezet. Liggen er na het
+        snappen nog punten vlak bij een ander punt zonder ermee samen te vallen, dan staat in het tekstvak
+        hoeveel, met de tip om nog een keer te snappen.
 
         Notes
         -----
@@ -614,13 +616,19 @@ class ProfileCalculationWidget(QWidget):
         try:
             con_legger = load_spatialite(self.polder_datasource)
 
-            snap_points(con_legger.cursor())
+            niet_gesnapt = snap_points(con_legger.cursor())
         except Exception as e:
             log.exception(e)
             self.feedbacktext.setText("fout bij snappen van de hydro-objecten: {0}".format(e))
             return
 
-        self.feedbacktext.setText("De punten zijn gesnapt.")
+        if niet_gesnapt:
+            self.feedbacktext.setText(
+                "De punten zijn gesnapt. Er liggen nog {0} begin- of eindpunten binnen 0,5 m van een ander punt "
+                "zonder ermee samen te vallen. Voer 'Snap hydroobjecten' nog een keer uit.".format(niet_gesnapt)
+            )
+        else:
+            self.feedbacktext.setText("De punten zijn gesnapt.")
 
     def post_process(self):
         """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger.
