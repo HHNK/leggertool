@@ -3,7 +3,7 @@
 import shutil
 
 from legger.core.snap_points import snap_points
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 
 # hydrovak waarvan het beginpunt in de test 30 cm wordt verschoven
@@ -172,7 +172,7 @@ def test_snappen_zonder_keten_meldt_geen_losse_punten(testdatabase):
 
 def test_rekenvenster_meldt_losse_punten_na_snappen(ketendatabase, iface):
     maak_keten(ketendatabase)
-    venster = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    venster = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
 
     venster.execute_snap_points()
     assert venster.feedbacktext.toPlainText() == (

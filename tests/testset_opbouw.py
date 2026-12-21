@@ -22,13 +22,14 @@ from legger.core.redirect_flows_to_main_branches import redirect_flows
 from legger.core.theoretical_profiles import create_variants
 from legger.core.validate_database import run_validation
 from legger.db.export_to_demo_gpkg import write_view_to_geopackage
-from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import LeggerDatabase
 from legger.db.legger_views import (
     create_legger_view_export_damo,
     create_legger_views,
     update_handmatige_varianten_oude_versie,
 )
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
+from legger.db.spatialite import load_spatialite
 
 TESTSET = Path(__file__).parent / "testset"
 INVOER = TESTSET / "invoer"

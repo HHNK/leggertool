@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QLabel
 from legger.core.automatic_fill_legger import automatic_fill_legger
 from legger.core.profile_match_a import haal_meetprofielen1
 from legger.core.theoretical_profiles import create_variants
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.gui.qt_models import area_tree, legger_tree_fields
 from legger.gui.qt_models.area_tree import area_class
 from legger.gui.qt_models.legger_tree_fields import hydrovak_class
@@ -52,7 +52,7 @@ def test_annuleren_bij_nieuwe_leggerdatabase_doet_niets(ketendatabase, iface, mo
 
 
 def test_export_meldt_geen_succes_na_annuleren(ketendatabase, iface, monkeypatch):
-    widget = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    widget = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
     monkeypatch.setattr(QFileDialog, "getSaveFileName", geannuleerd)
 
     widget.export_to_gpkg()
@@ -62,7 +62,7 @@ def test_export_meldt_geen_succes_na_annuleren(ketendatabase, iface, monkeypatch
 
 
 def test_export_meldt_succes_na_schrijven(ketendatabase, iface, monkeypatch, tmp_path):
-    widget = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    widget = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
     doel = str(tmp_path / "export.gpkg")
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (doel, ""))
 

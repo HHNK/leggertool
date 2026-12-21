@@ -16,7 +16,7 @@ import pytest
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QApplication
 
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.tests.test_scenarios import kies_profiel, query
 
 START = 1526239
@@ -179,3 +179,76 @@ def test_undo_zet_alle_doorgetrokken_keuzes_terug(venster):
     venster.do_redo()
 
     assert {hydro_id: keuzes(path)[hydro_id] for hydro_id in gewijzigd} == gewijzigd
+
+
+def kies_filter(venster, tekst):
+    """Kies een optie in het begroeiingsfilter.
+
+    Parameters
+    ----------
+    venster : LeggerWidget
+        Het hoofdvenster.
+    tekst : str
+        Tekst van de optie.
+    """
+    venster.begroeiings_combo.setCurrentIndex(venster.begroeiings_combo.findText(tekst))
+    QApplication.processEvents()
+
+
+@pytest.mark.parametrize(
+    "filter_tekst, begroeiing, gekozen, bovenstrooms",
+    [
+        # een begroeiingsvariant in het filter: bovenstrooms dezelfde begroeiingsvariant
+        ("kwart", BEGROEIING_ALLE, "1526239_0.50-1", "{0}_0.50-1"),
+        # met "alleen dit hydrovak" bovenstrooms de standaard begroeiingsvariant (3, vol)
+        ("kwart", BEGROEIING_DIT, "1526239_0.50-1", "{0}_0.50-3"),
+        # bovenstrooms wordt gezocht op de totale diepte; die hoort daar bij een andere hydraulische diepte
+        ("vol", BEGROEIING_ALLE, "1526239_0.50-3", "{0}_0.55-3"),
+        # filter "alle": de begroeiingsvariant van het gekozen profiel gaat mee
+        ("alle", BEGROEIING_ALLE, "1526239_0.50-1", "{0}_0.50-1"),
+        # een standaardprofiel wordt bovenstrooms niet als standaardprofiel doorgetrokken: daar komt
+        # een berekende variant van dezelfde diepte met de standaard begroeiingsvariant
+        ("standaard", BEGROEIING_ALLE, "OAF-QJ-44936_stand_A1v", "{0}_0.85-3"),
+    ],
+)
+def test_begroeiingsfilter_met_doortrekken(venster, filter_tekst, begroeiing, gekozen, bovenstrooms):
+    path = venster.path_legger_db
+    venster.select_hydrovak(START)
+    kies_filter(venster, filter_tekst)
+    venster.child_selection_strategy_combo.setCurrentText(BOVENSTROOMS_TOT_WAARDE)
+    venster.begroeiings_strategy_combo.setCurrentText(begroeiing)
+    voor = keuzes(path)
+
+    kies_profiel(venster, gekozen)
+
+    na = keuzes(path)
+    gewijzigd = {hydro_id: variant for hydro_id, variant in na.items() if variant != voor.get(hydro_id)}
+    assert gewijzigd == {
+        START: gekozen,
+        **{hydro_id: bovenstrooms.format(hydro_id) for hydro_id in BOVENSTROOMS_TOT_EERSTE_KEUZE},
+    }
+
+
+@pytest.mark.parametrize(
+    "filter_tekst, aantal, soorten",
+    [
+        ("alle", 91, {"1", "2", "3", "standaard"}),
+        # alleen de standaardprofielen
+        ("standaard", 7, {"standaard"}),
+        # alleen het gekozen profiel
+        ("opgegeven", 1, {"2"}),
+        # de varianten met deze begroeiingsvariant, en het gekozen profiel (begroeiingsvariant 2)
+        ("kwart", 29, {"1", "2"}),
+        ("half", 29, {"2", "standaard"}),
+        ("vol", 35, {"2", "3", "standaard"}),
+    ],
+)
+def test_begroeiingsfilter_bepaalt_de_varianten_in_de_tabel(hoofdvenster, filter_tekst, aantal, soorten):
+    hoofdvenster.select_hydrovak(START)
+
+    kies_filter(hoofdvenster, filter_tekst)
+
+    namen = [rij.name.value for rij in hoofdvenster.variant_model.rows]
+    assert len(namen) == aantal
+    # de begroeiingsvariant staat achter het streepje in de naam van een berekende variant
+    assert {"standaard" if "_stand_" in naam else naam.rsplit("-", 1)[1] for naam in namen} == soorten

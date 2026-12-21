@@ -15,8 +15,8 @@ leggen het huidige gedrag vast (bevindingen, punt 119)::
 
 import pytest
 
-from legger.db.legger_database import load_spatialite
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
+from legger.db.spatialite import load_spatialite
 
 # per tabel de kolommen (zonder geometrie), het type van de geometrie en de rijen met als laatste de WKT
 BRONTABELLEN = {

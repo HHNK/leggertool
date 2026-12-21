@@ -152,7 +152,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     sys.path.insert(0, str(ROOT.parent))
-    from legger.db.legger_database import load_spatialite
+    from legger.db.spatialite import load_spatialite
 
     con = load_spatialite(args.database)
     cursor = con.cursor()

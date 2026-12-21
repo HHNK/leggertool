@@ -95,8 +95,14 @@ def test_external_bevat_de_pakketten_van_de_plugin():
     """Een gevulde ``external/`` bevat alle pakketten; een deels gevulde map is een fout.
 
     ``external/`` staat buiten git. Staat er geen enkel pakket in (zoals in CI), dan wordt de
-    test overgeslagen.
+    test overgeslagen. Dat gebeurt ook als de map ``external/uit`` bestaat: daarin zet de
+    ontwikkelaar pakketten die hij bewust uit ``external/`` heeft gehaald.
     """
+    if (EXTERNAL / "uit").is_dir():
+        pytest.skip(
+            "external/uit bestaat: op deze machine zijn pakketten bewust uit external/ gehaald, "
+            "dus de inhoud van external/ wordt hier niet getoetst"
+        )
     modules = sorted(modules_in_external() | modules_die_de_plugin_probeert())
     if not any(aanwezig(EXTERNAL, module) for module in modules):
         pytest.skip("external/ is leeg; vul de map met `pixi run external`")

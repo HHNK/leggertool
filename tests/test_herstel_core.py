@@ -15,7 +15,7 @@ from legger.core.link_duikers_to_hydrovakken import link_duikers_to_hydrovakken
 from legger.core.network import Graph, Line, Network, Node
 from legger.core.profile_match_a import doe_profinprof, maaktabellen, mkmogelijktheoprofiel, prof_in_prof
 from legger.core.theoretical_profiles import HydroObject, to_decimal
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 
 # twee hydrovakken uit de testset die op elkaar aansluiten: het eindpunt van A is het beginpunt van B
 HYDROVAK_A = 339582

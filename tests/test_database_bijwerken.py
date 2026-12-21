@@ -7,7 +7,8 @@ wordt een oudere database nagebootst door kolommen en een tabel weg te halen, wa
 
 import pytest
 
-from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import LeggerDatabase
+from legger.db.spatialite import load_spatialite
 from legger.tests.testset_opbouw import open_database
 
 # kolommen zonder index en zonder verwijzing, verdeeld over drie tabellen

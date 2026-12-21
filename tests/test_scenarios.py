@@ -9,7 +9,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QApplication
 
 from legger.core.validate_database import run_validation
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.gui.views.validation_dialog import ValidationDialog
 from legger.tests.schermen import toon, vergelijk_scherm
 from legger.tests.testset_opbouw import open_database

@@ -12,9 +12,10 @@ from sqlalchemy import Column, Float, Integer, MetaData, String, Table, create_e
 from sqlalchemy.types import NullType
 
 from legger.db.legger import GeselecteerdeProfielen, utc_nu
-from legger.db.legger_database import LeggerDatabase, load_spatialite
+from legger.db.legger_database import LeggerDatabase
 from legger.db.legger_views import update_handmatige_varianten_oude_versie
 from legger.db.read_data_and_make_leggerdatabase import CreateLeggerSpatialite, ImportMisluktError
+from legger.db.spatialite import load_spatialite
 from legger.db.sqlalchemy_add_columns import create_and_upgrade
 
 NIEUWE_KOLOMMEN = ["zomer", "appel", "peer", "bodem", "water", "kade", "duiker", "gemaal"]

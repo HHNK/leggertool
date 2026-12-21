@@ -60,4 +60,4 @@ indent-style = "space"
 "gui/views/network_graph_widgets.py" = ["E741"]
 "gui/views/polder_selection.py" = ["N803", "N806"]
 "tests/test_correct_flow.py" = ["D209", "D403"]
-"tools/dev/debug_verhang_berekening.py" = ["F841", "N806"]
+"tools/dev/debug_verhang_berekening.py" = ["F841"]

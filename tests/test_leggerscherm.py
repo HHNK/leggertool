@@ -16,7 +16,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt
 from qgis.PyQt.QtWidgets import QApplication
 from sqlalchemy import event
 
-from legger.db.legger_database import load_spatialite
+from legger.db.spatialite import load_spatialite
 from legger.gui.qt_models.legger_tree import LeggerTreeItem
 from legger.gui.qt_models.legger_tree_fields import hydrovak_class
 from legger.tests.test_scenarios import ANDER_PROFIEL, GEKOZEN, HYDROVAK, gekozen_profiel, kies_profiel, query
