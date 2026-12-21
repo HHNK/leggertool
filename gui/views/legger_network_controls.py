@@ -44,6 +44,8 @@ def _translate(context, text, disambig):
 TREE_MIN_WIDTH_TOGETHER = 850
 SPLITTER_MIN_WIDTH_TOGETHER = 1100
 MIN_WIDTH_APART = 300
+# ruimte tussen de knoppen van de knoppenbalk, gelijk aan die van de vroegere QHBoxLayout
+BUTTON_BAR_SPACING = 6
 
 SHOW_ALL = "alle"
 PRE_SELECTED = "opgegeven"

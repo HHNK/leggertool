@@ -24,6 +24,7 @@ from qgis.PyQt.QtWidgets import (
 
 from .flow_layout import FlowLayout
 from .legger_network_controls import (
+    BUTTON_BAR_SPACING,
     MIN_WIDTH_APART,
     SPLITTER_MIN_WIDTH_TOGETHER,
     TREE_MIN_WIDTH_TOGETHER,
@@ -75,7 +76,8 @@ class LeggerWidgetUi:
         self.main_vlayout = QVBoxLayout(self)
         self.dock_widget_content.setLayout(self.main_vlayout)
         # knoppenbalk breekt af naar een volgende rij als het venster smaller is dan alle knoppen
-        self.button_bar_hlayout = FlowLayout()
+        self.button_bar_hlayout = FlowLayout(spacing=BUTTON_BAR_SPACING)
+        self.button_bar_hlayout.setContentsMargins(0, 0, 0, 0)
         self.contentLayout = QHBoxLayout(self)
         self.hydrovak_graphSplitter = QSplitter(Qt.Horizontal, self)
         self.hydrovak_graphSplitter.setMinimumWidth(SPLITTER_MIN_WIDTH_TOGETHER)
