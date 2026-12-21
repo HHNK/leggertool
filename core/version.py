@@ -41,6 +41,6 @@ def with_version(title):
     -------
     str
         De titel met daarachter het versienummer, bijvoorbeeld
-        ``"Legger (versie 2.2.0)"``.
+        ``"Legger (versie 2.3.0)"``.
     """
     return "{0} (versie {1})".format(title, get_version())

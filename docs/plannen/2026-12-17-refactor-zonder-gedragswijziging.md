@@ -175,6 +175,10 @@ PR #37 gedaan. Wat hier overblijft is het bijhouden van de changelog per PR.
   release gaat de tekst van die versie mee in `metadata.txt`.
 - De referentie-uitkomsten van de interface worden voor deze twee punten bewust bijgewerkt.
 
+Uitgevoerd op 21 december 2026: wat deze PR voor de gebruiker verandert staat in `CHANGES.md`
+onder versie 2.3.0; 2.2.0 is gelijk aan die van PR #37. `metadata.txt` staat op 2.3.0. De
+schermreferentie toont het versienummer als `<versie>` en hoefde niet te wijzigen.
+
 ## Rooktest op Windows
 
 De gebruikers bij HHNK werken op Windows. Na stap 6 en na stap 9 wordt de plugin daarom met
