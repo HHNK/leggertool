@@ -262,10 +262,8 @@ class PolderSelectionWidget(QWidget):
         instellingen als startpunt voor de volgende keer.
         """
         settings = QSettings("leggertool", "filepaths")
-        try:
-            init_path = settings.value("last_used_DAMO_path", type=str)
-        except Exception:
-            init_path = os.path.expanduser("~")  # get path to respectively "user" folder
+        # zonder onthouden map begint de dialoog in de thuismap
+        init_path = settings.value("last_used_DAMO_path", os.path.expanduser("~"), type=str)
 
         DAMO_datasource = QFileDialog.getExistingDirectory(
             self, "Selecteer DAMO FileGeoDatabase (.gdb) van polder", init_path
@@ -286,10 +284,8 @@ class PolderSelectionWidget(QWidget):
         een oudere versie bijgewerkt. Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
         settings = QSettings("leggertool", "filepaths")
-        try:
-            init_path = settings.value("last_used_legger_spatialite_path", type=str)
-        except Exception:
-            init_path = os.path.expanduser("~")  # get path to respectively "user" folder
+        # zonder onthouden map begint de dialoog in de thuismap
+        init_path = settings.value("last_used_legger_spatialite_path", os.path.expanduser("~"), type=str)
 
         database, _ = QFileDialog.getOpenFileName(self, "Selecteer leggerdatabase", init_path, "Spatialite (*.sqlite)")
 
@@ -297,7 +293,7 @@ class PolderSelectionWidget(QWidget):
             settings.setValue("last_used_legger_spatialite_path", os.path.dirname(database))
 
             db = LeggerDatabase(database)
-            log.warning("starting: create and check fields")
+            log.info("starting: create and check fields")
             afwijkingen = db.create_and_check_fields()
             if afwijkingen:
                 messagebar_message(
@@ -339,10 +335,8 @@ class PolderSelectionWidget(QWidget):
         Annuleert de gebruiker de dialoog, dan gebeurt er niets.
         """
         settings = QSettings("leggertool", "filepaths")
-        try:
-            init_path = settings.value("last_used_legger_spatialite_path", type=str)
-        except Exception:
-            init_path = os.path.expanduser("~")  # get path to respectively "user" folder
+        # zonder onthouden map begint de dialoog in de thuismap
+        init_path = settings.value("last_used_legger_spatialite_path", os.path.expanduser("~"), type=str)
 
         database, _ = QFileDialog.getSaveFileName(
             self, "Selecteer bestandslocatie voor nieuwe leggerdatabase", init_path, "Spatialite (*.sqlite)"

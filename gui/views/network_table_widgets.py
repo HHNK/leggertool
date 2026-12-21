@@ -227,24 +227,6 @@ class StartpointTreeWidget(QTreeView):
         self.setAlternatingRowColors(True)
         self.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
 
-    def closeEvent(self, event):
-        """Koppel de signalen los, verwijder het gebeurtenisfilter en accepteer het sluiten.
-
-        Parameters
-        ----------
-        event : QCloseEvent
-            Gebeurtenis die het sluiten in gang zet.
-
-        Returns
-        -------
-        None
-        """
-        self.clicked.disconnect(self.click_leaf)
-        self.setMouseTracking(False)
-        self.viewport().removeEventFilter(self)
-        super(StartpointTreeWidget, self).closeEvent(event)
-        event.accept()
-
     def click_leaf(self, index):
         """Zet ``selected`` van de aangeklikte rij aan of uit.
 
@@ -435,28 +417,6 @@ class LeggerTreeWidget(QTreeView):
                 self.expandAll()
 
             self.model().allCollapsed = not self.model().allCollapsed
-
-    def closeEvent(self, event):
-        """Koppel de signalen los, verwijder het gebeurtenisfilter en accepteer het sluiten.
-
-        Parameters
-        ----------
-        event : QCloseEvent
-            Gebeurtenis die het sluiten in gang zet.
-
-        Returns
-        -------
-        None
-
-        Notes
-        -----
-        Anders dan in ``StartpointTreeWidget`` wordt ``closeEvent`` van de bovenliggende klasse niet aangeroepen.
-        """
-        self.clicked.disconnect(self.click_leaf)
-        self.header().sectionClicked.disconnect(self.on_header_click)
-        self.setMouseTracking(False)
-        self.viewport().removeEventFilter(self)
-        event.accept()
 
     def resizeEvent(self, e: QtGui.QResizeEvent) -> None:
         """Pas de kolombreedtes aan als de boom van grootte verandert.

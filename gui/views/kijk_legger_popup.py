@@ -1,6 +1,7 @@
 """Venster om het brede kijkprofiel van het geselecteerde hydrovak op te geven."""
 
 import datetime
+import logging
 from typing import TYPE_CHECKING
 
 from qgis.PyQt import QtWidgets
@@ -8,10 +9,14 @@ from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QWidget
 
 from legger.db.legger_database import load_spatialite
+from legger.gui.kaart import is_locked_error, rendering_paused
+from legger.gui.user_message import messagebar_message
 from legger.gui.window_utils import keep_above_qgis
 
 if TYPE_CHECKING:
     from legger.gui.views.legger_network_widget import LeggerWidget
+
+log = logging.getLogger(__name__)
 
 
 def _translate(context, text, disambig):
@@ -217,10 +222,15 @@ class KijkProfielPopup(QWidget):
 
         Returns
         -------
-        None
+        bool
+            False als de database vergrendeld bleef en er niets is opgeslagen; anders True.
 
         Notes
         -----
+        De kaart leest dezelfde database: het tekenen van de kaart wordt gestopt voor het schrijven en de
+        kaart wordt daarna ververst. Is de database toch vergrendeld, dan wordt het schrijven één keer
+        herhaald; lukt het dan nog niet, dan volgt een melding en blijven database en boom ongewijzigd.
+
         Om het hertekenen in gang te zetten wordt ``kijkp_breedte`` via het model eerst op het huidige tijdstip
         gezet; direct daarna krijgen de gegevens van het hydrovak de echte waarden. Is de boom sinds het openen
         van het venster opnieuw opgebouwd (ander gebied of ander filter), dan wordt alleen de database
@@ -233,21 +243,47 @@ class KijkProfielPopup(QWidget):
         if idv:
             session = load_spatialite(self.netwerktool.path_legger_db)
 
+            def write():
+                """Schrijf het kijkprofiel naar de database en commit."""
+                session.execute(
+                    """
+                    UPDATE
+                        hydroobject
+                    SET
+                     kijkp_breedte = ?,
+                     kijkp_diepte = ?,
+                     kijkp_talud = ?,
+                     kijkp_reden = ?
+                     WHERE
+                      id = ?
+                """,
+                    [width, depth, talud, reason, idv],
+                )
+                session.commit()
+
             # save to database
-            session.execute(
-                """
-                UPDATE
-                    hydroobject
-                SET
-                 kijkp_breedte = ?,
-                 kijkp_diepte = ?,
-                 kijkp_talud = ?,
-                 kijkp_reden = ?
-                 WHERE
-                  id = ?
-            """,
-                [width, depth, talud, reason, idv],
-            )
+            try:
+                with rendering_paused(self.iface):
+                    try:
+                        write()
+                    except Exception as e:
+                        if not is_locked_error(e):
+                            raise
+                        log.warning("database is locked bij opslaan kijkprofiel, tweede poging")
+                        session.rollback()
+                        write()
+            except Exception as e:
+                if not is_locked_error(e):
+                    raise
+                log.warning("kijkprofiel niet opgeslagen: %s", e)
+                session.rollback()
+                messagebar_message(
+                    "Fout",
+                    "Het kijkprofiel is niet opgeslagen: de leggerdatabase is in gebruik. Probeer het opnieuw.",
+                    level=2,
+                    duration=15,
+                )
+                return False
             # update table
             # set new value to trigger repaint
             item = self.hydrovak_item
@@ -265,17 +301,20 @@ class KijkProfielPopup(QWidget):
                     "kijkp_reden": reason,
                 }
             )
-            session.commit()
+        return True
 
     def save(self):
-        """Sla de ingevulde waarden op bij het hydrovak en sluit het venster."""
-        self.save_to_db(
+        """Sla de ingevulde waarden op bij het hydrovak en sluit het venster.
+
+        Lukt het opslaan niet, dan blijft het venster open.
+        """
+        if self.save_to_db(
             self.input_width.value(),
             self.input_depth.value(),
             self.input_talud.value(),
             self.input_reason.currentText(),
-        )
-        self.close()
+        ):
+            self.close()
 
     def close(self):
         """Bewaar de ingevulde waarden in het netwerkvenster als beginwaarden voor de volgende keer en sluit.
@@ -293,12 +332,14 @@ class KijkProfielPopup(QWidget):
     def clear(self):
         """Maak het kijkprofiel van het hydrovak leeg in de database en sluit het venster.
 
+        Lukt het opslaan niet, dan blijft het venster open.
+
         Notes
         -----
         Sluit via ``QWidget.close`` en niet via de eigen ``close``.
         """
-        self.save_to_db(None, None, None, None)
-        super().close()
+        if self.save_to_db(None, None, None, None):
+            super().close()
 
     def closeEvent(self, event):
         """Geef ``closingDialog`` af en accepteer het sluiten.

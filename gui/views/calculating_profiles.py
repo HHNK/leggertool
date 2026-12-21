@@ -5,6 +5,7 @@ uitleg. Onderaan staat een tekstvak met de terugkoppeling van de laatst uitgevoe
 """
 
 import datetime
+import functools
 import logging
 import traceback
 
@@ -20,11 +21,38 @@ from legger.core.snap_points import snap_points
 from legger.core.theoretical_profiles import create_variants
 from legger.core.validate_database import ERROR, WARNING, run_validation
 from legger.db.legger_database import load_spatialite
+from legger.gui.kaart import rendering_paused
 from legger.gui.user_message import messagebar_message
 from legger.gui.views.validation_dialog import ValidationDialog
 from legger.gui.window_utils import keep_above_qgis, release_window
 
 log = logging.getLogger(__name__)
+
+
+def map_paused(method):
+    """Laat een rekenstap van het rekenvenster lopen terwijl de kaart niet tekent.
+
+    De rekenstappen openen eigen verbindingen met de leggerdatabase, terwijl de kaart lagen uit dezelfde
+    database kan tekenen. Het tekenen wordt vóór de stap gestopt; na de stap wordt de kaart ververst,
+    omdat de stap gegevens kan hebben gewijzigd die op de kaart staan.
+
+    Parameters
+    ----------
+    method : callable
+        Methode van ``ProfileCalculationWidget`` zonder argumenten.
+
+    Returns
+    -------
+    callable
+        De methode, ingepakt.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self):
+        with rendering_paused(self.iface, always_refresh=True):
+            return method(self)
+
+    return wrapper
 
 
 class ProfileCalculationWidget(QWidget):
@@ -43,9 +71,6 @@ class ProfileCalculationWidget(QWidget):
     polder_datasource : str or None
         Pad van de leggerdatabase (spatialite) van de polder. Zonder pad staan de knoppen van de stappen
         uit, tot ``set_polder_datasource`` een pad krijgt.
-    ts_datasource : object
-        Databron met 3Di-resultaten uit de plugin ThreeDiToolbox, of een tekst als die plugin ontbreekt.
-        Wordt alleen bewaard in ``self.ts_datasource``; de rekenstappen gebruiken hem niet.
     parent_class : object
         De tool die dit venster heeft gemaakt.
 
@@ -61,14 +86,13 @@ class ProfileCalculationWidget(QWidget):
 
     closingDialog = pyqtSignal()
 
-    def __init__(self, parent, iface, polder_datasource, ts_datasource, parent_class):
+    def __init__(self, parent, iface, polder_datasource, parent_class):
         super(ProfileCalculationWidget, self).__init__(parent)
         keep_above_qgis(self)
 
         self.parent_class = parent_class
         self.iface = iface
         self.polder_datasource = polder_datasource
-        self.ts_datasource = ts_datasource
         self.validation_dialog = None
         self.setup_ui()
         self._update_step_buttons()
@@ -455,6 +479,7 @@ class ProfileCalculationWidget(QWidget):
         """
         self.close()
 
+    @map_paused
     def execute_redirect_flows(self):
         """Herverdeel de debieten naar het primaire watersysteem (stap 2).
 
@@ -494,6 +519,7 @@ class ProfileCalculationWidget(QWidget):
         msg.setInformativeText(explanation)
         msg.exec_()
 
+    @map_paused
     def execute_step3_calculate_variants(self):
         """Bereken de profielvarianten van alle hydrovakken (stap 3).
 
@@ -521,6 +547,7 @@ class ProfileCalculationWidget(QWidget):
         finally:
             self.feedbacktext.setText(self.feedbackmessage)
 
+    @map_paused
     def execute_add_standard_profiles(self):
         """Voeg de standaardprofielen toe als varianten, zonder ze in te vullen (stap 4).
 
@@ -534,6 +561,7 @@ class ProfileCalculationWidget(QWidget):
         else:
             self.feedbacktext.setText("standaard profielen toegevoegd")
 
+    @map_paused
     def execute_validate_data(self):
         """Voer de controle van de data uit en vul ontbrekende peilen aan.
 
@@ -562,6 +590,7 @@ class ProfileCalculationWidget(QWidget):
         self.validation_dialog = ValidationDialog(findings, self)
         self.validation_dialog.show()
 
+    @map_paused
     def execute_fill_standard_profiles(self):
         """Vul standaardprofielen in als gekozen profiel waar dat mogelijk is (optionele stap).
 
@@ -575,6 +604,7 @@ class ProfileCalculationWidget(QWidget):
         else:
             self.feedbacktext.setText("standaard profielen zijn ingevuld waar mogelijk")
 
+    @map_paused
     def execute_step5(self):
         """Bepaal per profielvariant de fit met de gemeten profielen (stap 5).
 
@@ -601,6 +631,7 @@ class ProfileCalculationWidget(QWidget):
         self.feedbacktext.setText(resultaat)
         self.feedbacktext.setText("De fitpercentages zijn berekend.")
 
+    @map_paused
     def execute_snap_points(self):
         """Snap de uiteinden van de hydro-objecten op elkaar (stap 1).
 
@@ -630,6 +661,7 @@ class ProfileCalculationWidget(QWidget):
         else:
             self.feedbacktext.setText("De punten zijn gesnapt.")
 
+    @map_paused
     def post_process(self):
         """Bereken de totale opstuwing per peilgebied op basis van de gekozen legger.
 

@@ -1,7 +1,6 @@
 """Verwerken van wijzigingen in de bomen en de opmerkingen bij een hydrovak in het hoofdvenster."""
 
 import logging
-import sqlite3
 
 from qgis.core import QgsFeature, QgsField, QgsFields, QgsGeometry, QgsPointXY
 from qgis.PyQt.QtCore import (
@@ -12,6 +11,7 @@ from qgis.PyQt.QtCore import (
 from legger.db.legger import (
     HydroObject,
 )
+from legger.gui.kaart import commit_with_retry, rendering_paused
 from legger.gui.qt_models.legger_tree import LeggerTreeItem
 from legger.gui.user_message import messagebar_message
 
@@ -390,25 +390,10 @@ class LeggerWidgetHandlers:
         sessie: na een mislukte ``session.commit()`` staat SQLAlchemy alleen
         nog een rollback toe.
         """
-        canvas = self.iface.mapCanvas()
-        was_drawing = canvas.isDrawing()
-        if was_drawing:
-            # does not return before the rendering has stopped
-            canvas.stopRendering()
-        try:
+        with rendering_paused(self.iface):
             self.session.flush()
-            dbapi_connection = self.session.connection().connection.dbapi_connection
-            try:
-                dbapi_connection.commit()
-            except sqlite3.OperationalError as e:
-                if "database is locked" not in str(e):
-                    raise
-                log.warning("database is locked bij commit, tweede poging")
-                dbapi_connection.commit()
+            commit_with_retry(self.session.connection().connection.dbapi_connection)
             self.session.commit()
-        finally:
-            if was_drawing:
-                canvas.refresh()
 
     def save_remarks(self):
         """Sla de tekst uit het opmerkingenveld op bij het geselecteerde hydrovak.

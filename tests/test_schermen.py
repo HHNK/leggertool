@@ -31,7 +31,7 @@ def test_databasekeuze(ketendatabase, iface):
 
 
 def test_rekenvenster(ketendatabase, iface):
-    widget = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    widget = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
     toon(widget)
 
     vergelijk_scherm(widget, "rekenvenster", {ketendatabase: "<database>"})

@@ -1,5 +1,8 @@
 """Tests op de losse vensters en de knoppen in de werkbalk (herstelpunten 100 tot en met 111)."""
 
+import logging
+import sqlite3
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -9,10 +12,12 @@ from qgis.PyQt.QtCore import QEvent, QModelIndex, QObject, QPersistentModelIndex
 from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QToolBar
 
+from legger.db.legger_database import load_spatialite
 from legger.gui import window_utils
+from legger.gui.kaart import commit_with_retry, rendering_paused
 from legger.gui.tools import legger_network_tool, set_begroeiingsvariant
 from legger.gui.tools.set_begroeiingsvariant import SetBegroeiingsvariant
-from legger.gui.views import calculating_profiles, polder_selection
+from legger.gui.views import calculating_profiles, kijk_legger_popup, polder_selection
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 from legger.gui.views.input_widget import NewWindow
 from legger.gui.views.network_table_widgets import last_hovered_index
@@ -238,7 +243,7 @@ def test_onthouden_begroeiingsgraad_uit_andere_database(ketendatabase, iface):
 
 
 def test_invoervenster_zonder_begroeiingsvarianten(ketendatabase, iface):
-    from legger.db.legger_database import load_spatialite
+    from legger.db.spatialite import load_spatialite
 
     con = load_spatialite(ketendatabase)
     con.execute("DELETE FROM begroeiingsvariant")
@@ -339,7 +344,7 @@ def knoppen_rekenvenster(venster):
 
 
 def test_rekenvenster_zonder_leggerdatabase_heeft_stappen_uit(ketendatabase, iface):
-    venster = ProfileCalculationWidget(None, iface, None, ts_datasource=None, parent_class=None)
+    venster = ProfileCalculationWidget(None, iface, None, parent_class=None)
 
     aan, uit = knoppen_rekenvenster(venster)
     assert venster.cancel_button.text() in aan
@@ -414,7 +419,7 @@ def test_fout_in_rekenstap_komt_in_tekstvak(ketendatabase, iface, monkeypatch, f
         raise RuntimeError("kapot")
 
     monkeypatch.setattr(calculating_profiles, functie, kapot)
-    venster = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    venster = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
 
     getattr(venster, methode)()
 
@@ -528,7 +533,7 @@ def test_kiezen_meldt_database_pas_na_bijwerken(ketendatabase, iface, monkeypatc
 
 def test_controleer_data_houdt_een_rapportvenster(ketendatabase, iface, qgis_app):
     hoofd = QMainWindow()
-    venster = ProfileCalculationWidget(hoofd, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    venster = ProfileCalculationWidget(hoofd, iface, ketendatabase, parent_class=None)
 
     venster.execute_validate_data()
     eerste = venster.validation_dialog
@@ -679,3 +684,319 @@ def test_plugin_start_zonder_taalinstelling(qgis_app, monkeypatch):
     legger = Legger(_Interface(None))
 
     assert legger.polder_datasource is None
+
+
+# 134: schrijven terwijl de kaart dezelfde database leest
+
+
+class KaartDieTekent:
+    """Kaartvenster dat doet alsof het tekent en bijhoudt wat ermee gebeurt.
+
+    Parameters
+    ----------
+    stappen : list of str
+        Lijst waarin de aanroepen in volgorde komen.
+    tekent : bool, optional
+        Of de kaart aan het tekenen is.
+    """
+
+    def __init__(self, stappen, tekent=True):
+        self._stappen = stappen
+        self._tekent = tekent
+
+    def isDrawing(self):
+        """Geef of de kaart tekent."""
+        return self._tekent
+
+    def stopRendering(self):
+        """Leg vast dat het tekenen is gestopt."""
+        self._stappen.append("tekenen gestopt")
+
+    def refresh(self):
+        """Leg vast dat de kaart opnieuw tekent."""
+        self._stappen.append("kaart ververst")
+
+
+def interface_met_kaart(stappen, tekent=True):
+    """Geef een nagebootste interface met een kaart die bijhoudt wat ermee gebeurt.
+
+    Parameters
+    ----------
+    stappen : list of str
+        Lijst waarin de aanroepen in volgorde komen.
+    tekent : bool, optional
+        Of de kaart aan het tekenen is.
+
+    Returns
+    -------
+    SimpleNamespace
+        Interface met alleen ``mapCanvas``.
+    """
+    kaart = KaartDieTekent(stappen, tekent)
+    return SimpleNamespace(mapCanvas=lambda: kaart)
+
+
+def test_tekenen_stopt_voor_het_blok_en_de_kaart_ververst_erna():
+    stappen = []
+    with rendering_paused(interface_met_kaart(stappen)):
+        stappen.append("schrijven")
+    assert stappen == ["tekenen gestopt", "schrijven", "kaart ververst"]
+
+    # ook na een fout in het blok
+    stappen.clear()
+    with pytest.raises(RuntimeError):
+        with rendering_paused(interface_met_kaart(stappen)):
+            raise RuntimeError("kapot")
+    assert stappen == ["tekenen gestopt", "kaart ververst"]
+
+    # een kaart die niet tekent blijft met rust, tenzij verversen is gevraagd
+    stappen.clear()
+    with rendering_paused(interface_met_kaart(stappen, tekent=False)):
+        pass
+    with rendering_paused(None):
+        pass
+    assert stappen == []
+    with rendering_paused(interface_met_kaart(stappen, tekent=False), always_refresh=True):
+        pass
+    assert stappen == ["kaart ververst"]
+
+
+def test_commit_wordt_een_keer_herhaald_bij_vergrendeling():
+    class _Verbinding:
+        """Verbinding waarvan de eerste commits mislukken."""
+
+        def __init__(self, fouten):
+            self.fouten = list(fouten)
+            self.pogingen = 0
+
+        def commit(self):
+            self.pogingen += 1
+            if self.fouten:
+                raise self.fouten.pop(0)
+
+    vergrendeld = sqlite3.OperationalError("database is locked")
+    verbinding = _Verbinding([vergrendeld])
+    commit_with_retry(verbinding)
+    assert verbinding.pogingen == 2
+
+    verbinding = _Verbinding([vergrendeld, vergrendeld])
+    with pytest.raises(sqlite3.OperationalError):
+        commit_with_retry(verbinding)
+    assert verbinding.pogingen == 2
+
+    # een andere fout wordt niet herhaald
+    verbinding = _Verbinding([sqlite3.OperationalError("disk I/O error")])
+    with pytest.raises(sqlite3.OperationalError):
+        commit_with_retry(verbinding)
+    assert verbinding.pogingen == 1
+
+
+def open_kijkprofiel(hoofdvenster, monkeypatch):
+    """Open het kijkprofiel van ``HYDROVAK`` met een korte wachttijd op een vergrendelde database.
+
+    Parameters
+    ----------
+    hoofdvenster : LeggerWidget
+        Het hoofdvenster.
+    monkeypatch : pytest.MonkeyPatch
+        Om de wachttijd van de verbinding te verkorten.
+
+    Returns
+    -------
+    tuple of (KijkProfielPopup, list)
+        Het venster, met ingevulde waarden, en de lijst waarin de meldingen komen.
+    """
+
+    def verbinding(path):
+        con = load_spatialite(path)
+        # wacht per poging 0,3 s in plaats van 5 s
+        con.execute("PRAGMA busy_timeout = 300")
+        return con
+
+    meldingen = []
+    monkeypatch.setattr(kijk_legger_popup, "load_spatialite", verbinding)
+    monkeypatch.setattr(kijk_legger_popup, "messagebar_message", lambda *args, **kwargs: meldingen.append(args))
+    hoofdvenster.select_hydrovak(HYDROVAK)
+    hoofdvenster.open_kijkprofiel_dialog()
+    popup = hoofdvenster._kijkprofiel_popup
+    popup.input_width.setValue(6.0)
+    popup.input_depth.setValue(1.5)
+    popup.input_talud.setValue(2)
+    popup.input_reason.setCurrentText("Vaarwegen")
+    return popup, meldingen
+
+
+def test_kijkprofiel_stopt_het_tekenen_voor_het_schrijven(hoofdvenster, monkeypatch):
+    popup, _ = open_kijkprofiel(hoofdvenster, monkeypatch)
+    stappen = []
+    popup.iface = interface_met_kaart(stappen)
+
+    popup.save()
+
+    assert stappen == ["tekenen gestopt", "kaart ververst"]
+    assert kijkprofiel(hoofdvenster.path_legger_db, HYDROVAK) == (6.0, 1.5, 2, "Vaarwegen")
+
+
+def test_kijkprofiel_herhaalt_opslaan_als_de_database_even_vergrendeld_is(hoofdvenster, monkeypatch, caplog):
+    path = hoofdvenster.path_legger_db
+    popup, meldingen = open_kijkprofiel(hoofdvenster, monkeypatch)
+    # een andere lezer houdt de database vast tot na de eerste poging
+    lezer = sqlite3.connect(path, check_same_thread=False)
+    cursor = lezer.execute("SELECT * FROM varianten")
+    cursor.fetchone()
+    loslaten = threading.Timer(0.45, cursor.close)
+    loslaten.start()
+
+    popup.save()
+    loslaten.join()
+    lezer.close()
+
+    assert kijkprofiel(path, HYDROVAK) == (6.0, 1.5, 2, "Vaarwegen")
+    assert meldingen == []
+    assert not popup.isVisible()
+    assert [record.getMessage() for record in caplog.records if "tweede poging" in record.getMessage()]
+
+
+def test_kijkprofiel_meldt_het_als_de_database_vergrendeld_blijft(hoofdvenster, monkeypatch):
+    path = hoofdvenster.path_legger_db
+    voor = kijkprofiel(path, HYDROVAK)
+    popup, meldingen = open_kijkprofiel(hoofdvenster, monkeypatch)
+    popup.show()
+    lezer = sqlite3.connect(path)
+    cursor = lezer.execute("SELECT * FROM varianten")
+    cursor.fetchone()
+
+    popup.save()
+    cursor.close()
+    lezer.close()
+
+    # geen Python-fout: een melding, het venster blijft open en er is niets opgeslagen
+    assert [melding[1] for melding in meldingen] == [
+        "Het kijkprofiel is niet opgeslagen: de leggerdatabase is in gebruik. Probeer het opnieuw."
+    ]
+    assert popup.isVisible()
+    assert kijkprofiel(path, HYDROVAK) == voor
+    assert hoofdvenster.selected_hydrovak.hydrovak.get("kijkp_reden") == voor[3]
+
+    # daarna lukt het alsnog
+    popup.save()
+    assert kijkprofiel(path, HYDROVAK) == (6.0, 1.5, 2, "Vaarwegen")
+
+
+@pytest.mark.parametrize(
+    "functie, knop",
+    [
+        ("snap_points", "snap_points_button"),
+        ("redirect_flows", "step_redirect_flow_button"),
+        ("create_variants", "step3_button"),
+        ("automatic_fill_legger", "step4_button"),
+        ("run_validation", "validate_data_button"),
+        ("automatic_fill_legger", "step_optional_fill_button"),
+        ("maaktabellen", "step5_button"),
+        ("calc_gradient", "run_post_process_button"),
+    ],
+)
+def test_rekenstap_loopt_terwijl_de_kaart_niet_tekent(ketendatabase, monkeypatch, functie, knop):
+    stappen = []
+
+    def stap(*args, **kwargs):
+        stappen.append("stap")
+        raise RuntimeError("kapot")
+
+    monkeypatch.setattr(calculating_profiles, functie, stap)
+    venster = ProfileCalculationWidget(None, interface_met_kaart(stappen), ketendatabase, parent_class=None)
+
+    # een klik op de knop, zoals de gebruiker; de fout in de stap wordt door de stap zelf afgehandeld
+    getattr(venster, knop).click()
+
+    assert stappen == ["tekenen gestopt", "stap", "kaart ververst"]
+    assert "out" in venster.feedbacktext.toPlainText()
+    venster.close()
+
+
+# 111/126: in het logbestand staat met welke pakketten de plugin draait
+
+
+def test_herkomst_van_de_pakketten(caplog, monkeypatch, tmp_path):
+    import legger
+
+    caplog.set_level(logging.INFO)
+    herkomst = legger.log_package_origins(("sqlalchemy", "bestaat_niet_xyz"))
+
+    import sqlalchemy
+
+    assert herkomst[0][:2] == ("sqlalchemy", sqlalchemy.__version__)
+    assert herkomst[0][3] == sqlalchemy.__file__
+    assert herkomst[1] == ("bestaat_niet_xyz", None, "niet gevonden", None)
+    regels = [record.getMessage() for record in caplog.records if record.getMessage().startswith("pakket ")]
+    assert regels == [
+        f"pakket sqlalchemy {sqlalchemy.__version__} komt uit {herkomst[0][2]}: {sqlalchemy.__file__}",
+        "pakket bestaat_niet_xyz: niet gevonden",
+    ]
+
+    # de herkomst volgt uit het pad: onder external/ of elders
+    monkeypatch.setattr(legger, "EXTERNAL_DEPENDENCY_DIR", tmp_path)
+    assert legger.log_package_origins(("sqlalchemy",))[0][2] == "elders"
+    from pathlib import Path
+
+    monkeypatch.setattr(legger, "EXTERNAL_DEPENDENCY_DIR", Path(sqlalchemy.__file__).parent.parent)
+    assert legger.log_package_origins(("sqlalchemy",))[0][2] == "external"
+
+
+def test_laden_van_de_plugin_zet_de_pakketten_in_het_logbestand(iface):
+    import legger
+    from legger.gui.qlogging import logfile_path
+
+    namen = ("", "legger", "PyQt5.uic")
+    bewaard = {naam: (list(logging.getLogger(naam).handlers), logging.getLogger(naam).level) for naam in namen}
+    try:
+        legger.classFactory(_Interface(None))
+        for handler in logging.getLogger("").handlers:
+            handler.flush()
+        with open(logfile_path(), encoding="utf-8") as logbestand:
+            regels = [regel for regel in logbestand if "pakket " in regel]
+    finally:
+        for naam, (handlers, niveau) in bewaard.items():
+            logger = logging.getLogger(naam)
+            for handler in list(logger.handlers):
+                if handler not in handlers:
+                    logger.removeHandler(handler)
+                    handler.close()
+            logger.setLevel(niveau)
+
+    assert [regel.split("pakket ")[1].split(" ")[0] for regel in regels] == ["pyqtgraph", "sqlalchemy", "geoalchemy2"]
+    assert all(" INFO " in regel or "INFO" in regel for regel in regels)
+
+
+# zonder onthouden map beginnen de dialogen in de thuismap
+
+
+def test_dialogen_beginnen_in_de_thuismap_zonder_onthouden_map(iface, monkeypatch):
+    import os
+
+    beginmappen = []
+
+    def dialoog_met_filter(parent, titel, beginmap, filter_):
+        beginmappen.append(beginmap)
+        return "", ""
+
+    def dialoog_voor_map(parent, titel, beginmap):
+        beginmappen.append(beginmap)
+        return ""
+
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", dialoog_met_filter)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", dialoog_met_filter)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", dialoog_voor_map)
+    venster, _ = maak_keuzevenster(iface)
+
+    venster.select_DAMO()
+    venster.select_spatialite()
+    venster.create_spatialite_database()
+
+    assert beginmappen == [os.path.expanduser("~")] * 3
+
+    # een onthouden map gaat voor
+    QSettings("leggertool", "filepaths").setValue("last_used_DAMO_path", "/een/map")
+    venster.select_DAMO()
+    assert beginmappen[-1] == "/een/map"
+    venster.close()

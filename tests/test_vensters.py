@@ -85,7 +85,7 @@ def test_zonder_hoofdvenster_gebeurt_er_niets(qgis_app, monkeypatch):
 
 def test_vensters_van_de_leggertool_blijven_boven_qgis(hoofdvenster_qgis, iface, ketendatabase):
     databasekeuze = PolderSelectionWidget(None, iface, parent_class=None, root_tool=_RootTool())
-    rekenvenster = ProfileCalculationWidget(None, iface, ketendatabase, ts_datasource=None, parent_class=None)
+    rekenvenster = ProfileCalculationWidget(None, iface, ketendatabase, parent_class=None)
     invoervenster = NewWindow(-1, ketendatabase)
 
     for venster in (databasekeuze, rekenvenster, invoervenster):

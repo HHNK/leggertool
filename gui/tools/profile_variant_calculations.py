@@ -7,7 +7,6 @@ Bewerking van ``threedi_result_selection.py`` uit de QGIS-plugin ThreeDiToolbox.
 """
 
 from qgis.PyQt.QtCore import QObject, Qt
-from qgis.utils import plugins
 
 from legger.gui.views.calculating_profiles import ProfileCalculationWidget
 from legger.gui.window_utils import release_window
@@ -75,21 +74,7 @@ class ProfileCalculations(QObject):
         self.is_active = False
 
     def run(self):
-        """Open het scherm voor het berekenen van profielvarianten, of haal het naar voren als het al open is.
-
-        Notes
-        -----
-        De 3Di-gegevensbron komt uit de plugin ThreeDiToolbox. Lukt dat niet, om welke reden ook,
-        dan gaat in plaats van de gegevensbron een tekst met een aanwijzing voor
-        de gebruiker als ``ts_datasource`` naar het scherm. Het scherm bewaart de waarde alleen;
-        de rekenstappen gebruiken haar niet.
-        """
-        try:
-            tdi_plugin = plugins["ThreeDiToolbox"]
-            ts_datasource = tdi_plugin.ts_datasource
-        except Exception:
-            ts_datasource = "Kies eerst 3Di output (model, simulatie (nc), sqlite1)"
-
+        """Open het scherm voor het berekenen van profielvarianten, of haal het naar voren als het al open is."""
         if not self.is_active:
             self.is_active = True
 
@@ -99,7 +84,6 @@ class ProfileCalculations(QObject):
                     parent=None,
                     iface=self.iface,
                     polder_datasource=self.root_tool.polder_datasource,
-                    ts_datasource=ts_datasource,
                     parent_class=self,
                 )
 

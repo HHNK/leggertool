@@ -123,7 +123,7 @@ class LeggerWidget(
     def __init__(self, parent=None, iface=None, path_legger_db=None):
         super(LeggerWidget, self).__init__(parent)
 
-        log.warning("starting: init LeggerWidget")
+        log.info("starting: init LeggerWidget")
         # ---- 1: arguments and state ----
         self.iface = iface
         self.path_legger_db = path_legger_db
@@ -162,7 +162,7 @@ class LeggerWidget(
 
         # create session (before setup_ui)
         db = LeggerDatabase(path_legger_db)
-        log.warning("starting: get session")
+        log.info("starting: get session")
         self.session = db.get_session()
         # todo: request something to test connection and through error message otherwise
         hydro_object_count = self.session.query(HydroObject).count()
@@ -173,7 +173,7 @@ class LeggerWidget(
 
         # ---- 3: widgets and the options of the combo boxes ----
         # no signals are connected yet, so filling the combo boxes does not trigger handlers
-        log.warning("starting: setup ui")
+        log.info("starting: setup ui")
         self.setup_ui(self)
 
         log.info("starting: set data and models for ui")
@@ -221,7 +221,7 @@ class LeggerWidget(
         )
 
         # ---- 4: map layers, map tool and network ----
-        log.warning("starting: create line layer and add to map")
+        log.info("starting: create line layer and add to map")
         self.layer_manager = LeggerMapManager(self.iface, self.path_legger_db)
 
         self.line_layer = self.layer_manager.get_line_layer(add_to_map=True)
@@ -232,10 +232,10 @@ class LeggerWidget(
         self.vl_selected_layer = self.layer_manager.get_selected_layer(add_to_map=True)
         self.vl_startpoint_hover_layer = self.layer_manager.get_hover_startpoint_layer(add_to_map=True)
 
-        log.warning("starting: clickTool")
+        log.info("starting: clickTool")
         self.clickTool = clickTool(iface, self.line_layer, self.onMapClick)
 
-        log.warning("starting: init network")
+        log.info("starting: init network")
         # this is where the data is read
         self.network = TreeNetwork(
             spatialite_path=path_legger_db,
@@ -261,7 +261,7 @@ class LeggerWidget(
                 parent.appendChild(item)
                 loop_over(item, child)
 
-        log.warning("starting: get startingpoints and select first")
+        log.info("starting: get startingpoints and select first")
         sp_tree = self.network.get_start_arc_tree()
 
         root = AreaTreeItem(None, None)
@@ -277,17 +277,17 @@ class LeggerWidget(
         self.search_hydrovak.setModel(self.hydrovak_model)
 
         # ---- 6: signals ----
-        log.warning("starting: add listeners")
+        log.info("starting: add listeners")
         self._connect_signals()
 
         # ---- 7: initial state ----
         # selecting the first area is the one handler that is meant to run during init:
         # data_changed_area_model builds the legger tree of that area and zooms the map
-        log.warning("starting: initial, select first area")
+        log.info("starting: initial, select first area")
         first_area = root.child(0)
         self.area_model.setDataItemKey(first_area, "selected", True)
 
-        log.warning("starting: ready init LeggerWidget")
+        log.info("starting: ready init LeggerWidget")
 
     def _connect_signals(self):
         """Koppel de signalen van de modellen, de knoppen, de keuzelijsten en het kaartvenster.
