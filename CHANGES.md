@@ -23,6 +23,9 @@ leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uit
   ingelezen.
 
 ### Gewijzigd
+- De knoppenbalk van het leggerscherm loopt door op een volgende rij als het venster te smal
+  is. Met de onderdelen los kan het leggerscherm smaller, zodat het naast of achter de grafieken
+  en de varianten past in plaats van eroverheen te tekenen.
 - De losse vensters (leggerdatabase kiezen, rekenscherm, aangepast profiel, kijkprofiel)
   blijven vóór QGIS staan. Het venster "Aangepast profiel" blijft niet meer vóór andere
   programma's staan.
