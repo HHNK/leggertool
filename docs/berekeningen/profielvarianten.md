@@ -75,6 +75,12 @@ De ruwheden komen uit de tabel `begroeiingsvariant` (`friction_manning`, `fricti
 | half | 34 | 30 | 0,5 |
 | vol | 34 | 65 | 0,9 |
 
+Bij "vol" is het begroeide deel 0,9 en niet 1,0. Door de opstuwing ligt er een waterschijf
+bovenop het streefpeil waarin, met uitzondering van riet, geen begroeiing staat; rekenen met
+1,0 is daardoor te conservatief. Het begroeide deel is bovendien een maximale
+begroeiingsgraad. In de DAMO-export staat "vol" als klasse 100 (zie
+[DAMO-export](damo-export.md#klasse-geen-rekenwaarde)).
+
 Norm voor het verhang (`HydroObject.gradient_norm_table`): 2,0 cm/km voor veen, 3,0 cm/km voor
 alle andere grondsoorten, ook voor inlaat.
 

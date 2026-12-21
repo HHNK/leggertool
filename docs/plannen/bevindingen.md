@@ -40,7 +40,7 @@ lege code), 78 (taludvoorkeur) en de waarnemingen 136, 138 en 140.
 **Tickets:** het onderzoek naar de punten met mogelijk effect loopt via #47, per thema: netwerk en
 debietverdeling (#40), verhang (#41), varianten berekenen (#42), standaardprofielen (#43),
 aanwijzen in het leggerscherm (#44) en profiel in profiel, import en peilen (#45). De punten
-zonder effect die zijn blijven liggen staan in #46; de begroeiing in de DAMO-export in #39.
+zonder effect die zijn blijven liggen staan in #46; de begroeiing in de DAMO-export is in #39 beantwoord en vastgelegd in de documentatie.
 
 ## Open
 
@@ -76,7 +76,7 @@ van 20 december; zoek op de naam van de functie.
 
 | Nr | Waar | Wat | Gevolg of scenario |
 |---|---|---|---|
-| 87 | `db/legger_views.py`, view `hydroobj_sel_export_damo`, kolom `WS_MAX_BEGROEIING` | Begroeiingsvariant 1, 2, 3 staan vast op 25, 50, 100 procent, terwijl de tabel aanpasbaar is en variant 3 standaard `begroeiingsdeel` 0,9 heeft. Een variant met id 4 of hoger geeft een lege waarde. | Inhoudelijke vraag voor de DAMO-export; ticket #39. |
+| 87 | `db/legger_views.py`, view `hydroobj_sel_export_damo`, kolom `WS_MAX_BEGROEIING` | Begroeiingsvariant 1, 2, 3 staan vast op 25, 50, 100 procent, terwijl de tabel aanpasbaar is en variant 3 standaard `begroeiingsdeel` 0,9 heeft. Een variant met id 4 of hoger geeft een lege waarde. | Beantwoord in #39: 25, 50 en 100 zijn klassen, 0,9 bij "vol" is bewust. Code blijft zo; toelichting in `docs/berekeningen/damo-export.md` en `docs/berekeningen/profielvarianten.md`. |
 | 89 | `db/legger.py`; `db/read_data_and_make_leggerdatabase.py` | `vormkoker` is `Float`; de waarde `'tertaire'` staat in de tabel `categorie` van bestaande databases. (`datetime.utcnow` is op 21 december vervangen.) | Geen gevolg in de praktijk: de plugin leest `vormkoker` en `categorie.naam` nergens. `'tertaire'` verbeteren in bestaande databases wijzigt een opgeslagen waarde. |
 
 ### Leggerscherm (`gui/views/legger_network_*`)

@@ -38,6 +38,25 @@ ook in, met lege waarden voor de gekozen maten.
 de gekozen profielvariant: 1 wordt 25, 2 wordt 50 en 3 wordt 100. Een ander id geeft een
 lege waarde.
 
+### Klasse, geen rekenwaarde
+
+De waarden 25, 50 en 100 zijn klassen van de begroeiingsgraad (kwart, half en vol), geen
+percentages waarmee is gerekend. Ze zijn dus bewust niet gelijk aan het `begroeiingsdeel` uit
+de tabel `begroeiingsvariant` (zie [profielvarianten](profielvarianten.md#begroeiingsvarianten-en-normen)).
+
+Bij "vol" staat er 100 in de export, terwijl het verhang is berekend met een begroeid deel van
+0,9:
+
+- De opstuwing geeft een waterschijf bovenop het streefpeil waarin, met uitzondering van riet,
+  geen begroeiing staat. Rekenen met 1,0 is daardoor te conservatief.
+- Het begroeide deel in de berekening is een maximale begroeiingsgraad.
+
+Omdat de export alleen naar het id kijkt, verandert de waarde niet als het `begroeiingsdeel`
+van een variant in de database wordt aangepast. Een eigen begroeiingsvariant met id 4 of hoger
+krijgt geen klasse en geeft een lege `WS_MAX_BEGROEIING`.
+
+Vastgesteld met de opdrachtgever in #39 (december 2026).
+
 ## Schrijven naar GeoPackage
 
 ### `export_sqlite_view_to_geopackage` (`gui/export_dialog.py`)
