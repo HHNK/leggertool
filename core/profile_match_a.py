@@ -14,6 +14,22 @@ from shapely.errors import TopologicalError
 logger = logging.getLogger(__name__)
 
 
+def sql_tekst(value):
+    """Maak een waarde geschikt om tussen enkele aanhalingstekens in een SQL-tekst te zetten.
+
+    Parameters
+    ----------
+    value : object
+        Waarde die als tekst in het statement komt.
+
+    Returns
+    -------
+    str
+        De waarde als tekst, met elk enkel aanhalingsteken verdubbeld.
+    """
+    return str(value).replace("'", "''")
+
+
 def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
     """Haal de punten van de gemeten profielen op, met hun projectie op een rechte lijn.
 
@@ -54,7 +70,7 @@ def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
 
     q_punten = """select pl.pro_id, pp.iws_volgnr, X(pp.GEOMETRY), Y(pp.GEOMETRY), pp.iws_hoogte, pl.hydro_id
            from profielen as pl inner join profielpunten as pp on (pl.pro_id = pp.pro_pro_id)
-           where pl.pro_id = %d and pp.osmomsch = "%s"
+           where pl.pro_id = %d and pp.osmomsch = '%s'
            order by pp.iws_volgnr"""
     cur.execute(q)
 
@@ -65,7 +81,7 @@ def haal_meetprofielen1(cur, profielsoort="Z1", filter_profiel_id=None):
         prof[proid]["proident"] = proident
         prof[proid]["orig"] = []
 
-        cur.execute(q_punten % (proid, profielsoort))
+        cur.execute(q_punten % (proid, sql_tekst(profielsoort)))
         for r in cur.fetchall():
             prof[proid]["orig"].append([r[2], r[3], r[4], r[5]])
 
@@ -449,19 +465,29 @@ def doe_profinprof(
 
     Notes
     -----
-    Een gemeten profiel met een lege doorsnede wordt overgeslagen. Een fout bij het verwerken van
-    een profiel wordt gelogd; daarna gaat de verwerking verder met het volgende profiel. Er wordt
+    Een gemeten profiel zonder punten van de gevraagde soort of met een lege doorsnede wordt
+    overgeslagen, met een regel in het log. Een fout bij één variant wordt gelogd; daarna gaat de
+    verwerking verder met de volgende variant van hetzelfde profiel. Een fout bij het gemeten
+    profiel zelf wordt gelogd; daarna gaat de verwerking verder met het volgende profiel. Er wordt
     niet gecommit; dat doet de aanroeper.
     """
     gemetenprofielen = haal_meetprofielen1(cur0, codevastebodem, profiel_id)
 
     # alleen theoretische profielen die liggen in hydro-objecten waar ook gemeten profielen zijn ophalen
     q = """select id, talud, diepte, bodembreedte from varianten where hydro_id='%s'"""
-    qm = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil) values (%d, "%s", "m", "%s", %f)"""
+    qm = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil) values (%d, '%s', 'm', '%s', %f)"""
     qt = """insert into profielfiguren (id_hydro, profid, type_prof, coord, peil, t_talud, t_waterdiepte, t_bodembreedte,
             t_fit, t_afst, g_rest, t_overdiepte, t_overbreedte_l, t_overbreedte_r) values
-            (%d, "%s", "t", "%s", %f, %f, %f, %f, %f, %f, %f, %f, %f, %f)"""
+            (%d, '%s', 't', '%s', %f, %f, %f, %f, %f, %f, %f, %f, %f, %f)"""
     for profielid, profiel in gemetenprofielen.items():
+        if "proj" not in profiel:
+            logger.warning(
+                "Profiel %s (%i) heeft geen punten van soort %s; profiel overgeslagen",
+                profiel["proident"],
+                profielid,
+                codevastebodem,
+            )
+            continue
         try:
             # mkgemprof aanroepen met list van lists met afstand, x, y, z (geprojecteerd); en het peil;
             # levert een shapely polygoon
@@ -475,36 +501,46 @@ def doe_profinprof(
                 )
                 continue
 
-            h = qm % (profiel["hydroid"], profiel["proident"], gemprofshapely.wkt, profiel["peil"])
+            h = qm % (profiel["hydroid"], sql_tekst(profiel["proident"]), gemprofshapely.wkt, profiel["peil"])
             cur1.execute(h)
             cur0.execute(q % profiel["hydroid"])
             for variant_id, talud, diepte, bodembreedte in cur0.fetchall():
-                # mkmogelijkprofiel aanroepen met talud, waterdiepte, bodembreedte en peil, levert een shapely polygon
-                theoprofshapely = mkmogelijktheoprofiel(talud, diepte, bodembreedte, profiel["peil"])
-                # prof_in_prof aanroepen met gemetenprofiel, theoretisch profiel aantal stappen en aanvaardbaar verschil
-                #  (profielen bestaan uit shapely polygons)
-                fit, afstand, fractie, overdiepte, overlinks, overrechts = prof_in_prof(
-                    gemprofshapely, theoprofshapely, aantalstappen, precisie, obdiepte, debug
-                )
-
-                cur1.execute(
-                    qt
-                    % (
-                        profiel["hydroid"],
-                        variant_id,
-                        shapely.affinity.translate(theoprofshapely, afstand, 0.0, 0.0).wkt,
-                        profiel["peil"],
-                        talud,
-                        diepte,
-                        bodembreedte,
-                        fit,
-                        afstand,
-                        fractie,
-                        overdiepte,
-                        overlinks,
-                        overrechts,
+                try:
+                    # mkmogelijkprofiel aanroepen met talud, waterdiepte, bodembreedte en peil, levert een shapely polygon
+                    theoprofshapely = mkmogelijktheoprofiel(talud, diepte, bodembreedte, profiel["peil"])
+                    # prof_in_prof aanroepen met gemetenprofiel, theoretisch profiel aantal stappen en aanvaardbaar verschil
+                    #  (profielen bestaan uit shapely polygons)
+                    fit, afstand, fractie, overdiepte, overlinks, overrechts = prof_in_prof(
+                        gemprofshapely, theoprofshapely, aantalstappen, precisie, obdiepte, debug
                     )
-                )
+
+                    cur1.execute(
+                        qt
+                        % (
+                            profiel["hydroid"],
+                            sql_tekst(variant_id),
+                            shapely.affinity.translate(theoprofshapely, afstand, 0.0, 0.0).wkt,
+                            profiel["peil"],
+                            talud,
+                            diepte,
+                            bodembreedte,
+                            fit,
+                            afstand,
+                            fractie,
+                            overdiepte,
+                            overlinks,
+                            overrechts,
+                        )
+                    )
+                except Exception as e:
+                    logger.error(
+                        "Fout in verwerken variant %s bij profiel %s (%i), hydrovak_id %s",
+                        variant_id,
+                        profiel["proident"],
+                        profielid,
+                        profiel["hydroid"],
+                    )
+                    logger.exception(e)
         except Exception as e:
             logger.error(
                 "Fout in verwerken profiel %s (%i), hydrovak_id %s", profiel["proident"], profielid, profiel["hydroid"]

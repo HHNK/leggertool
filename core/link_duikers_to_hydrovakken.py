@@ -11,6 +11,10 @@ def link_duikers_to_hydrovakken(path_legger_db):
     ligt. Het id van het hydrovak komt in ``duikersifonhevel.hydro_id`` en het aantal gekoppelde
     duikers in ``hydroobject.duiker_count``. Beide kolommen worden toegevoegd als ze ontbreken.
 
+    Voldoet een duiker aan meer dan één hydrovak, dan wordt hij gekoppeld aan het dichtstbijzijnde:
+    het hydrovak met de kleinste som van de afstanden van het begin- en het eindpunt van de duiker
+    tot het hydrovak. Bij gelijke afstand geldt het hydrovak met het kleinste id.
+
     Parameters
     ----------
     path_legger_db : str
@@ -47,9 +51,20 @@ def link_duikers_to_hydrovakken(path_legger_db):
     UPDATE duikersifonhevel
     SET hydro_id = subquery.hydroobject_id
     FROM (
-        SELECT d.id AS duikersifonhevel_id, h.id AS hydroobject_id
-        FROM hydroobject h, duikersifonhevel d
-        WHERE ST_INTERSECTS(h.geometry, d.geometry) AND  PtDistWithin(h.geometry, ST_StartPoint(d.geometry), 0.2) AND PtDistWithin(h.geometry, ST_EndPoint(d.geometry), 0.2)
+        -- voldoet een duiker aan meer hydrovakken, dan het dichtstbijzijnde: de kleinste som van de
+        -- afstanden van begin- en eindpunt tot het hydrovak, en bij gelijke afstand het kleinste id
+        SELECT duikersifonhevel_id, hydroobject_id
+        FROM (
+            SELECT d.id AS duikersifonhevel_id, h.id AS hydroobject_id,
+                ROW_NUMBER() OVER (
+                    PARTITION BY d.id
+                    ORDER BY ST_Distance(h.geometry, ST_StartPoint(d.geometry))
+                        + ST_Distance(h.geometry, ST_EndPoint(d.geometry)), h.id
+                ) AS volgorde
+            FROM hydroobject h, duikersifonhevel d
+            WHERE ST_INTERSECTS(h.geometry, d.geometry) AND  PtDistWithin(h.geometry, ST_StartPoint(d.geometry), 0.2) AND PtDistWithin(h.geometry, ST_EndPoint(d.geometry), 0.2)
+        )
+        WHERE volgorde = 1
     ) AS subquery
     WHERE duikersifonhevel.id = subquery.duikersifonhevel_id;
     """)

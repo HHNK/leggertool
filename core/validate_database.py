@@ -18,6 +18,7 @@ LEVEL_FIELDS = ("streefpeil", "zomerpeil")
 WARNING_ASSUMED = "{0} aangenomen op basis van aanliggende hydrovakken"
 
 TITLE_NO_TARGET_LEVEL = "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
+TITLE_SUMMER_BELOW_TARGET = "Hydrovakken met een zomerpeil lager dan het streefpeil"
 
 ERROR = "fout"
 WARNING = "waarschuwing"
@@ -95,8 +96,35 @@ def ensure_warning_column(con):
         con.commit()
 
 
+def has_spatial_index(con):
+    """Ga na of de geometrie van ``hydroobject`` een ruimtelijke index heeft.
+
+    Parameters
+    ----------
+    con : sqlite3.Connection
+        Verbinding met de leggerdatabase, met spatialite geladen.
+
+    Returns
+    -------
+    bool
+        True als ``geometry_columns`` voor ``hydroobject`` een ingeschakelde ruimtelijke index
+        meldt. False als die er niet is of als ``geometry_columns`` niet te lezen is.
+    """
+    try:
+        row = con.execute(
+            "SELECT max(spatial_index_enabled) FROM geometry_columns WHERE lower(f_table_name) = 'hydroobject'"
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return False
+    return bool(row and row[0] == 1)
+
+
 def get_neighbours(con, hydro_ids):
     """Zoek de hydrovakken die aansluiten op de opgegeven hydrovakken.
+
+    Met een ruimtelijke index op ``hydroobject`` wordt eerst op de index gezocht. Zonder index
+    geeft die zoekvraag geen fout maar een lege uitkomst; dan wordt de afstand tot alle
+    hydrovakken berekend (trager, zelfde uitkomst).
 
     Parameters
     ----------
@@ -125,11 +153,19 @@ def get_neighbours(con, hydro_ids):
           AND ST_Distance(a.geometry, b.geometry) < ?
     """
     neighbours = {}
+    hydro_ids = list(hydro_ids)
+    use_index = bool(hydro_ids) and has_spatial_index(con)
+    if hydro_ids and not use_index:
+        log.info("geen ruimtelijke index op hydroobject; aansluitende hydrovakken worden zonder index gezocht")
     for hydro_id in hydro_ids:
-        try:
-            rows = con.execute(with_index, (hydro_id, CONNECT_TOLERANCE)).fetchall()
-        except sqlite3.OperationalError:
-            # geen ruimtelijke index beschikbaar
+        rows = None
+        if use_index:
+            try:
+                rows = con.execute(with_index, (hydro_id, CONNECT_TOLERANCE)).fetchall()
+            except sqlite3.OperationalError:
+                # geen ruimtelijke index beschikbaar
+                use_index = False
+        if rows is None:
             rows = con.execute(without_index, (hydro_id, CONNECT_TOLERANCE)).fetchall()
         neighbours[hydro_id] = [row[0] for row in rows]
     return neighbours
@@ -177,7 +213,10 @@ def fill_missing_levels(con):
     for hydro_id, fields in assumed.items():
         message = WARNING_ASSUMED.format(" en ".join(fields))
         current = con.execute("SELECT waarschuwing FROM hydroobject WHERE id = ?", (hydro_id,)).fetchone()[0]
-        if current and message not in current:
+        if current and message in current:
+            # de melding staat er al; de bestaande tekst blijft zoals hij is
+            continue
+        if current:
             message = current + "; " + message
         con.execute(
             "UPDATE hydroobject SET waarschuwing = ? WHERE id = ?",
@@ -266,6 +305,16 @@ def validate_database(con, fill=True):
             "Hydrovakken zonder zomerpeil",
             "SELECT code FROM hydroobject WHERE zomerpeil IS NULL AND streefpeil IS NOT NULL ORDER BY code",
             "Voor de inlaat wordt gerekend met hetzelfde peil als voor de afvoer.",
+        ),
+        (
+            WARNING,
+            TITLE_SUMMER_BELOW_TARGET,
+            "SELECT h.code {0} AND h.zomerpeil < h.streefpeil ORDER BY h.code".format(not_pseudo),
+            "De inlaat wordt hier met een kleinere waterdiepte doorgerekend dan de afvoer (de diepte "
+            "plus zomerpeil min streefpeil). Is die diepte kleiner dan 0,05 m, dan krijgen de berekende "
+            "varianten bij inlaat het verhang 999 en de opmerking dat de inlaat niet aan de norm voldoet. "
+            "Bij de standaardprofielen is het verhang bij inlaat dan niet betrouwbaar en valt het profiel "
+            "af bij het automatisch invullen. Controleer de peilen in de invoer.",
         ),
         (
             WARNING,

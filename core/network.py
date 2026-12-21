@@ -554,7 +554,8 @@ class Graph(Definitions):
 
             if line.has_startnode:
                 self.manual_startnodes.append(line.outflow_node())
-        self.manual_startnodes = list(set(self.manual_startnodes))
+        # zonder dubbelen, in de volgorde van de lijnen (een set van knopen heeft geen vaste volgorde)
+        self.manual_startnodes = list(dict.fromkeys(self.manual_startnodes))
 
     def node(self, nr) -> Node:
         """Geef de knoop met het gegeven volgnummer.
@@ -1681,7 +1682,8 @@ class Network(object):
                                     add_node = line.outflow_node(modus=Definitions.FORCED)
                                     if not node_done[add_node.nr]:
                                         node_queue.append(add_node)
-                            node_queue = list(set(node_queue))
+                            # zonder dubbelen, in de volgorde van de wachtrij (een set heeft geen vaste volgorde)
+                            node_queue = list(dict.fromkeys(node_queue))
                             if len(node_queue) > 0:
                                 last_node = node_queue[-1]
 
