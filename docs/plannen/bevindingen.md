@@ -30,12 +30,17 @@ kracht:**
 | 64 | Met shapely 2 (QGIS 3.44 op Windows heeft 2.0.6) is de overbreedte links en rechts in `profielfiguren` altijd 0. De kolommen worden alleen gebruikt in de kaartlaag "gekozen overbreedte totaal [m]", niet in de score, de keuze of de DAMO-export. Te herkennen met `SELECT count(*), sum(t_overbreedte_l > 0 OR t_overbreedte_r > 0) FROM profielfiguren WHERE type_prof = 't'`: is de som 0 bij duizenden rijen, dan is er met shapely 2 gerekend. Bergermeer en Oudorp zijn zo berekend. |
 
 **Mogelijk effect, nog open en nog te beoordelen:** 68 (snappen in een keten), 71 (dubbele of
-lege code), 78 (taludvoorkeur) en de waarnemingen 136, 138, 139 en 140.
+lege code), 78 (taludvoorkeur) en de waarnemingen 136, 138 en 140.
 
 **Geen effect:** 19, 81, 82, 83, 84, 85, 86, 88, 89, 90, 91, 93, 94 tot en met 101, 103, 104,
 106 tot en met 115, 117 tot en met 126, 134, 135 en 137. Punt 87 raakt alleen de DAMO-export.
 
-**Testen of nog beoordelen:** 34, 36.
+**Testen of nog beoordelen:** 36.
+
+**Tickets:** het onderzoek naar de punten met mogelijk effect loopt via #47, per thema: netwerk en
+debietverdeling (#40), verhang (#41), varianten berekenen (#42), standaardprofielen (#43),
+aanwijzen in het leggerscherm (#44) en profiel in profiel, import en peilen (#45). De punten
+zonder effect die zijn blijven liggen staan in #46; de begroeiing in de DAMO-export in #39.
 
 ## Open
 
@@ -43,7 +48,6 @@ lege code), 78 (taludvoorkeur) en de waarnemingen 136, 138, 139 en 140.
 |---|---|---|---|
 | 11 | `core/network.py`, `Network.force_direction` | Startknopen krijgen in de boom lijnnummer `-1`. Verderop wordt dat nummer gebruikt als index (`self.graph.line(line_nr)`), en `-1` is in Python de laatste lijn van de lijst. Die laatste lijn wordt daardoor behandeld als de lijn van elke startknoop en kan worden omgekeerd en op "richting geforceerd" gezet. | De uitkomst van het herverdelen hangt af van de volgorde van de lijnen. In het testnetwerk met lus krijgt de uitstroomlijn 0,0000001 in plaats van 2,6 m³/s (verwachting van de oude test). Het huidige gedrag is vastgelegd in `tests/test_gradient_graph.py`, voor twee volgordes. |
 | 19 | pyqtgraph samen met QGIS; `layer_styles/legger/` | Bij elk `removeItem` van een lijn uit een grafiek verschijnt `TypeError: unable to convert a QVariant back to a Python object` uit pyqtgraph (`itemChange`), zodra `qgis.core` is geladen. Ook in pyqtgraph 0.14.0 niet opgelost. De melding `QPen::setWidthF: Setting a pen width that is out of range` komt niet uit de grafieken maar uit drie kaartlagen ("gekozen bodembreedte [m]", "gekozen waterbreedte [m]", "gekozen overbreedte totaal [m]"): hun stijl geeft een hydrovak zonder gekozen profiel de lijnbreedte `-1`. | Alleen foutregels in het log. De QVariant-fout voorkomen vraagt lijnen hergebruiken in plaats van verwijderen, op zes plekken. Voor de penbreedte: `-1` vervangen door `0` of zulke hydrovakken niet tekenen; dat verandert wat de gebruiker ziet en vraagt een keuze. |
-| 34 | `gui/views/input_widget.py`, `LeggerPlotWidget.draw_lines` | Direct na het openen van "Aangepast profiel" staat de grafiek ruimer ingezoomd (marge 14% en 42%) dan na de eerste wijziging (6 tot 8%): `autoRange()` loopt voordat het venster is opgemaakt. De vastgelegde afbeelding `scenario_aangepast_profiel_invoer.png` is met de ruime marge gemaakt en wijkt daardoor af van een nieuwe run. | Cosmetisch. De tekstvergelijking bewaakt het bereik niet. Voorstel: één regel per grafiek met de marge als klasse (krap of ruim) in de schermtekst; dat wijzigt zes schermreferenties. |
 | 36 | alle lagen | Bij het schrijven van de docstrings is elke functie gelezen; de punten die daarbij opvielen staan in [bevindingen-docstrings.md](bevindingen-docstrings.md). | Startlijst voor de inhoudelijke review. |
 | 60 | `gui/views/legger_network_tree.py`, `loop_tree` | Bij een hydrovak met `soort_vak` 3 of 4 is een variant in de tabel aan te vinken, maar `loop_tree` slaat het hydrovak over: er wordt niets opgeslagen en er volgt geen melding. | Het vinkje staat aan terwijl de keuze in de database niet is gewijzigd. Gezien in QGIS op Bergermeer (hydrovak 2217). |
 
@@ -102,7 +106,6 @@ van 20 december; zoek op de naam van de functie.
 |---|---|---|---|
 | 136 | `db/read_data_and_make_leggerdatabase.py`, `vul_queries` | Waarneming bij het schrijven van `tests/test_import_vullen.py`: de diepte van een hydrovak komt ook uit een profiel waarvan de punten direct daarna worden weggegooid (minder dan vier punten), en `bron_diepte` blijft "meting". Heeft één meting van een profiel minder dan vier punten, dan gaan alle punten van dat profiel weg. | Niet als fout bevestigd. |
 | 138 | `profielfiguren`, view `hydroobjects_selected_legger` | In Bergermeer staan 1.881 varianten twee keer in `profielfiguren`; de view geeft daardoor 1.748 rijen voor 1.726 hydrovakken (22 dubbel). De DAMO-exportview geeft wel 1.726 rijen. | De elf kaartlagen op deze view tekenen die hydrovakken dubbel. Hoe de dubbele rijen zijn ontstaan en of ze verder doorwerken, is niet onderzocht. |
-| 139 | `core/profile_match_a.py`, `doe_profinprof` | Waarnemingen bij het schrijven van `tests/test_profiel_in_profiel.py`: een variant met precies de maten van het gemeten profiel krijgt fit 0,994 (het schuiven gaat in 200 stappen en komt 0,075 m naast de juiste plaats uit); een te diepe variant komt tegen de rechteroever te liggen in plaats van in het midden. | Niet als fout bevestigd; raakt fit en overbreedte in `profielfiguren`. |
 | 140 | `gui/views/legger_network_tree.py`, doortrekken | Waarnemingen bij het schrijven van `tests/test_doortrekken.py`: een standaardprofiel doortrekken geeft bovenstrooms een berekende variant van dezelfde diepte, geen standaardprofiel; bovenstrooms wordt op totale diepte gezocht; het filter "kwart" toont ook het gekozen profiel met een andere begroeiingsvariant. | Niet als fout bevestigd; nagaan of dit de bedoeling is. |
 
 ### Blijft liggen na het opruimen
@@ -183,6 +186,8 @@ de stand van 20 december.
 | 137 | `layer_styles/legger/gekozen_diepte.qml` | Sinds december 2023 (commit `80838ba`) kleurde "gekozen onderhouds diepte [m]" op de hydraulische diepte, net als "gekozen legger diepte [m]". | De laag kleurt weer op `geselecteerde_diepte`. |
 | 12 | `tests/test_network.py` | Oude tests op de boomopbouw niet overgenomen. | Vervallen: de boomopbouw is vastgelegd met de referenties en met `tests/test_doortrekken.py`. |
 | opruimen | `layer_styles/`, `gui/qt_models/`, `gui/tools/`, logniveaus, `ruff.toml` | Ongebruikte stijlbestanden en parameters; voortgang op `warning`. | Vijf stijlbestanden en `layer_styles/generated/` weg; `ts_datasources`, `ts_datasource`, `signal`, `to_index`, `clear` en `iface` in `LayerManager` weg waar ongebruikt; voortgang op `info`, kolomcontrole op `debug`; `load_spatialite` overal uit `legger.db.spatialite`; de uitzondering `N806` voor het hulpscript weg. |
+| 34 | `gui/views/input_widget.py` | De grafiek staat direct na openen ruimer ingezoomd dan na de eerste wijziging. | Vervallen: cosmetisch, blijft zo. |
+| 139 | `core/profile_match_a.py` | Een variant met precies de maten van het gemeten profiel krijgt fit 0,994. | Vervallen: geen probleem. |
 | 125 | `tests/conftest.py` | `test_undo_redo_en_wissen` faalde één keer onverklaard. | Oorzaak gevonden (punt 134). In de tests tekent de kaart niet, worden kaartlagen opgeruimd en faalt een test als de plugin een fout logt. |
 
 ## Opgelost op 20 december 2026
