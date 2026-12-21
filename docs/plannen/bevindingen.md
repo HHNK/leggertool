@@ -126,7 +126,7 @@ van 20 december; zoek op de naam van de functie.
 - `db/read_data_and_make_leggerdatabase.py` is niet opgeruimd (lokale wijziging van de
   ontwikkelaar in dat bestand): verouderde docstrings over doorgaan na een foutcode, de
   todo-lijst boven de moduledocstring, `print(cmd)` en `import os.path`.
-- `pixi.toml`: `matplotlib-base` wordt nergens meer geïmporteerd en `pandas` alleen nog in
+- `pixi.toml`: `pandas` wordt alleen nog gebruikt in
   `tools/dev/debug_verhang_berekening.py`; weghalen wijzigt `pixi.lock`.
 - `ruff.toml`: de uitzondering `N806` voor `tools/dev/debug_verhang_berekening.py` is
   vermoedelijk overbodig.

@@ -30,7 +30,6 @@ external = "python tools/dev/vul_external.py"
 [feature.dev.dependencies]
 qgis = "3.44.*"
 # levert de QGIS-installatie op Windows en de Mac zelf mee; het conda-pakket niet
-matplotlib-base = "*"
 pandas = "*"
 shapely = "*"
 pytest = ">=8.4"
