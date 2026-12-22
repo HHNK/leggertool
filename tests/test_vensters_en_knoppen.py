@@ -2,7 +2,6 @@
 
 import logging
 import sqlite3
-import threading
 from types import SimpleNamespace
 
 import pytest
@@ -837,24 +836,20 @@ def test_kijkprofiel_stopt_het_tekenen_voor_het_schrijven(hoofdvenster, monkeypa
     assert kijkprofiel(hoofdvenster.path_legger_db, HYDROVAK) == (6.0, 1.5, 2, "Vaarwegen")
 
 
-def test_kijkprofiel_herhaalt_opslaan_als_de_database_even_vergrendeld_is(hoofdvenster, monkeypatch, caplog):
+def test_kijkprofiel_herhaalt_opslaan_als_de_database_even_vergrendeld_is(
+    hoofdvenster, monkeypatch, vergrendeld_tot_tweede_poging
+):
     path = hoofdvenster.path_legger_db
     popup, meldingen = open_kijkprofiel(hoofdvenster, monkeypatch)
     # een andere lezer houdt de database vast tot na de eerste poging
-    lezer = sqlite3.connect(path, check_same_thread=False)
-    cursor = lezer.execute("SELECT * FROM varianten")
-    cursor.fetchone()
-    loslaten = threading.Timer(0.45, cursor.close)
-    loslaten.start()
+    tweede_pogingen = vergrendeld_tot_tweede_poging(path)
 
     popup.save()
-    loslaten.join()
-    lezer.close()
 
     assert kijkprofiel(path, HYDROVAK) == (6.0, 1.5, 2, "Vaarwegen")
     assert meldingen == []
     assert not popup.isVisible()
-    assert [record.getMessage() for record in caplog.records if "tweede poging" in record.getMessage()]
+    assert tweede_pogingen
 
 
 def test_kijkprofiel_meldt_het_als_de_database_vergrendeld_blijft(hoofdvenster, monkeypatch):
