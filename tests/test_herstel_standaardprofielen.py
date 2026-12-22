@@ -164,3 +164,21 @@ def test_onbekende_grondsoort_krijgt_profielen_van_overig(grondsoort):
     af = AutomaticFillLegger("geen-database.sqlite")
 
     assert af.get_profile_options_for_hydrovak(grondsoort, None) == af.get_profile_options_for_hydrovak("overig", None)
+
+
+def test_save_to_database_slaat_keuze_zonder_variant_id_over():
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE geselecteerd (hydro_id INTEGER UNIQUE, variant_id TEXT, selected_on TEXT)")
+    af = AutomaticFillLegger("geen-database.sqlite")
+    af._cursor = con.cursor()
+
+    af.save_to_database(
+        {
+            1: {"hydrovak": {"id": 1}, "option": {"variant": "1", "variant_id": "A-1_stand_R1v"}},
+            2: {"hydrovak": {"id": 2}, "option": {"variant": "1", "variant_id": None}},
+            3: None,
+        }
+    )
+
+    assert con.execute("SELECT hydro_id, variant_id FROM geselecteerd").fetchall() == [(1, "A-1_stand_R1v")]
+    con.close()

@@ -399,14 +399,13 @@ class AutomaticFillLegger(object):
         Een bestaande keuze voor het hydrovak wordt overschreven; ``selected_on`` krijgt het
         tijdstip van nu. De wijzigingen worden direct gecommit.
 
-        Een keuze wordt alleen overgeslagen als ``option["variant"]`` ontbreekt. Dat is de kolom
-        ``variant`` uit het csv-bestand en niet ``variant_id``; een keuze zonder ``variant_id``
-        wordt dus niet uitgefilterd.
+        Een keuze van None en een keuze zonder ``variant_id`` worden overgeslagen; er komt dus geen
+        rij met ``variant_id`` leeg in ``geselecteerd``.
         """
         items = [
             (selected["hydrovak"].get("id"), selected["option"].get("variant_id"))
             for hydro_id, selected in selected_variants.items()
-            if selected is not None and selected["option"].get("variant") is not None
+            if selected is not None and selected["option"].get("variant_id") is not None
         ]
 
         self._db_cursor.executemany(

@@ -94,7 +94,7 @@ Per hydrovak (`fill_default_profiles`):
 
 `save_to_database` schrijft per gekozen hydrovak een rij in de tabel `geselecteerd`: `hydro_id`,
 `variant_id` (het id van de standaardvariant) en `selected_on` (tijdstip van nu). Een bestaande
-keuze voor het hydrovak wordt overschreven.
+keuze voor het hydrovak wordt overschreven. Een keuze zonder `variant_id` wordt overgeslagen.
 
 De keuzes die de gebruiker in het hoofdvenster maakt lopen niet via deze module maar via
 `core/selected_profile.py`, functie `set_selected_variant`: die maakt de rij in `geselecteerd`
@@ -113,8 +113,6 @@ keuze terug en commit niet zelf.
 - In stap 5 worden de debieten met teken vergeleken, in stap 2 als absolute waarde.
 - Bij het verhang voor inlaat geldt geen ondergrens voor de diepte, anders dan bij het berekenen
   van de profielvarianten (daar 0,05 m).
-- `save_to_database` slaat een keuze alleen over als de csv-kolom `variant` ontbreekt, niet als
-  `variant_id` ontbreekt.
 - Bij een bestaande variant worden `hydraulische_talud`, `hydro_id` en `standaard_profiel_code`
   niet bijgewerkt.
 - De controle op een lege uitkomst van `get_profile_options_for_hydrovak` heeft geen effect. Blijft er door het voorkeurstalud geen
