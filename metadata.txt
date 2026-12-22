@@ -4,13 +4,14 @@
 [general]
 name=legger
 qgisMinimumVersion=3.34
-description=Leggertool, tool for getting 'legger' profiles based on dicharged and
+description=Leggertool, tool for getting 'legger' profiles based on discharge and
     situational data
-version=2.2.0
+version=2.3.0
 author=Bastiaan Roos, Wouter van Esse and Jelle Dijkema.
 email=bastiaan.roos@roosgeo.nl
 
-about=...
+about=QGIS plugin of HHNK for assigning 'legger' profiles to watercourses (hydrovakken),
+    based on discharges from 3Di and the resulting hydraulic gradient.
 
 tracker=https://github.com/HHNK/leggertool/issues
 repository=https://github.com/HHNK/leggertool
@@ -19,7 +20,16 @@ repository=https://github.com/HHNK/leggertool
 # Recommended items:
 
 # Samenvatting van de laatste versie; de volledige lijst staat in CHANGES.md
-changelog=2.2.0
+changelog=2.3.0
+    - Leggerdiepte als stippellijn ook in het lengteprofiel
+    - Losse vensters blijven vóór QGIS staan; knoppen staan uit zonder leggerdatabase
+    - Extra waarschuwingen in de datacontrole, bij de import en bij het openen van een database
+    - Overbreedte uit 'profiel in profiel' hersteld (opnieuw draaien voor de juiste waarden)
+    - Kolom 'waarschuwing' staat nu echt in de DAMO-export
+    - Knop 'zet begroeiing' werkt weer
+    - Juiste melding na de DAMO-export en bij het aanmaken van een leggerdatabase
+    - Diverse fouten in het leggerscherm, het kijkprofiel en het rekenscherm opgelost
+    2.2.0
     - Ontbrekende streef- en zomerpeilen worden afgeleid uit aanliggende hydrovakken,
       met een melding in de nieuwe kolom 'waarschuwing' (ook in de DAMO-export)
     - Knop voor controle van de data in het rekenscherm

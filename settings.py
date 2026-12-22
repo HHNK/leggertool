@@ -1,3 +1,5 @@
+"""Kleuren voor de markeringen in tabellen, bomen en grafieken (rood, groen, blauw)."""
+
 HOVER_COLOR = (212, 118, 255)
 SELECT_COLOR = (21, 105, 255)
 GOOD_COLOR = (193, 225, 193)

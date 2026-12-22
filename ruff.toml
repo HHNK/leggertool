@@ -1,0 +1,63 @@
+# Gelijk aan hhnk-hydro-qgis (pyproject.toml, [tool.ruff]); afwijkingen staan erbij.
+line-length = 119
+# QGIS 3.44 levert op Windows Python 3.12 mee
+target-version = "py312"
+
+extend-exclude = [
+    "external",
+    # gegenereerd door pyrcc
+    "resources.py",
+]
+
+[lint]
+# `UP` (herschrijven naar nieuwere syntax) en `NPY`/`PD` staan uit tot na de refactor:
+# dat is geen opmaak en hoort bij de inhoudelijke ronde.
+select = ["C4", "D", "E", "F", "I", "N", "W"]
+ignore = [
+    "C401", "D105", "D107", "D202", "D203", "D205", "D211", "D213", "D400", "D404", "E501", "N802", "N815",
+    # afwijking van hhnk-hydro-qgis: D401 keurt de eerste regel van een docstring op Engelse
+    # gebiedende wijs; de docstrings in deze repo zijn Nederlands
+    "D401",
+]
+fixable = ["I"]
+
+[lint.pydocstyle]
+convention = "numpy"
+
+[lint.isort]
+# de plugin importeert zichzelf als `legger`
+known-first-party = ["legger"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+
+# Lint-nulmeting van 17 december 2026: de fouten die er al waren toen de lintcontrole werd
+# ingevoerd, per bestand. Nieuwe bestanden en nieuwe regels moeten schoon zijn. Wordt een
+# bestand opgeschoond, haal dan de regel hier weg. Codes die op een fout kunnen wijzen
+# (F821, F811, F841, E711, E721, E722) staan ook in docs/plannen/bevindingen.md.
+[lint.per-file-ignores]
+# tests: de naam van de test zegt wat hij controleert; een docstring is daar niet verplicht
+"tests/*.py" = ["D1"]
+"__init__.py" = ["D403", "F401"]
+"core/automatic_fill_legger.py" = ["C404", "C408"]
+"core/network.py" = ["C416", "C419", "E741"]
+"core/profile_match_a.py" = ["E741"]
+"core/redirect_flows_to_main_branches.py" = ["C403", "E741"]
+"core/theoretical_profiles.py" = ["N806"]
+"db/legger.py" = ["C402"]
+"db/read_data_and_make_leggerdatabase.py" = ["N803", "N806"]
+"gui/network_tree.py" = ["E741"]
+"gui/qt_models/area_tree.py" = ["N801"]
+"gui/qt_models/legger_tree_fields.py" = ["N801"]
+"gui/qt_models/tree.py" = ["C404", "N806"]
+"gui/views/calculating_profiles.py" = ["N803"]
+"gui/views/input_widget.py" = ["C416"]
+"gui/views/kijk_legger_popup.py" = ["N803"]
+"gui/views/legger_network_controls.py" = ["N801", "N803"]
+"gui/views/legger_network_ui.py" = ["N806"]
+"gui/views/legger_network_widget.py" = ["N803"]
+"gui/views/network_graph_widgets.py" = ["E741"]
+"gui/views/polder_selection.py" = ["N803", "N806"]
+"tests/test_correct_flow.py" = ["D209", "D403"]
+"tools/dev/debug_verhang_berekening.py" = ["F841"]

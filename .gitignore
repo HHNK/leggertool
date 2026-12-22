@@ -103,8 +103,9 @@ ENV/
 .idea
 external/
 
-tests/data/tdimodel/subgrid_map_original.nc
 tests/data/
-remote_debugger_settings.py
-layer_styles/generated/
+tests/data_lokaal/
 .DS_Store
+
+# pixi
+.pixi/

@@ -1,0 +1,66 @@
+LeggerWidget dock_widget titel "Legger"
+  QAbstractButton [verborgen] ""
+  QAbstractButton [verborgen] ""
+  QWidget dockWidgetContent
+    QLabel "filter t/m categorie:"
+    QComboBox gekozen "4" keuzes ["4", "3", "2", "1"]
+    QPushButton [uit] "Volgend eindpunt"
+    ExtendedCombo gekozen "" keuzes ["", "OAF-Q-74348", "OAF-Q-74349", "OAF-Q-74350", "OAF-Q-74351", "OAF-Q-74352", "OAF-CB-2162", "OAF-Q-74354", "OAF-Q-74357", "OAF-Q-74359", "OAF-Q-74371", "OAF-Q-74372", "... 65 keuzes"]
+    QPushButton "selecteer op kaart"
+    QLabel "doortrekken tot:"
+    QComboBox gekozen "alleen dit hydrovak" keuzes ["gekozen traject tot waarde", "gekozen traject tot eind", "alleen dit hydrovak", "bovenstrooms (met zijtakken) tot waarde ", "bovenstrooms (met zijtakken) tot eind"]
+    QPushButton [uit] "Voeg profiel toe"
+    QPushButton [uit] "Bewerk profiel"
+    QPushButton [uit] "undo"
+    QPushButton [uit] "redo"
+    QPushButton [uit] "wis"
+    QPushButton "onderdelen los"
+    QSplitter
+      QSplitter
+        LeggerSideViewPlotWidget
+          titel ""
+          as left "hoogte"
+          as bottom "lengte"
+          lijn 0 null kleur #1e90ff dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 1 null kleur #0064ff dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 2 null kleur #f6a600 dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 3 null kleur #f65000 dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 4 null kleur #000000 dikte 3.0 doorgetrokken z 0.0 punten []
+          lijn 5 null kleur #3c3c3c dikte 3.0 doorgetrokken z 0.0 punten []
+          lijn 6 null kleur #000000 dikte 2.0 gestippeld z 0.0 punten []
+        LeggerPlotWidget
+          titel "Onderhoudsprofiel"
+          as left "hoogte"
+          as bottom "breedte"
+          lijn 0 null kleur #000000 dikte 3.0 gestippeld z 10.0 punten []
+      QTabWidget gekozen "startpunten" tabs ["startpunten", "hydrovakken"]
+        QStackedWidget
+          LeggerTreeWidget [verborgen]
+            koppen ["+ code", "hydro_id", "s", "e", "selected", "hover", "cat", "srt", "afstand", "leng", "Q afv", "Q inl", "target_level", "diepte", "breedte", "variant_min_depth", "variant_max_depth", "sel d", "ond-dpt", "sel-breedte", "verh afv", "verh inl", "over-dpt", "over-brdt", "vbeg", "beg", "score", "selected_variant_id", "opm", "kp"]
+            rij ["OAF-Q-74354", 86056, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 0, 75.0, 0.0, 0.016, -1.45, 0.7404, 5.68, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.8, "0.19", "3.33", null, 2, null, "OAF-Q-74354_stand_A1h", "*", "*"]
+            rij ["OAF-Q-74353", 1527194, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 75.444957, 23.0, 0.0, 0.016, -1.45, 0.7485, 5.95, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.8, "0.2", "3.6", null, 2, null, "OAF-Q-74353_stand_A1h", "*", "*"]
+            rij ["OAF-CB-2162", 86055, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 98.671195, 37.0, 0.0, 0.016, -1.45, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+            rij ["OAF-Q-74352", 86054, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 135.85681, 100.0, 0.0, 0.016, -1.45, 0.729, 5.3, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.7, "0.18", "2.95", null, 2, null, "OAF-Q-74352_stand_A1h", "*", "*"]
+            rij ["OAF-Q-74351", 86053, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 235.7801, 38.0, 0.0, 0.016, -1.45, 0.7335, 5.45, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.7, "0.18", "3.1", null, 2, null, "OAF-Q-74351_stand_A1h", "*", "*"]
+              rij ["OAF-Q-74350", 86052, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 274.16931, 83.0, 0.001, 0.0, -1.45, 0.7365, 5.55, 0.3, 2.2, null, 0.4, 2.55, 1.8, 0.2, "0.34", "3.0", null, 3, null, "OAF-Q-74350_stand_R1v", "*", "*"]
+            rij ["OAF-Q-74349", 86051, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 274.16931, 46.0, 0.0, 0.016, -1.45, 0.7482, 5.94, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.6, "0.2", "3.59", null, 2, null, "OAF-Q-74349_stand_A1h", "*", "*"]
+            rij ["OAF-QJ-45876", 339523, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 319.792, 30.0, 0.0, 0.016, -1.45, 0.7461, 5.87, 0.3, 2.2, null, 0.55, 2.35, 0.0, 2.6, "0.2", "3.52", null, 2, null, "OAF-QJ-45876_stand_A1h", "*", "*"]
+            rij ["OAF-Q-74348", 86050, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 349.52242, 7.0, 0.0, 0.016, -1.45, 0.7683, 6.61, 0.3, 2.2, null, 1.0, 6.2, 0.0, 2.7, "-0.23", "0.41", null, 3, null, "OAF-Q-74348_stand_A1v", "*", "*"]
+              rij ["OAF-QJ-45570", 339754, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 356.26853, 78.0, 0.0, 0.0, -1.45, 0.4268, 2.52, 0.3, 2.2, null, 0.35, 1.25, 0.0, 0.0, "0.08", "1.27", null, 2, null, "OAF-QJ-45570_stand_R1h", "*", "*"]
+            rij ["OAF-QJ-45569", 339593, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 356.26853, 137.0, 0.0, 0.015, -1.45, 0.407, 2.3, 0.3, 2.2, null, 0.5, 1.8, 0.0, 2.4, "-0.09", "0.5", null, 1, null, "OAF-QJ-45569_stand_A1k", "*", "*"]
+              rij ["OAF-Q-72499", 86187, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 493.75261, 40.0, 0.0, 0.0, -1.45, 0.3755, 1.95, 0.3, 2.2, null, 0.35, 1.25, 0.0, 0.0, "0.03", "0.7", null, 2, null, "OAF-Q-72499_stand_R1h", "*", "*"]
+            rij ["OAF-QJ-45568", 339537, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 493.75261, 44.0, 0.0, 0.015, -1.45, 0.4079, 2.31, 0.3, 2.2, null, 0.5, 1.8, 0.0, 2.3, "-0.09", "0.51", null, 1, null, "OAF-QJ-45568_stand_A1k", "*", "*"]
+          StartpointTreeWidget
+            koppen ["streefpeil", "selected", "hover", "prioriteit", "afstand"]
+            rij [-1.2, [null, "uit"], [null, "uit"], 4702.4417, null]
+              rij [-1.45, [null, "aan"], [null, "uit"], 2027.5448, null]
+                rij [-1.9, [null, "uit"], [null, "uit"], 1288.4912, null]
+            rij [-1.2, [null, "uit"], [null, "uit"], 83.061645, null]
+    QWidget
+      QGroupBox "begroeiingsfilter en voor welk deel"
+        QComboBox gekozen "alle" keuzes ["alle", "standaard", "opgegeven", "kwart", "half", "vol"]
+        QComboBox gekozen "alle bovenstroomse hydrovakken" keuzes ["alle bovenstroomse hydrovakken", "alleen dit hydrovak"]
+      VariantenTable
+        koppen ["is_standaard", "", "", "name", "On-dpt", "L-dpt", "L-bdmbr", "talud", "w-brd", "begr", "begroeiingsvariant_color", "sc", "score_color", "od", "over_depth_color", "ob", "over_width_color", "verh", "verhang_color", "inl.vh.", "verhang_inlaat_color", "hover", "prof_series", "points"]
+      QPlainTextEdit [uit] ""
+      QPushButton [uit] "Definieer breed kijkprofiel"

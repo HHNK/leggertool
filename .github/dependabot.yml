@@ -1,0 +1,17 @@
+version: 2
+
+# Alleen GitHub Actions. Pixi en pypi dekt Dependabot niet; daarvoor draait
+# .github/workflows/security-scan.yml (zie docs/ontwikkelen.md, "Beveiliging").
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+    ignore:
+      # een major gaat met de hand, via een eigen ticket
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

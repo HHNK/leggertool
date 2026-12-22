@@ -1,0 +1,38 @@
+# Hooks draaien bij een commit. Installeren: `pixi run postinstall`.
+#
+# Witruimte en regeleinden worden alleen in tekstbestanden hersteld: in python-bestanden staat
+# witruimte aan het eind van een regel alleen nog binnen SQL-teksten, en die blijven ongemoeid.
+default_stages: [pre-commit]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: trailing-whitespace
+        types_or: [markdown, yaml, toml]
+        # twee spaties aan het eind van een regel zijn in markdown een regeleinde
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        types_or: [markdown, yaml, toml]
+  # ruff uit de pixi-omgeving, zodat de versie gelijk is aan die van `pixi run lint`. De hooks
+  # roepen `pixi run` aan en werken daardoor ook bij een commit vanuit een IDE of een shell
+  # waarin de pixi-omgeving niet actief is; pixi zelf moet wel op het zoekpad staan.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (pixi)
+        entry: pixi run ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format (pixi)
+        entry: pixi run ruff format --force-exclude
+        language: system
+        types: [python]

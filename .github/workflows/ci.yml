@@ -1,0 +1,76 @@
+# Controleert opmaak, lint, tests en de overige pre-commit-controles in de pixi-omgeving met
+# QGIS 3.44.
+#
+# Draait op Linux bij elke pull request en is handmatig te starten. De Windows-run kost meer
+# tijd en draait alleen handmatig: vink bij "Run workflow" de optie voor Windows aan.
+name: ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: "ook op Windows draaien"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: opmaak, lint en tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.87.0
+          environments: default
+          locked: true
+          cache: true
+      - name: opmaak en volgorde van imports
+        run: pixi run style-check
+      - name: lint
+        run: pixi run lint
+      - name: tests
+        run: pixi run test
+      # De overige controles uit .pre-commit-config.yaml (yaml, toml, conflictmarkeringen,
+      # grote bestanden, sleutels, witruimte in tekstbestanden). ruff draait hierboven al;
+      # no-commit-to-branch gaat over de branch van een commit en zegt in CI niets.
+      - name: overige pre-commit-controles
+        env:
+          SKIP: no-commit-to-branch,ruff-check,ruff-format
+        run: pixi run pre-commit-run
+
+  windows:
+    name: tests (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch' && inputs.windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.87.0
+          environments: default
+          locked: true
+          cache: true
+      - name: tests
+        run: pixi run test
+      - name: diagnose bij een fout
+        if: failure()
+        run: pixi run python -u -X faulthandler tools/dev/diagnose_qgis_import.py

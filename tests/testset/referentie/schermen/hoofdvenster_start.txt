@@ -1,0 +1,93 @@
+LeggerWidget dock_widget titel "Legger"
+  QAbstractButton [verborgen] ""
+  QAbstractButton [verborgen] ""
+  QWidget dockWidgetContent
+    QLabel "filter t/m categorie:"
+    QComboBox gekozen "4" keuzes ["4", "3", "2", "1"]
+    QPushButton [uit] "Volgend eindpunt"
+    ExtendedCombo gekozen "" keuzes ["", "OAF-Q-74348", "OAF-Q-74349", "OAF-Q-74350", "OAF-Q-74351", "OAF-Q-74352", "OAF-CB-2162", "OAF-Q-74354", "OAF-Q-74357", "OAF-Q-74359", "OAF-Q-74371", "OAF-Q-74372", "... 65 keuzes"]
+    QPushButton "selecteer op kaart"
+    QLabel "doortrekken tot:"
+    QComboBox gekozen "alleen dit hydrovak" keuzes ["gekozen traject tot waarde", "gekozen traject tot eind", "alleen dit hydrovak", "bovenstrooms (met zijtakken) tot waarde ", "bovenstrooms (met zijtakken) tot eind"]
+    QPushButton [uit] "Voeg profiel toe"
+    QPushButton [uit] "Bewerk profiel"
+    QPushButton [uit] "undo"
+    QPushButton [uit] "redo"
+    QPushButton [uit] "wis"
+    QPushButton "onderdelen los"
+    QSplitter
+      QSplitter
+        LeggerSideViewPlotWidget
+          titel ""
+          as left "hoogte"
+          as bottom "lengte"
+          lijn 0 null kleur #1e90ff dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 1 null kleur #0064ff dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 2 null kleur #f6a600 dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 3 null kleur #f65000 dikte 2.0 doorgetrokken z 0.0 punten []
+          lijn 4 null kleur #000000 dikte 3.0 doorgetrokken z 0.0 punten []
+          lijn 5 null kleur #3c3c3c dikte 3.0 doorgetrokken z 0.0 punten []
+          lijn 6 null kleur #000000 dikte 2.0 gestippeld z 0.0 punten []
+        LeggerPlotWidget
+          titel "Onderhoudsprofiel"
+          as left "hoogte"
+          as bottom "breedte"
+          lijn 0 null kleur #000000 dikte 3.0 gestippeld z 10.0 punten []
+      QTabWidget gekozen "startpunten" tabs ["startpunten", "hydrovakken"]
+        QStackedWidget
+          LeggerTreeWidget [verborgen]
+            koppen ["+ code", "hydro_id", "s", "e", "selected", "hover", "cat", "srt", "afstand", "leng", "Q afv", "Q inl", "target_level", "diepte", "breedte", "variant_min_depth", "variant_max_depth", "sel d", "ond-dpt", "sel-breedte", "verh afv", "verh inl", "over-dpt", "over-brdt", "vbeg", "beg", "score", "selected_variant_id", "opm", "kp"]
+            rij ["OAF-QJ-45274", 339674, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 1, null, 0, 9.0, 0.006, 0.393, -1.2, 1.47, 13.76, 0.4, 1.9, null, 0.7, 12.9, 0.0, 3.0, "0.77", "0.86", null, 1, null, "339674_0.50-1", "*", "*"]
+              rij ["OAF-QJ-45273", 339582, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 1, null, 8.6439459, 102.0, 0.002, 0.415, -1.2, 1.47, 13.83, 0.4, 1.9, null, 0.7, 13.5, 0.0, 3.0, "0.77", "0.33", null, 1, null, "339582_0.50-1", "*", "*"]
+            rij ["OAF-Q-72401", 86083, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 8.6439459, 46.0, 0.0, 0.022, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+            rij ["OAF-CB-2159", 1526240, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 54.710643, 25.0, 0.004, 0.022, -1.2, 1.712, 16.8, 0.3, 2.2, null, 1.2, 10.1, 0.0, 1.1, "0.51", "6.7", null, 3, null, "OAF-CB-2159_stand_B1v", "*", "*"]
+            rij ["OAF-CB-2158", 339688, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 79.289698, 49.0, 0.015, 0.022, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+            rij ["OAF-QJ-44936", 1526239, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 128.47633, 66.0, 0.003, 0.022, -1.2, 0.864, 9.8, 0.3, 2.2, null, 0.5, 3.4, 0.1, 2.9, "0.36", "6.4", null, 2, null, "1526239_0.35-2", "*", "*"]
+              rij ["OAF-Q-74372", 86075, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 194.59622, 48.0, 0.0, 0.001, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+              rij ["OAF-Q-74371", 86074, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 242.52967, 79.0, 0.0, 0.001, -1.2, 0.6473, 4.97, 0.3, 2.2, null, 0.4, 2.55, 0.0, 1.5, "0.25", "2.42", null, 3, null, "OAF-Q-74371_stand_R1v", "*", "*"]
+                rij ["OAF-A-18234", 1700937, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 321.14149, 14.0, 0.0, 0.0, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+              rij ["OAF-A-18236", 1700939, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 321.14149, 14.0, 0.0, 0.001, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+              rij ["OAF-A-18235", 1700938, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 334.79263, 2.0, 0.0, 0.001, -1.2, 0.6473, 4.97, 0.3, 2.2, null, 0.4, 2.55, 0.0, 1.5, "0.25", "2.42", null, 3, null, "OAF-A-18235_stand_R1v", "*", "*"]
+                rij ["OAF-Q-74373", 86076, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 337.12739, 105.0, 0.0, 0.0, -1.2, 0.6365, 4.85, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.0, "0.24", "2.3", null, 3, null, "OAF-Q-74373_stand_R1v", "*", "*"]
+                rij ["OAF-QJ-45513", 339524, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 442.03571, 53.0, 0.0, 0.0, -1.2, 0.7371, 5.57, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.0, "0.34", "3.02", null, 3, null, "OAF-QJ-45513_stand_R1v", "*", "*"]
+              rij ["OAF-Q-72398", 86080, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 337.12739, 53.0, 0.016, 0.001, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+                rij ["OAF-QJ-45515", 339581, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 389.91292, 12.0, 0.0, 0.0, -1.2, 0.6491, 4.99, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.0, "0.25", "2.44", null, 3, null, "OAF-QJ-45515_stand_R1v", "*", "*"]
+              rij ["OAF-Q-72402", 86084, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 389.91292, 59.0, 0.0, 0.001, -1.2, 0.7242, 5.14, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.9, "0.32", "2.59", null, 3, null, "OAF-Q-72402_stand_R1v", "*", "*"]
+              rij ["OAF-Q-72403", 86085, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 448.69845, 98.0, 0.0, 0.001, -1.2, 0.7362, 5.54, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.9, "0.34", "2.99", null, 3, null, "OAF-Q-72403_stand_R1v", "*", "*"]
+                rij ["OAF-W-4130", 1549582, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 547.09872, 51.0, 0.002, 0.0, -1.2, 0.3332, 1.48, 0.3, 2.2, null, 0.3, 1.1, 1.0, 0.0, "0.03", "0.38", null, 1, null, "OAF-W-4130_stand_R1k", "*", "*"]
+                rij ["OAF-W-4131", 1549581, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 597.65832, 21.0, 0.002, 0.0, -1.2, 0.2972, 1.08, 0.3, 2.2, null, 0.3, 1.1, 1.0, 0.0, "-0.0", "-0.02", null, 1, null, "OAF-W-4131_stand_R1k", "*", "*"]
+              rij ["OAF-Q-72404", 86086, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 547.09872, 11.0, 0.0, 0.0, -1.2, 0.7476, 5.92, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.1, "0.35", "3.37", null, 3, null, "OAF-Q-72404_stand_R1v", "*", "*"]
+              rij ["OAF-Q-130626", 169321, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 558.06875, 84.0, 0.0, 0.0, -1.2, 0.7464, 5.88, 0.3, 2.2, null, 0.4, 2.55, 0.0, 0.0, "0.35", "3.33", null, 3, null, "OAF-Q-130626_stand_R1v", "*", "*"]
+            rij ["OAF-M-1456", 1678556, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 194.59622, 5.0, 0.015, 0.021, -1.2, null, null, 0.3, 2.2, null, 0.5, 3.0, 1.5, 2.9, "-", "-", null, 2, null, "1678556_0.35-2", "*", "*"]
+            rij ["OAF-CB-4103", 798447, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 199.41605, 64.0, 0.008, 0.021, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+              rij ["OAF-A-16202", 1614534, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, 3, 263.10129, 15.0, 0.0, 0.0, -1.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+              rij ["OAF-M-1457", 798448, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 277.96403, 22.0, 0.001, 0.0, -1.2, 0.3107, 1.23, 0.3, 2.2, null, 0.3, 1.1, 0.5, 0.0, "0.01", "0.13", null, 1, null, "OAF-M-1457_stand_R1k", "*", "*"]
+            rij ["OAF-Q-130631", 169326, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 263.10129, 187.0, 0.011, 0.02, -1.2, 0.8598, 9.66, 0.3, 2.2, null, 0.5, 3.2, 0.9, 3.0, "0.36", "6.46", null, 2, null, "169326_0.35-2", "*", "*"]
+              rij ["OAF-Q-130633", 169328, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 450.38887, 110.0, 0.002, 0.0, -1.2, 0.8649, 9.83, 0.3, 2.2, null, 1.0, 6.2, 0.1, 0.0, "-0.14", "3.63", null, 3, null, "OAF-Q-130633_stand_A1v", "*", "*"]
+            rij ["OAF-Q-130632", 169327, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 450.38887, 99.0, 0.005, 0.019, -1.2, 1.2962, 12.18, 0.3, 2.2, null, 1.2, 10.1, 0.1, 0.9, "0.1", "2.08", null, 3, null, "OAF-Q-130632_stand_B1v", "*", "*"]
+            rij ["OAF-Q-130634", 169329, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 549.76081, 150.0, 0.005, 0.019, -1.2, 0.8586, 9.62, 0.3, 2.2, null, 0.5, 3.1, 0.2, 2.8, "0.36", "6.52", null, 2, null, "169329_0.35-2", "*", "*"]
+              rij ["OAF-Q-76393", 90019, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 699.29282, 46.0, 0.001, 0.0, -1.2, 0.5231, 3.59, 0.3, 2.2, null, 0.4, 2.55, 1.1, 0.0, "0.12", "1.04", null, 3, null, "OAF-Q-76393_stand_R1v", "*", "*"]
+            rij ["OAF-JF-177", 363136, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 699.29282, 56.0, 0.004, 0.019, -1.2, 0.8577, 9.59, 0.3, 2.2, null, 0.5, 3.1, 0.1, 2.7, "0.36", "6.49", null, 2, null, "363136_0.35-2", "*", "*"]
+              rij ["OAF-Q-75709", 89334, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 755.29442, 85.0, 0.0, 0.0, -1.2, 0.398, 2.2, 0.3, 2.2, null, 0.35, 1.25, 0.1, 0.0, "0.05", "0.95", null, 2, null, "OAF-Q-75709_stand_R1h", "*", "*"]
+            rij ["OAF-JF-176", 363135, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 755.29442, 98.0, 0.002, 0.018, -1.2, 0.849, 9.3, 0.3, 2.2, null, 0.5, 3.0, 0.1, 2.9, "0.35", "6.3", null, 2, null, "363135_0.35-2", "*", "*"]
+              rij ["OAF-Q-72528", 86216, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 853.78129, 6.0, 0.0, 0.0, -1.2, 0.864, 9.8, 0.3, 2.2, null, 1.0, 6.2, 0.0, 0.0, "-0.14", "3.6", null, 3, null, "OAF-Q-72528_stand_A1v", "*", "*"]
+            rij ["OAF-JF-178", 363137, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 853.78129, 64.0, 0.002, 0.018, -1.2, 0.858, 9.6, 0.3, 2.2, null, 0.5, 3.0, 0.0, 2.9, "0.36", "6.6", null, 2, null, "363137_0.35-2", "*", "*"]
+              rij ["OAF-Q-74359", 86061, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 917.40891, 18.0, 0.0, 0.0, -1.2, 0.7869, 7.23, 0.3, 2.2, null, 1.0, 6.2, 0.0, 0.0, "-0.21", "1.03", null, 3, null, "OAF-Q-74359_stand_A1v", "*", "*"]
+            rij ["OAF-JF-175", 363134, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 917.40891, 138.0, 0.001, 0.018, -1.2, 0.8634, 9.78, 0.3, 2.2, null, 0.5, 3.0, 0.0, 2.8, "0.36", "6.78", null, 2, null, "363134_0.35-2", "*", "*"]
+              rij ["OAF-Q-130635", 169330, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 1055.5059, 53.0, 0.001, 0.0, -1.2, 0.5357, 3.73, 0.3, 2.2, null, 0.4, 2.55, 1.2, 0.2, "0.14", "1.18", null, 3, null, "OAF-Q-130635_stand_R1v", "*", "*"]
+              rij ["OAF-Q-74357", 86059, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 1108.7852, 69.0, 0.001, 0.0, -1.2, 0.5321, 3.69, 0.3, 2.2, null, 0.4, 2.55, 1.2, 0.0, "0.13", "1.14", null, 3, null, "OAF-Q-74357_stand_R1v", "*", "*"]
+            rij ["OAF-Q-130636", 169331, [null, "uit"], [null, "uit"], [null, "uit"], [null, "uit"], 2, null, 1055.5059, 391.0, 0.0, 0.017, -1.2, 1.1459, 10.51, 0.3, 2.2, null, 1.2, 10.1, 0.0, 0.7, "-0.05", "0.41", null, 3, null, "OAF-Q-130636_stand_B1v", "*", "*"]
+          StartpointTreeWidget
+            koppen ["streefpeil", "selected", "hover", "prioriteit", "afstand"]
+            rij [-1.2, [null, "aan"], [null, "uit"], 4702.4417, null]
+              rij [-1.45, [null, "uit"], [null, "uit"], 2027.5448, null]
+                rij [-1.9, [null, "uit"], [null, "uit"], 1288.4912, null]
+            rij [-1.2, [null, "uit"], [null, "uit"], 83.061645, null]
+    QWidget
+      QGroupBox "begroeiingsfilter en voor welk deel"
+        QComboBox gekozen "alle" keuzes ["alle", "standaard", "opgegeven", "kwart", "half", "vol"]
+        QComboBox gekozen "alle bovenstroomse hydrovakken" keuzes ["alle bovenstroomse hydrovakken", "alleen dit hydrovak"]
+      VariantenTable
+        koppen ["is_standaard", "", "", "name", "On-dpt", "L-dpt", "L-bdmbr", "talud", "w-brd", "begr", "begroeiingsvariant_color", "sc", "score_color", "od", "over_depth_color", "ob", "over_width_color", "verh", "verhang_color", "inl.vh.", "verhang_inlaat_color", "hover", "prof_series", "points"]
+      QPlainTextEdit [uit] ""
+      QPushButton [uit] "Definieer breed kijkprofiel"

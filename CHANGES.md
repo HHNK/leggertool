@@ -4,6 +4,70 @@ Per versie staat hier wat er voor de gebruiker is veranderd. Het versienummer st
 `metadata.txt` en is zichtbaar in de titel van het venster voor het kiezen van de
 leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uitkomen.
 
+## 2.3.0 (21 december 2026)
+
+Deze versie is vooral een opgeschoonde en geteste versie van 2.2.0. De rekenuitkomsten zijn
+op drie volledige polders gelijk gebleven, met de uitzonderingen die hieronder bij Opgelost
+staan. Het onderzoek naar punten die mogelijk wel invloed hebben op het aanwijzen loopt via
+#47.
+
+### Nieuw
+- Ook het lengteprofiel heeft een stippellijn op de leggerdiepte van het gekozen profiel.
+- De datacontrole waarschuwt als het zomerpeil onder het streefpeil ligt.
+- Bij het aanmaken van een leggerdatabase volgt een waarschuwing als brontabellen niet zijn
+  ingelezen; ontbreekt een brontabel helemaal, dan stopt de import met een melding.
+- Wijkt een bestaande leggerdatabase af van de verwachte tabellen en kolommen, dan staat dat
+  na "kies leggerdatabase" als waarschuwing in de berichtenbalk.
+- Het rekenvenster toont de waarschuwingen van het herverdelen van de debieten.
+- "Punten snappen" meldt punten die na het snappen nog bijna samenvallen.
+
+### Gewijzigd
+- De losse vensters (leggerdatabase kiezen, rekenscherm, aangepast profiel, kijkprofiel)
+  blijven vóór QGIS staan. Het venster "Aangepast profiel" blijft niet meer vóór andere
+  programma's staan.
+- De knoppen van de leggertool staan uit zolang er geen leggerdatabase is gekozen. Open
+  vensters gaan mee als een andere leggerdatabase wordt gekozen.
+- "Punten snappen" geeft bij herhaling dezelfde uitkomst.
+- Een duiker die bij twee hydrovakken past, hoort altijd bij het dichtstbijzijnde.
+- Standaardprofielen worden ook toegevoegd en ingevuld voor een hydrovak zonder debiet; daar
+  geldt de kleinste debietklasse.
+- De knop "zet begroeiing" wijzigt geen laag die al in bewerking staat.
+- Wisselen van het categoriefilter laat het gekozen hydrovak los.
+- De knop "Bewerk profiel" staat alleen aan als het hydrovak een gekozen profiel heeft, ook
+  na wissen en undo.
+- Het kijkprofiel toont de opgeslagen reden en hoort bij het hydrovak waarvoor het is
+  geopend.
+- "Controleer data" in het rekenscherm opent één rapportvenster in plaats van een nieuw
+  venster bij elke klik.
+- Teksten in de schermen verbeterd, onder meer "Sluiten" in plaats van "Cancel".
+
+### Opgelost
+- De overbreedte uit "profiel in profiel" was met de huidige QGIS altijd 0. Die waarde staat
+  alleen in de kaartlaag "gekozen overbreedte totaal"; de keuze van het profiel, het verhang
+  en de export gebruiken hem niet. Draai "profiel in profiel" opnieuw voor de juiste waarden.
+- De kolom `waarschuwing` staat nu ook echt in de DAMO-export naar GeoPackage.
+- "Profiel in profiel" gaf een fout bij een gemeten profiel zonder punten van soort `Z1`, of
+  bij een filter op één profiel.
+- Een handmatig profiel met een eigen talud kreeg na "Bewerk profiel" het standaardtalud.
+- Het verhang van een handmatig profiel zonder overdiepte werd bij elke opening opnieuw
+  berekend.
+- Een open rekenscherm rekende na het kiezen van een andere leggerdatabase door op de vorige.
+- Ontbrekende peilen werden niet afgeleid in een database zonder ruimtelijke index.
+- Precies 0,05 m waterdiepte bij inlaat gold ten onrechte als te weinig.
+- Het eerste hydrovak van een gebied was niet te kiezen via de kaart of het zoekveld.
+- Het gekleurde traject op de kaart miste het hydrovak direct onder een splitsing met drie of
+  meer aftakkingen.
+- Een kruisje op coördinaat (0, 0) op de kaart is verdwenen.
+- De knop "zet begroeiing" gaf bij elke keuze een fout.
+- De DAMO-export meldde "Export gelukt." ook na annuleren of een mislukte export.
+- Annuleren van de bestandsdialoog bij het kiezen of aanmaken van een leggerdatabase gaf een
+  fout.
+- Er kunnen niet meer meerdere kijkprofielvensters tegelijk open staan.
+- QGIS kon bij het opstarten blijven hangen door een koppeling met een debugger; die
+  koppeling is verwijderd.
+- Diverse foutmeldingen bij het sluiten van vensters, bij een verborgen begroeiingsvariant en
+  bij stappen in het rekenscherm.
+
 ## 2.2.0 (17 december 2026)
 
 ### Nieuw

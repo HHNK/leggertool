@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from unittest import mock
 
-from legger.utils import validate_database as vd
+from legger.core import validate_database as vd
 
 
 class TestDeriveLevels(unittest.TestCase):
@@ -131,16 +131,44 @@ class TestFillAndValidate(unittest.TestCase):
 
         self.assertEqual([self.row(i) for i in (1, 2, 3, 4)], first)
 
+    def test_bestaande_waarschuwing_blijft_staan_als_melding_er_al_in_staat(self):
+        # punt 72: het peil is na een eerdere afleiding weer leeg en wordt opnieuw afgeleid
+        melding = "streefpeil en zomerpeil aangenomen op basis van aanliggende hydrovakken"
+        self.con.execute("ALTER TABLE hydroobject ADD COLUMN waarschuwing VARCHAR")
+        self.con.execute("UPDATE hydroobject SET waarschuwing = ? WHERE id = 2", ("handmatig nagekeken; " + melding,))
+
+        vd.fill_missing_levels(self.con)
+
+        self.assertEqual(self.row(2), (-1.45, -1.45, "handmatig nagekeken; " + melding))
+
+    def test_nieuwe_melding_komt_achter_bestaande_waarschuwing(self):
+        self.con.execute("ALTER TABLE hydroobject ADD COLUMN waarschuwing VARCHAR")
+        self.con.execute("UPDATE hydroobject SET waarschuwing = 'handmatig nagekeken' WHERE id = 2")
+
+        vd.fill_missing_levels(self.con)
+
+        self.assertEqual(
+            self.row(2)[2],
+            "handmatig nagekeken; streefpeil en zomerpeil aangenomen op basis van aanliggende hydrovakken",
+        )
+
+    def test_zomerpeil_lager_dan_streefpeil_geeft_waarschuwing(self):
+        # punt 69: hydrovak 3 krijgt een zomerpeil onder het streefpeil; 1 (gelijk) en 2 (afgeleid) niet
+        self.con.execute("UPDATE hydroobject SET zomerpeil = -1.90 WHERE id = 3")
+
+        findings = vd.validate_database(self.con)
+        by_title = {f["title"]: f for f in findings}
+
+        lager = by_title[vd.TITLE_SUMMER_BELOW_TARGET]
+        self.assertEqual((lager["level"], lager["codes"]), (vd.WARNING, ["A-3"]))
+        self.assertIn("inlaat", lager["hint"])
+
     def test_validate_reports_assumed_and_missing(self):
         findings = vd.validate_database(self.con)
         by_title = {f["title"]: f for f in findings}
 
-        missing = by_title[
-            "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
-        ]
-        assumed = by_title[
-            "Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing')"
-        ]
+        missing = by_title["Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"]
+        assumed = by_title["Hydrovakken met een aangenomen peil (zie kolom 'waarschuwing')"]
         self.assertEqual((missing["level"], missing["codes"]), (vd.ERROR, ["A-4"]))
         self.assertEqual((assumed["level"], assumed["codes"]), (vd.WARNING, ["A-2"]))
         self.assertEqual(len(findings), 2)
