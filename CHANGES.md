@@ -40,6 +40,9 @@ in de orde van 0,0001 m³/s en daarmee het verhang van een deel van hun variante
   (kwam in de onderzochte databases niet voor) (#45).
 - Bij meer gemeten profielen in een hydrovak worden alle rijen uit `profielfiguren` ingelezen; de
   getoonde score is vast die tegen het eerst opgeslagen gemeten profiel (#45).
+- Bij het openen van het hoofdvenster wordt het tekenen van de kaart eerst gestopt voordat de
+  kaartlagen van de legger opnieuw worden opgebouwd. Een laag weghalen terwijl die getekend wordt,
+  gaf in de tests af en toe een crash van QGIS (#47).
 
 ## 2.3.0 (21 december 2026)
 
