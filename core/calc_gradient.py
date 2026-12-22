@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=None):
-    """Bereken de totale opstuwing van een hydrovak en ga verder met de bovenstroomse hydrovakken.
+    """Bereken de totale opstuwing van een hydrovak en van alle hydrovakken bovenstrooms daarvan.
 
     De opstuwing wordt opgeteld vanaf het benedenstroomse eind. Per hydrovak komt erbij:
     ``lengte [m] * verhang [cm/km] / 100000`` (in m), plus 0,01 m per duiker in het hydrovak.
@@ -21,7 +21,7 @@ def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=
     Parameters
     ----------
     network : Network
-        Netwerk van hydrovakken; wordt alleen doorgegeven.
+        Netwerk van hydrovakken; wordt niet gebruikt.
     line : Line
         Hydrovak in het netwerk waarvoor de opstuwing wordt bepaald. De uitkomst komt in
         ``line.tot_verhang``.
@@ -34,36 +34,43 @@ def calc_and_set_tot_verhang(network, line, tot_verhang, target_level, category=
 
     Notes
     -----
-    Heeft het hydrovak al een totale opstuwing die kleiner dan of gelijk aan de nieuwe waarde is,
-    dan blijft die staan en stopt de berekening voor deze tak. Bij meerdere routes blijft zo de
+    Heeft een hydrovak al een totale opstuwing die kleiner dan of gelijk aan de nieuwe waarde is,
+    dan blijft die staan en stopt de berekening voor die tak. Bij meerdere routes blijft zo de
     kleinste waarde over.
 
     De bovenstroomse hydrovakken worden bepaald met de debieten uit de database (``DEBIET_DB``).
-    De functie roept zichzelf aan voor elk bovenstrooms hydrovak.
+    De route wordt doorlopen met een eigen stapel in plaats van recursie, zodat een lange route
+    geen ``RecursionError`` geeft. De volgorde is dezelfde als bij een recursieve aanroep per
+    bovenstrooms hydrovak (eerst een hele tak, dan de volgende), dus ook de uitkomst.
     """
-    line_target_level = line.target_level
-    if target_level != line_target_level:
-        tot_verhang = 0
+    stapel = [(line, tot_verhang, target_level)]
+    while stapel:
+        line, tot_verhang, target_level = stapel.pop()
 
-    # een pseudovak (4), een kunstwerkvak (3) en een hydrovak zonder verhang tellen niet mee met hun lengte
-    if line.soort_vak not in (3, 4) and line.verhang is not None:
-        verhang = line.length * line.verhang / 100000
-        tot_verhang = tot_verhang + verhang
+        line_target_level = line.target_level
+        if target_level != line_target_level:
+            tot_verhang = 0
 
-    if line.duiker_count:
-        # add 1 cm opstuwing voor elke duiker
-        tot_verhang = tot_verhang + line.duiker_count * 0.01
+        # een pseudovak (4), een kunstwerkvak (3) en een hydrovak zonder verhang tellen niet mee met hun lengte
+        if line.soort_vak not in (3, 4) and line.verhang is not None:
+            verhang = line.length * line.verhang / 100000
+            tot_verhang = tot_verhang + verhang
 
-    if line.tot_verhang is not None:
-        # todo: add check for primary, only look at primary lines
-        if line.tot_verhang <= tot_verhang:
-            # we already have a lower value for all upstream nodes, so break this iteration
-            return
-    line.tot_verhang = tot_verhang
+        if line.duiker_count:
+            # add 1 cm opstuwing voor elke duiker
+            tot_verhang = tot_verhang + line.duiker_count * 0.01
 
-    upstream_node = line.inflow_node(modus=line.DEBIET_DB)
-    for line_upstream in upstream_node.inflow(modus=line.DEBIET_DB):
-        calc_and_set_tot_verhang(network, line_upstream, tot_verhang, line_target_level)
+        if line.tot_verhang is not None:
+            # todo: add check for primary, only look at primary lines
+            if line.tot_verhang <= tot_verhang:
+                # we already have a lower value for all upstream nodes, so stop this branch
+                continue
+        line.tot_verhang = tot_verhang
+
+        upstream_node = line.inflow_node(modus=line.DEBIET_DB)
+        # omgekeerd op de stapel, zodat het eerste bovenstroomse hydrovak als eerste aan de beurt is
+        for line_upstream in reversed(upstream_node.inflow(modus=line.DEBIET_DB)):
+            stapel.append((line_upstream, tot_verhang, line_target_level))
 
 
 def calc_gradient_for_network(network: Network):
