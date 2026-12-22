@@ -104,8 +104,9 @@ keuze terug en commit niet zelf.
 ## Bekende aandachtspunten
 
 - Een hydrovak zonder debiet telt als een hydrovak met debiet 0: de standaardprofielen worden
-  toegevoegd met een verhang van 0 en bij het invullen geldt de kleinste debietklasse. De
-  datacontrole meldt deze hydrovakken.
+  toegevoegd met een verhang van 0. Bij het invullen volgt de debietklasse dan uit het
+  inlaatdebiet (stap 2); zonder inlaatdebiet geldt de kleinste debietklasse. De datacontrole
+  meldt deze hydrovakken.
 - Bij het invullen geeft een hydrovak zonder grondsoort een fout in `get_gradient_norm`. Daar
   wordt niet op gecontroleerd.
 - Bij de keuze wordt alleen het verhang bij inlaat aan de norm getoetst, niet dat bij afvoer.

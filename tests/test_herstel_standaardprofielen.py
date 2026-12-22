@@ -182,3 +182,26 @@ def test_save_to_database_slaat_keuze_zonder_variant_id_over():
 
     assert con.execute("SELECT hydro_id, variant_id FROM geselecteerd").fetchall() == [(1, "A-1_stand_R1v")]
     con.close()
+
+
+def test_hydrovak_zonder_debiet_krijgt_klasse_van_inlaatdebiet(ketendatabase):
+    con = load_spatialite(ketendatabase)
+    (hydro_id, _), _ = twee_hydrovakken_met_standaardprofielen(con)
+    con.execute("DELETE FROM geselecteerd WHERE hydro_id = ?", (hydro_id,))
+    con.execute("UPDATE hydroobject SET debiet = NULL, debiet_inlaat = 0.03 WHERE id = ?", (hydro_id,))
+    # ruime watergang en geen voorkeurstalud: elk profiel uit de klasse past
+    con.execute("UPDATE kenmerken SET taludvoorkeur = NULL, breedte = 50, diepte = 5 WHERE hydro_id = ?", (hydro_id,))
+    con.commit()
+    con.close()
+
+    automatic_fill_legger(ketendatabase, fill_where_possible=True)
+
+    con = load_spatialite(ketendatabase)
+    (gekozen,) = con.execute(
+        "SELECT v.standaard_profiel_code FROM geselecteerd g JOIN varianten v ON v.id = g.variant_id "
+        "WHERE g.hydro_id = ?",
+        (hydro_id,),
+    ).fetchone()
+    con.close()
+    # 0,03 m3/s valt in klasse B (tot 0,0417 m3/s), niet in de kleinste klasse R
+    assert gekozen.startswith("B")
