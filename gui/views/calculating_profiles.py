@@ -523,7 +523,9 @@ class ProfileCalculationWidget(QWidget):
     def execute_step3_calculate_variants(self):
         """Bereken de profielvarianten van alle hydrovakken (stap 3).
 
-        Begin en einde van de berekening komen met tijdstip in het tekstvak met terugkoppeling. Gaat de
+        Begin en einde van de berekening komen met tijdstip in het tekstvak met terugkoppeling. Is voor
+        een of meer combinaties van hydrovak, diepte en begroeiing geen profiel gevonden, dan komt het
+        aantal als waarschuwing in de meldingenbalk. Gaat de
         berekening fout, dan wordt de fout gelogd en komt de melding met traceback in het tekstvak.
         """
         self.feedbackmessage = ""
@@ -532,7 +534,15 @@ class ProfileCalculationWidget(QWidget):
             self.feedbackmessage = (
                 self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Start profielen berekening."
             )
-            create_variants(self.polder_datasource)
+            zonder_variant = create_variants(self.polder_datasource)
+            if zonder_variant:
+                messagebar_message(
+                    "Waarschuwing",
+                    f"Voor {len(zonder_variant)} combinaties van hydrovak, diepte en begroeiing is binnen "
+                    "1000 stappen geen profiel gevonden; zie het log.",
+                    level=1,
+                    duration=-1,
+                )
             self.feedbackmessage = (
                 self.feedbackmessage + f"\n{datetime.datetime.now().isoformat()[:19]} - Profielen zijn berekend."
             )
