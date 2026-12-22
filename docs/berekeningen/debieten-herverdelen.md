@@ -9,7 +9,8 @@ verdeeld, met voorrang voor primaire watergangen (categorie 1). Het rekenwerk st
 
 1. `build_graph_tables` maakt de tabellen `graph_nodes` en `graph_lines` opnieuw aan.
 2. Met het vinkje "stroomrichting aanpasbaar": `force_direction` en daarna
-   `re_distribute_flow`.
+   `re_distribute_flow`. Blijven er knopen over, dan geeft `redirect_flows` een waarschuwing
+   terug met de hydrovakken rond die knopen; het rekenvenster toont die in de berichtenbalk.
 3. Zonder het vinkje: eerst `re_distribute_flow` met de richting van 3Di. Lukt dat niet, dan
    `force_direction(only_without_flow=True)` (alleen voor lijnen die nog geen herverdeeld
    debiet hebben) en nog een keer `re_distribute_flow`. Lukt het weer niet, dan geeft
@@ -131,5 +132,5 @@ herverdeeld debiet krijgt dan een leeg `debiet`. Daarna worden de laagstatistiek
 - De parameter `attempt` van `re_distribute_flow` wordt niet gebruikt. Bij vastlopen wordt het
   id van de knoop met `print` naar de uitvoer geschreven.
 - `False` met een lege lijst betekent alleen dat er geen beginknopen waren; dat is ook zo als
-  alle debieten al bekend zijn. Met het vinkje aan wordt de uitkomst niet gecontroleerd.
+  alle debieten al bekend zijn. Met het vinkje aan geeft dat geval geen waarschuwing.
 - Een lijn zonder categorie geeft een fout bij de vergelijkingen op categorie.
