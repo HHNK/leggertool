@@ -105,6 +105,43 @@ staat.
 9. **`tot_verhang` met handmatige eindpunten (#41).** Een flink deel van de hydrovakken krijgt dan
    geen `tot_verhang`. Is dat zo bedoeld?
 
+## Stand van de herstellen (22 december 2026)
+
+In deze branch hersteld, elk met een test die vóór het herstel faalde; geen bestaande test of
+referentie gewijzigd:
+
+- #40: waarschuwing ook met "stroomrichting aanpasbaar" (66); lijn met debiet 0 tegen de boom in
+  wordt omgedraaid (75); de dode fase "extra eindpunten" in `force_direction` is weg.
+- #41: `tot_verhang` leeg in plaats van de tekst `'NULL'`; route stroomopwaarts zonder recursie (67).
+- #42: melding bij geen variant na 1000 stappen, verouderde rij weg.
+- #43: keuze per hydrovak-id bij dubbele of lege code (71), met waarschuwing in de datacontrole;
+  grondsoort zonder onderscheid in hoofdletters; geen keuze zonder `variant_id`.
+- #44: aanvinken bij kunstwerk- of pseudovak geeft een melding en trekt niets door (60); volgend
+  eindpunt niet voorbij het laatste hydrovak zonder keuze.
+- #45: de twee docstringpunten in `profile_match_a`; elke rij in `profielfiguren` een eigen object
+  in het model (138, zonder keuze welke fit wordt getoond).
+
+Effect op de drie databases (rekenketen met de code vóór en na de herstellen, rij voor rij
+vergeleken): geen gekozen profiel anders; `debiet` verschuift op 43/52/64 hydrovakken met hooguit
+0,00007 m³/s (punt 75); daardoor wijkt het verhang van varianten in 33/34/57 hydrovakken af met
+hooguit 0,25 cm/km (meestal 0,01); `tot_verhang` anders op 5/4/0 hydrovakken; de tekst `'NULL'`
+verdwijnt uit 113/0/179 rijen; in Geestmerambacht zijn 8 verouderde varianten verwijderd.
+
+Niet meegenomen:
+
+- Categorie 1 vast in fase 3 van `force_direction` vervangen door `primary_forced_category`: voor
+  de boom in het hoofdvenster is alleen gemeten dat het niets verandert, niet bewezen. Staat op
+  branch `herstel-40` (commit `07c667f`).
+- De stabiele vorm van de formule bij B = 0 (#42): verandert in de referentie van de kleine testset
+  standaardprofielen en `tot_verhang` op ruisniveau (bijv. 4,388e-10 naar 4,390e-10); wacht op
+  akkoord.
+
+Onderweg gezien, nog open: de knop "Handmatig profiel" staat bij kunstwerk- en pseudovakken aan;
+`get_gradient_norm` haalt geen witruimte van de grondsoort af; `CreateLeggerSpatialite` en
+`maaktabellen` maken `profielfiguren` met en zonder primaire sleutel; een verwijderde variant kan
+een rij in `profielfiguren` achterlaten; de testset crasht af en toe (Mac en Windows-CI) bij het
+opruimen van de kaartlagen tussen twee tests.
+
 ## Herstellen die een vastgelegde uitkomst wijzigen
 
 Deze herstellen gaan pas na akkoord, elk in een eigen commit:
