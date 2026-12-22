@@ -42,10 +42,18 @@ def ruim_kaartlagen_op():
 
     De testapplicatie heeft één project en één kaart voor alle tests. Lagen van een eerdere
     test wijzen naar de database van die test en blijven anders op de kaart staan.
+
+    Tekent de kaart nog, dan wordt dat eerst gestopt; ``stopRendering`` keert pas terug als het
+    tekenen klaar is. Een stijl met een aggregaat (zoals ``maximum()`` in "laatst aangepast")
+    gebruikt tijdens het tekenen de laag zelf; die laag weghalen terwijl de kaart in een eigen
+    thread tekent, gaf af en toe een crash (segfault op de Mac, access violation op Windows).
     """
     from qgis.core import QgsProject
     from qgis.PyQt.QtWidgets import QApplication
 
+    canvas = get_qgis_app()[1]
+    if canvas.isDrawing():
+        canvas.stopRendering()
     project = QgsProject.instance()
     project.removeAllMapLayers()
     project.layerTreeRoot().removeAllChildren()
