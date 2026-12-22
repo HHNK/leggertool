@@ -41,6 +41,7 @@ def create_legger_views(session: sqlite3.Connection):
                 k.soort_vak,
                 h.duiker_count,
                 h.opmerkingen,
+                h.waarschuwing,
                 h.kijkp_breedte,
                 h.kijkp_diepte,
                 h.kijkp_talud,
@@ -160,6 +161,7 @@ def create_legger_views(session: sqlite3.Connection):
                 h.kijkp_talud,
                 h.kijkp_reden,
                 h.opmerkingen,
+                h.waarschuwing,
                 CASE WHEN k.soort_vak = 4 THEN 0 ELSE ST_LENGTH(h.geometry) END as lengte,
                 h.geometry,
                 s.selected_on as geselecteerd_op,
@@ -225,6 +227,7 @@ def create_legger_view_export_damo(conn: sqlite3.Connection):
         CAST(round(streefpeil - geselecteerde_hydraulische_diepte, 2)  AS DOUBLE) AS WS_BODEMHOOGTE,
         CAST(NULL AS DOUBLE) AS WS_DIEPTE_DROGE_BEDDING,
         opmerkingen,   
+        waarschuwing,
         CAST(round(geselecteerde_bodembreedte, 2)  AS DOUBLE) AS geselecteerde_bodembreedte_onderhoud,
         CAST(round(geselecteerde_diepte, 2)  AS DOUBLE) AS geselecteerde_diepte_onderhoud,            
         geometry

@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import QFileDialog, QWidget
 from legger.sql_models.legger_views import create_legger_views
 from legger.utils.read_data_and_make_leggerdatabase import CreateLeggerSpatialite
 from legger.utils.user_message import messagebar_message
+from legger.utils.version import with_version
 from legger.sql_models.legger_database import load_spatialite
 
 from legger.sql_models.legger_views import (
@@ -304,7 +305,8 @@ class PolderSelectionWidget(QWidget):  # , FORM_CLASS):
         QtCore.QMetaObject.connectSlotsByName(self)
 
     def retranslateUi(self, Dialog):
-        Dialog.setWindowTitle(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None))
+        Dialog.setWindowTitle(
+            with_version(_translate("Dialog", "Selecteer en/of maak de leggerdatabase van de polder", None)))
         self.explanation_button.setText(_translate("Dialog", "Klik hier voor meer uitleg", None))
         self.load_DAMO_dump_button.setText(_translate("Dialog", "Selecteer FileGeoDatabase (.gdb) van polder", None))
         self.create_leggerdatabase_button.setText(_translate("Dialog", "Aanmaken leggertool sqlite", None))

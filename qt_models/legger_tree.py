@@ -613,6 +613,11 @@ class LeggerTreeModel(BaseTreeModel):
             for colnr in range(0, len(HORIZONTAL_HEADERS)):
                 self.tree_widget.update(self.index(index.row(), colnr, index.parent()))
 
+        elif col['field'] == 'selected_depth':
+            # for undo - update all colors in row
+            for colnr in range(0, len(HORIZONTAL_HEADERS)):
+                self.tree_widget.update(self.index(index.row(), colnr, index.parent()))
+
         elif col['field'] == 'sp':
             # if no endpoint selected, also select endpoint
             value = self.data(index, role=Qt.CheckStateRole)

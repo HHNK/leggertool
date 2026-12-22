@@ -157,6 +157,29 @@ class LeggerPlotWidget(pg.PlotWidget):
 
         self.autoRange()
 
+# opmerking die een aangepast profiel krijgt als de gebruiker er geen invult
+DEFAULT_REMARK = "handmatig aangemaakt"
+
+
+def to_decimal(value):
+    """Zet een getal om naar een exacte Decimal.
+
+    ``Decimal(2.4)`` neemt de afrondingsfout van de float over
+    (2.39999999999999991...). Via de tekstweergave wordt het exact 2.4.
+
+    Parameters
+    ----------
+    value : float, int, str or Decimal
+        Om te zetten waarde, bijvoorbeeld uit een invoerveld of de database.
+
+    Returns
+    -------
+    Decimal
+        De waarde als exacte decimaal.
+    """
+    return Decimal(str(value))
+
+
 def first(iterable, condition, default=None):
     for el in iterable:
         if condition(el):
@@ -270,7 +293,8 @@ class NewWindow(QtWidgets.QWidget):
                 talud,
                 waterbreedte,
                 diepte,
-                opmerkingen
+                opmerkingen,
+                hydraulische_diepte
                 FROM varianten 
                 WHERE id = ?
                 """,(
@@ -284,22 +308,28 @@ class NewWindow(QtWidgets.QWidget):
 
                 defaults = {
                     'begroeiingsgraad': begroeiings_variant.get('naam') if begroeiings_variant is not None else default_variant,
-                    'talud': Decimal(row[1]),
-                    'waterbreedte': Decimal(row[2]),
-                    'waterdiepte': Decimal(row[3]),
-                    'opmerking': row[4] or "",
+                    'talud': to_decimal(row[1]),
+                    'waterbreedte': to_decimal(row[2]),
+                    'waterdiepte': to_decimal(row[3]),
+                    # de standaardtekst van een aangepast profiel is geen opmerking van de gebruiker
+                    'opmerking': '' if row[4] in (None, DEFAULT_REMARK) else row[4],
                 }
+                if row[5] is not None:
+                    # marge onderhoud zoals die bij deze variant is opgeslagen
+                    defaults['marge_onderhoud'] = max(Decimal(0), to_decimal(row[3]) - to_decimal(row[5]))
 
         if defaults is None:
             defaults = {
                 'begroeiingsgraad': self.settings.value("begroeiingsgraad", default_variant),
-                'talud': Decimal(self.settings.value("talud", 2)),
-                'waterbreedte': Decimal(self.settings.value("waterbreedte", 2.4)),
-                'waterdiepte': Decimal(self.settings.value("waterdiepte", 0.5)),
-                'opmerking': self.settings.value("opmerking", ""),
+                'talud': to_decimal(self.settings.value("talud", 2)),
+                'waterbreedte': to_decimal(self.settings.value("waterbreedte", 2.4)),
+                'waterdiepte': to_decimal(self.settings.value("waterdiepte", 0.5)),
+                'opmerking': '',
             }
 
-        default_extra_maintenance_depth = self.hydro.get_over_depth(defaults.get('waterbreedte', Decimal(2.4)))
+        default_extra_maintenance_depth = defaults.get('marge_onderhoud')
+        if default_extra_maintenance_depth is None:
+            default_extra_maintenance_depth = self.hydro.get_over_depth(defaults.get('waterbreedte', Decimal('2.4')))
         if default_extra_maintenance_depth is None:
             default_extra_maintenance_depth = Decimal(0)
         default_extra_maintenance_depth = max(Decimal(0), Decimal(default_extra_maintenance_depth))
@@ -343,17 +373,15 @@ class NewWindow(QtWidgets.QWidget):
 
     def calculate_and_set_values(self):
 
-        water_width = Decimal(self.input_ditch_width.value())
-        water_depth = Decimal(self.input_waterdepth.value())
-        extra_maintenance_depth = Decimal(self.input_extra_maintenance_depth.value())
-        if extra_maintenance_depth < 0:
-            extra_maintenance_depth = Decimal(0)
-            self.input_extra_maintenance_depth.setValue(float(extra_maintenance_depth))
-        if extra_maintenance_depth > water_depth:
-            extra_maintenance_depth = water_depth
-            self.input_extra_maintenance_depth.setValue(float(extra_maintenance_depth))
+        water_width = to_decimal(self.input_ditch_width.value())
+        water_depth = to_decimal(self.input_waterdepth.value())
+        # marge kan niet groter zijn dan de onderhoudsdiepte (minimum 0 staat op het invoerveld)
+        self.input_extra_maintenance_depth.blockSignals(True)
+        self.input_extra_maintenance_depth.setMaximum(float(water_depth))
+        self.input_extra_maintenance_depth.blockSignals(False)
+        extra_maintenance_depth = min(to_decimal(self.input_extra_maintenance_depth.value()), water_depth)
         if self.custom_talud.isChecked():
-            talud = Decimal(self.input_ditch_slope.value())
+            talud = to_decimal(self.input_ditch_slope.value())
             self.settings.setValue("talud", float(talud))
         else:
             talud = None
@@ -364,8 +392,6 @@ class NewWindow(QtWidgets.QWidget):
         self.settings.setValue("begroeiingsgraad", begroeiings_variant)
         self.settings.setValue("waterbreedte", float(water_width))
         self.settings.setValue("waterdiepte", float(water_depth))
-        self.settings.setValue("extra_maintenance_depth", float(extra_maintenance_depth))
-        self.settings.setValue("opmerking", self.input_remarks.text())
 
         self.hydro.set_grondsoort(grondsoort)
 
@@ -416,12 +442,17 @@ class NewWindow(QtWidgets.QWidget):
         self.output_gradient.setText(f"{try_round(gradient_pitlo_griffioen, 2, '-')} cm/ km")
         self.output_inlet_gradient.setText(f"{try_round(gradient_pitlo_griffioen_inlet, 2, '-')} cm/ km")
 
-        norm = self.hydro.gradient_norm
         valid = True
-        if gradient_pitlo_griffioen is None:
+        warnings = []
+        if size.get('hydraulic_bottom_width') < 0 or size.get('hydraulic_depth') < 0.05:
+            # geen bruikbaar hydraulisch profiel
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
             valid = False
+        elif gradient_pitlo_griffioen is None:
+            self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
+            warnings.append("geen afvoerdebiet bekend, verhang niet berekend")
         elif gradient_pitlo_griffioen > self.hydro.gradient_norm:
+            warnings.append("verhang afvoer boven de norm")
             # color red
             self.output_gradient.setStyleSheet("color: red; font-weight: normal;")
         else:
@@ -431,6 +462,7 @@ class NewWindow(QtWidgets.QWidget):
         if gradient_pitlo_griffioen_inlet is None:
             pass
         elif gradient_pitlo_griffioen_inlet > self.hydro.gradient_norm_inlaat:
+            warnings.append("verhang inlaat boven de norm")
             # color red
             self.output_inlet_gradient.setStyleSheet("color: red; font-weight: normal;")
         else:
@@ -441,14 +473,17 @@ class NewWindow(QtWidgets.QWidget):
             self.output_waterdepth_hydraulic_inlet.setStyleSheet(
                 "color: red; font-weight: normal;"
             )
-            valid = False
+            if self.hydro.debiet_inlaat:
+                # opslaan mag, het inlaatverhang blijft leeg
+                warnings.append("inlaat: te weinig waterdiepte bij inlaatpeil")
         else:
             self.output_waterdepth_hydraulic_inlet.setStyleSheet(
                 "color: black; font-weight: normal;"
             )
 
-        if extra_maintenance_depth < 0 or extra_maintenance_depth > water_depth:
-            valid = False
+        # een regel per waarschuwing
+        self.output_warning.setText("\n".join("Let op: " + warning for warning in warnings))
+        self.output_warning.setVisible(len(warnings) > 0)
 
         # width of the ditch
         if size.get('bottom_width') < 0:
@@ -660,6 +695,11 @@ class NewWindow(QtWidgets.QWidget):
         self.gridLayout.addWidget(label, 17, 0, 1, 1)
         self.gridLayout.addWidget(self.output_gradient, 17, 1, 1, 1)
         self.gridLayout.addWidget(self.output_inlet_gradient, 17, 2, 1, 1)
+
+        # waarschuwingen waarmee opslaan wel is toegestaan
+        self.output_warning = QtWidgets.QLabel(self)
+        self.output_warning.setStyleSheet("color: red; font-weight: normal;")
+        self.gridLayout.addWidget(self.output_warning, 18, 0, 1, 3)
 
         # Horizontale bovenste rij toevoegen aan bovenkant verticale HOOFD layout.
         self.verticalLayout.addLayout(self.gridLayout)

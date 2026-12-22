@@ -1,8 +1,67 @@
-Leggertool changelog
-====================
+# Changelog leggertool
 
+Per versie staat hier wat er voor de gebruiker is veranderd. Het versienummer staat in
+`metadata.txt` en is zichtbaar in de titel van het venster voor het kiezen van de
+leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uitkomen.
 
-2.0.0dev (undefined)
-------------------
+## 2.2.0 (17 december 2026)
 
-- QGIS3 compatible
+### Nieuw
+- Een ontbrekend streefpeil of zomerpeil wordt afgeleid uit de aanliggende hydrovakken, als
+  die samen precies één peil hebben. Het hydrovak krijgt een melding in de nieuwe kolom
+  `waarschuwing`, die ook in de DAMO-export staat (#26).
+- Knop "Controleer data en vul ontbrekende peilen aan" in het scherm "Bereken de
+  profielvarianten van de polder", met een rapport van wat er in de data ontbreekt (#26).
+- Een aangepast profiel is op te slaan als de inlaat niet aan de norm voldoet of het
+  afvoerdebiet ontbreekt; er staat dan een rode waarschuwing en het verhang blijft leeg
+  (#35, #26).
+- Stippellijn op de leggerdiepte van het gekozen profiel in de dwarsdoorsnede; het gekozen
+  profiel is donkerder en dikker getekend en ligt bovenop (#34).
+- Het versienummer staat in de titel van het venster voor het kiezen van de leggerdatabase.
+- De plugin vraagt minimaal QGIS 3.34.
+
+### Gewijzigd
+- De knoppenbalk van het leggerscherm loopt door op een volgende rij als het venster te smal
+  is. Met de onderdelen los kan het leggerscherm smaller, zodat het naast of achter de grafieken
+  en de varianten past in plaats van eroverheen te tekenen.
+- Undo, redo en wissen van de profielkeuze zijn herzien. Hoort een stap bij een ander gebied
+  of een ander categoriefilter, dan vraagt de tool of daarheen geschakeld moet worden.
+- De dieptereeks van de profielvarianten loopt tot en met de maximale diepte. Bij opnieuw
+  berekenen kan er per hydrovak één diepere variant bijkomen.
+- Bij het bewerken van een aangepast profiel komt "Marge onderhoud" uit het opgeslagen
+  profiel in plaats van uit de standaardtabel.
+
+### Opgelost
+- De tool liep vast bij een hydrovak zonder streefpeil (#26).
+- Wissen gevolgd door undo herstelde de keuze niet in de database.
+- De rijkleur in de hydrovakkentabel werd niet bijgewerkt na undo, redo en wissen.
+- Opmerkingen bij een aangepast profiel kwamen bij andere hydrovakken terecht.
+- De hydraulische waterbreedte en bodembreedte van een aangepast profiel werden verkeerd
+  opgeslagen, waardoor `geselecteerde_overbreedte` en `WS_BODEMBREEDTE` in de export niet
+  klopten. Eerder aangemaakte aangepaste profielen houden hun oude waarden.
+- Informatieve meldingen in de meldingenbalk gaven een fout.
+
+## Tussen 2.1 en 2.2.0 (2020 tot en met 2026)
+
+In deze periode zijn geen versies uitgebracht. De belangrijkste wijzigingen, op hoofdlijnen:
+
+- Geschikt voor QGIS 3.44 en SQLAlchemy 2; de afhankelijkheid van het 3Di-pakket is vervallen.
+- Debieten herverdelen naar primaire watergangen, met de keuze of de stroomrichting mag
+  wijzigen, en het gebruik van het debiet uit FME.
+- Inlaat: inlaatdebiet, zomerpeil en een eigen toets op het verhang bij inlaat.
+- Standaardprofielen en automatisch invullen van de legger, met taludvoorkeur op basis van
+  grondsoort.
+- Aangepast profiel invoeren en bewerken, met een aanpasbare onderhoudsdiepte.
+- Pseudovakken en kunstwerkvakken.
+- Begroeiingsvarianten kiezen en doortrekken.
+- Hydrovak zoeken en selecteren op de kaart, losse vensters voor grafieken en varianten.
+- Export van de legger voor DAMO.
+- Undo-knop en wis-knop voor de profielkeuze.
+
+## 2.1 (juli 2020)
+
+- Berekening van het totale verhang per gebied.
+
+## 2.0 (mei 2019)
+
+- Geschikt voor QGIS 3.
