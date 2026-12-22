@@ -61,7 +61,7 @@ Na elke fase worden de bereikte knopen bevroren; latere fasen wijzigen ze niet m
    netwerk opengeknipt om een boom te krijgen. Met debiet krijgt de lijn het gewicht van zijn
    uitstroomknoop. Zonder debiet krijgt hij het hoogste gewicht van zijn twee knopen en wordt
    de richting zo nodig opgelegd en omgedraaid.
-8. Stap 6 en 7 worden herhaald na een laatste fase voor startknopen zonder lijn.
+8. Stap 6 en 7 worden herhaald.
 
 De functie geeft de boom terug: per knoop het lijnnummer, het gewicht, of de knoop bevroren
 is en `min_category`.
@@ -122,8 +122,8 @@ herverdeeld debiet krijgt dan een leeg `debiet`. Daarna worden de laagstatistiek
   wordt soms omgedraaid. De uitkomst hangt daardoor af van de volgorde van de lijnen. Dit
   gedrag ligt vast in `tests/test_gradient_graph.py` (`TestHerverdelingHuidigGedrag`);
   aanpassen verandert de debieten van bestaande leggers.
-- De laatste fase van `force_direction` (startknopen zonder lijn) krijgt nooit iets in de
-  wachtrij; alleen de herhaling van stap 6 en 7 heeft effect.
+- De herhaling van stap 6 en 7 heeft alleen effect op die laatste lijn: die wordt per
+  startknoop opnieuw bekeken en kan nog eens worden omgedraaid.
 - In fase 3 staat categorie 1 vast in de code voor de beginknopen en de inkomende lijnen;
   `primary_forced_category` geldt daar alleen voor de uitgaande lijnen.
 - In stap 7 van `re_distribute_flow` staat de toets voor categorie 1 vóór die voor categorie

@@ -1048,9 +1048,7 @@ class Network(object):
            gewichten van zijn instroom- en uitstroomknoop; is dat het gewicht van de
            uitstroomknoop, dan krijgt de lijn ``forced_direction`` en wordt hij omgedraaid als
            ``do_reverse`` aan staat.
-        8. Extra eindpunten. Alle bereikte knopen worden bevroren. Startknopen zonder lijn in de
-           boom gaan met gewicht 100000 in de wachtrij, waarna fase 5 nog eens loopt en stap 6 en
-           7 worden herhaald.
+        8. Herhaling. Alle bereikte knopen worden bevroren en stap 6 en 7 worden herhaald.
 
         Parameters
         ----------
@@ -1083,8 +1081,9 @@ class Network(object):
           een startknoop dus ``Graph.line(-1)`` op: de laatste lijn van de graaf. Die lijn krijgt
           daardoor ``forced_direction`` (en wordt bij een ontbrekend debiet of een debiet van nul
           of hoger omgedraaid als ``do_reverse`` aan staat), ook als zijn richting klopte.
-        - De wachtrij van stap 8 blijft leeg: startknopen houden ``line_nr`` -1, omdat hun gewicht
-          0 nooit wordt verbeterd. Alleen de herhaling van stap 6 en 7 heeft effect.
+        - De herhaling in stap 8 heeft alleen effect op die laatste lijn: hij wordt per startknoop
+          opnieuw bekeken en kan daarbij nog eens worden omgedraaid. Voor de andere lijnen klopt
+          de richting na de eerste keer al.
         - In fase 3 staat categorie 1 vast in de code voor de beginwachtrij en voor de inkomende
           lijnen; ``primary_forced_category`` geldt daar alleen voor de uitgaande lijnen.
         - Een uitgaande lijn zonder debiet die via ``include_nones`` in fase 2 en 4 meekomt,
@@ -1351,67 +1350,8 @@ class Network(object):
         # freeze all values made based on connection with
         tree = [[line_nr, weight, line_nr is not None, min_cat] for line_nr, weight, freeze, min_cat in tree]
 
-        queue = []
-        # last, add additional endnodes....
-        for node, _, _ in all_start_nodes:
-            if tree[node.nr][0] is None:
-                queue.append([node, 100000])
-
-        while len(queue) > 0:
-            node, tot_weight = queue.pop()
-
-            for line in node.outgoing():
-                line: Line
-                if line.ignore:
-                    continue
-                to_node = line.end_node()
-                if tree[to_node.nr][2]:
-                    # freezed, so skip
-                    continue
-                if line.debiet(mode) is None:
-                    factor = 2
-                elif line.debiet(mode) >= 0:
-                    factor = 1
-                else:
-                    factor = 3
-
-                if line.category == 2:
-                    factor *= 1.5
-                else:
-                    factor *= 2
-
-                weight = tot_weight + factor * line.length
-                if weight < tree[to_node.nr][1]:
-                    tree[to_node.nr][0] = line.nr
-                    tree[to_node.nr][1] = weight
-                    queue.append([to_node, weight])
-
-            for line in node.incoming():
-                line: Line
-                if line.ignore:
-                    continue
-                to_node = line.start_node()
-                if tree[to_node.nr][2]:
-                    # freezed, so skip
-                    continue
-                if line.debiet(mode) is None:
-                    factor = 2
-                elif line.debiet(mode) <= 0:
-                    factor = 1
-                else:
-                    factor = 3
-
-                if line.category == 2:
-                    factor *= 1.5
-                else:
-                    factor *= 2
-
-                weight = tot_weight + factor * line.length
-                if weight < tree[to_node.nr][1]:
-                    tree[to_node.nr][0] = line.nr
-                    tree[to_node.nr][1] = weight
-                    queue.append([to_node, weight])
-
+        # stap 6 en 7 nog een keer; door de startknopen met lijnnummer -1 kan de laatste lijn
+        # hierbij nog een keer worden omgedraaid (zie Notes in de docstring)
         for node_nr, [line_nr, weight, _, _] in enumerate(tree):
             if line_nr is not None:
                 line = self.graph.line(line_nr)
