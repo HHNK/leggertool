@@ -98,7 +98,8 @@ def calc_gradient(path_legger_db):
 
     Notes
     -----
-    Vooraf krijgt ``tot_verhang`` in alle rijen de tekst ``'NULL'``, niet de lege waarde NULL.
+    Vooraf krijgt ``tot_verhang`` in alle rijen de lege waarde NULL. Een hydrovak dat de
+    berekening niet bereikt, houdt die lege waarde.
     """
     # step 1: get network
     link_duikers_to_hydrovakken(path_legger_db)
@@ -108,7 +109,7 @@ def calc_gradient(path_legger_db):
     network = Network(path_legger_db)
 
     calc_gradient_for_network(network)
-    con_legger.execute("UPDATE geselecteerd SET tot_verhang='NULL'")
+    con_legger.execute("UPDATE geselecteerd SET tot_verhang=NULL")
 
     con_legger.executemany(
         """

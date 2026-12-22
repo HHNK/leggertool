@@ -77,11 +77,11 @@ in meters. De 0,01 per duiker is dan 1 cm. De eenheid van `varianten.verhang` st
 Een hydrovak zonder rij in `geselecteerd` krijgt geen waarde opgeslagen, ook als het wel
 bereikt is; het telt onderweg mee met een verhang van nul (plus duikers).
 
+Vóór het wegschrijven wordt `tot_verhang` in alle rijen leeggemaakt (NULL). Een hydrovak dat
+niet bereikt wordt, houdt die lege waarde.
+
 ## Bekende aandachtspunten
 
-- Vóór het wegschrijven staat er `UPDATE geselecteerd SET tot_verhang='NULL'`. Dat zet de
-  tekst `NULL` in de kolom en maakt hem niet leeg. Hydrovakken die niet bereikt worden,
-  houden die tekst.
 - De startknopen worden bepaald met de standaardmodus (`3di`, en handmatige startknopen gaan
   voor), terwijl het doorlopen in de modus `db` gebeurt. Na het herverdelen kunnen die twee
   richtingen verschillen.
