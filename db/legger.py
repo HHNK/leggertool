@@ -369,6 +369,7 @@ class Varianten(Base):
     figuren = relationship(
         "ProfielFiguren",
         primaryjoin="Varianten.id == ProfielFiguren.profid",
+        order_by="ProfielFiguren.rowid",
         back_populates="prof",
     )
 
@@ -405,12 +406,19 @@ class GeselecteerdeProfielen(Base):
 class ProfielFiguren(Base):
     """Tabel ``profielfiguren``: de uitkomst van het inpassen van een profielvariant in het gemeten profiel.
 
-    Een rij hoort bij één profielvariant (``profid`` is de sleutel) en bevat de coördinaten van de
-    figuur, het peil, de maten van de variant en de scores van de inpassing, zoals de fit, de
+    Een rij hoort bij één profielvariant (``profid``) of één gemeten profiel en bevat de coördinaten
+    van de figuur, het peil, de maten van de variant en de scores van de inpassing, zoals de fit, de
     verschuiving, de overdiepte en de overbreedte links en rechts.
+
+    Heeft een hydrovak meer gemeten profielen, dan heeft elke variant een rij per gemeten profiel,
+    allemaal met dezelfde ``profid``. Het model gebruikt daarom de ``rowid`` van SQLite als sleutel,
+    zodat elke rij een eigen object is. ``rowid`` is geen kolom in de tabel (``system=True``); in
+    de tabeldefinitie blijft ``profid`` de primaire sleutel.
     """
 
     __tablename__ = "profielfiguren"
+
+    rowid = Column("rowid", Integer, system=True)
 
     hydro_id = Column("id_hydro", Integer, ForeignKey(HydroObject.__tablename__ + ".id"), index=True)
     profid = Column(String(16), ForeignKey(Varianten.__tablename__ + ".id"), primary_key=True, index=True)
@@ -438,6 +446,8 @@ class ProfielFiguren(Base):
         primaryjoin="Varianten.id == ProfielFiguren.profid",
         back_populates="figuren",
     )
+
+    __mapper_args__ = {"primary_key": [rowid]}
 
     def __str__(self):
         """Geef een korte omschrijving van de rij voor weergave.
