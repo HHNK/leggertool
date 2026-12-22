@@ -430,8 +430,9 @@ class AutomaticFillLegger(object):
         Parameters
         ----------
         grondsoort : str or None
-            Grondsoort van het hydrovak. Komt die niet letterlijk voor in het csv-bestand, dan
-            gelden de profielen van ``overig``.
+            Grondsoort van het hydrovak. Die wordt zonder onderscheid in hoofdletters en zonder
+            witruimte aan begin en eind met het csv-bestand vergeleken; komt hij daar niet in voor
+            (of is hij leeg), dan gelden de profielen van ``overig``.
         taludvoorkeur : float or None
             Voorkeurstalud (1:x). Als dit is ingevuld blijven alleen profielen met dat talud over.
 
@@ -444,15 +445,13 @@ class AutomaticFillLegger(object):
 
         Notes
         -----
-        De grondsoort wordt hoofdlettergevoelig vergeleken; in het meegeleverde csv-bestand staan
-        ``overig`` en ``Veen``.
+        In het meegeleverde csv-bestand staan ``overig`` en ``Veen``; ``veen`` en ``VEEN`` krijgen dus
+        ook de profielen van ``Veen``.
         """
         prof_table = self.get_table()
 
-        if grondsoort in prof_table:
-            gsr = prof_table[grondsoort]
-        else:
-            gsr = prof_table["overig"]
+        namen = {naam.strip().lower(): naam for naam in prof_table}
+        gsr = prof_table[namen.get((grondsoort or "").strip().lower(), "overig")]
 
         options = deepcopy(gsr)
 

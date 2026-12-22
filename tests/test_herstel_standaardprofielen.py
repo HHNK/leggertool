@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from legger.core import validate_database as vd
-from legger.core.automatic_fill_legger import automatic_fill_legger
+from legger.core.automatic_fill_legger import AutomaticFillLegger, automatic_fill_legger
 from legger.db.spatialite import load_spatialite
 
 
@@ -150,3 +150,17 @@ def test_datacontrole_testset_heeft_geen_dubbele_codes(ketendatabase):
     con.close()
 
     assert vd.TITLE_DUPLICATE_CODE not in [f["title"] for f in findings]
+
+
+@pytest.mark.parametrize("grondsoort", ["veen", "VEEN", " Veen "])
+def test_grondsoort_zonder_onderscheid_in_hoofdletters(grondsoort):
+    af = AutomaticFillLegger("geen-database.sqlite")
+
+    assert af.get_profile_options_for_hydrovak(grondsoort, None) == af.get_profile_options_for_hydrovak("Veen", None)
+
+
+@pytest.mark.parametrize("grondsoort", [None, "", "Klei"])
+def test_onbekende_grondsoort_krijgt_profielen_van_overig(grondsoort):
+    af = AutomaticFillLegger("geen-database.sqlite")
+
+    assert af.get_profile_options_for_hydrovak(grondsoort, None) == af.get_profile_options_for_hydrovak("overig", None)

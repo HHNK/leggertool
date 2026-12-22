@@ -48,8 +48,10 @@ Beide stappen werken op hydrovakken met een rij in `kenmerken` waarvan `soort_va
 
 Per hydrovak (`add_default_variants`):
 
-1. Neem de standaardprofielen van de grondsoort van het hydrovak. Komt de grondsoort niet
-   letterlijk in de csv voor, dan die van `overig`.
+1. Neem de standaardprofielen van de grondsoort van het hydrovak. De grondsoort wordt zonder
+   onderscheid in hoofdletters en zonder witruimte aan begin en eind vergeleken (`veen` en
+   `VEEN` krijgen de profielen van `Veen`). Komt de grondsoort niet in de csv voor, dan die van
+   `overig`.
 2. Heeft het hydrovak een voorkeurstalud, houd dan alleen de profielen over waarvan `ltalud`
    daaraan gelijk is.
 3. Bereken voor elk profiel, van alle debietklassen, het verhang met
@@ -106,9 +108,6 @@ keuze terug en commit niet zelf.
   datacontrole meldt deze hydrovakken.
 - Bij het invullen geeft een hydrovak zonder grondsoort een fout in `get_gradient_norm`. Daar
   wordt niet op gecontroleerd.
-- De grondsoort wordt hoofdlettergevoelig met de csv vergeleken. In de csv staat `Veen`; een
-  grondsoort `veen` krijgt dus de profielen van `overig`. `get_gradient_norm` vergelijkt wel
-  ongeacht hoofdletters, dus de norm is dan wel die van veen.
 - Bij de keuze wordt alleen het verhang bij inlaat aan de norm getoetst, niet dat bij afvoer.
 - De kolom `prioriteit` wordt niet gebruikt; de volgorde volgt uit de regelvolgorde van de csv.
 - In stap 5 worden de debieten met teken vergeleken, in stap 2 als absolute waarde.
