@@ -4,9 +4,7 @@ Elke test doet wat een gebruiker doet en legt het gevolg vast; de nummers verwij
 ``docs/plannen/bevindingen.md``.
 """
 
-import sqlite3
 import sys
-import threading
 
 import pytest
 from qgis.core import QgsProject
@@ -460,7 +458,7 @@ def test_commit_stopt_eerst_het_tekenen_van_de_kaart(hoofdvenster, monkeypatch):
     assert gekozen_profiel(path) is None
 
 
-def test_commit_wordt_herhaald_als_de_database_even_vergrendeld_is(hoofdvenster, caplog):
+def test_commit_wordt_herhaald_als_de_database_even_vergrendeld_is(hoofdvenster, vergrendeld_tot_tweede_poging):
     # 134: een andere lezer houdt de database vast tot na de eerste poging; de tweede poging lukt.
     # Zonder de herhaling mislukte de keuze en werd ze teruggedraaid.
     path = hoofdvenster.path_legger_db
@@ -470,18 +468,11 @@ def test_commit_wordt_herhaald_als_de_database_even_vergrendeld_is(hoofdvenster,
         hoofdvenster.session.get_bind(), "connect", lambda con, record: con.execute("PRAGMA busy_timeout = 300")
     )
     hoofdvenster.session.close()
-
-    lezer = sqlite3.connect(path, check_same_thread=False)
-    cursor = lezer.execute("SELECT * FROM varianten")
-    cursor.fetchone()
-    loslaten = threading.Timer(0.45, cursor.close)
-    loslaten.start()
+    tweede_pogingen = vergrendeld_tot_tweede_poging(path)
 
     kies_profiel(hoofdvenster, ANDER_PROFIEL)
-    loslaten.join()
-    lezer.close()
 
     assert gekozen_profiel(path) == ANDER_PROFIEL
     assert hoofdvenster.undo_stack.undo_count == 1
     # de eerste poging is mislukt en herhaald
-    assert [record.getMessage() for record in caplog.records if "tweede poging" in record.getMessage()]
+    assert tweede_pogingen

@@ -60,6 +60,60 @@ def ruim_kaartlagen_op():
     QApplication.processEvents()
 
 
+class _LaatLosBijTweedePoging(logging.Handler):
+    """Logboekhandler die een open cursor sluit zodra de plugin een tweede poging meldt."""
+
+    def __init__(self, cursor):
+        super().__init__(level=logging.WARNING)
+        self.cursor = cursor
+        self.gezien = []
+
+    def emit(self, record):
+        """Sluit de cursor bij een melding met "tweede poging" en onthoud die melding."""
+        if "tweede poging" in record.getMessage():
+            self.gezien.append(record.getMessage())
+            self.cursor.close()
+
+
+@pytest.fixture
+def vergrendeld_tot_tweede_poging():
+    """Houd een leggerdatabase vast met een andere lezer tot de plugin een tweede poging meldt.
+
+    De lezer houdt een leesslot op ``varianten``; schrijven mislukt daardoor met ``database is
+    locked``. Het slot gaat pas weg als de plugin "tweede poging" logt, dus de eerste poging
+    mislukt altijd en de tweede kan slagen, hoe lang het opslaan ook duurt. Eerder liet een timer
+    het slot na 0,45 s los; begon het opslaan later (op een drukke machine), dan lukte al de eerste
+    poging en faalde de test terwijl de plugin goed werkte.
+
+    Yields
+    ------
+    callable
+        ``vergrendel(path)`` zet het slot op de database en geeft de lijst terug waarin de
+        meldingen over een tweede poging komen.
+    """
+    import sqlite3
+
+    lezers = []
+    handlers = []
+    logger = logging.getLogger("legger")
+
+    def vergrendel(path):
+        lezer = sqlite3.connect(path)
+        cursor = lezer.execute("SELECT * FROM varianten")
+        cursor.fetchone()
+        handler = _LaatLosBijTweedePoging(cursor)
+        logger.addHandler(handler)
+        lezers.append(lezer)
+        handlers.append(handler)
+        return handler.gezien
+
+    yield vergrendel
+    for handler in handlers:
+        logger.removeHandler(handler)
+    for lezer in lezers:
+        lezer.close()
+
+
 @pytest.fixture
 def zonder_tekenen(iface):
     """Laat de kaart niet tekenen tijdens de test en ruim de kaartlagen vooraf en achteraf op.
