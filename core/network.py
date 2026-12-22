@@ -1040,8 +1040,8 @@ class Network(object):
         6. Lijnen van de boom. Voor elke knoop met een lijn in de boom krijgt die lijn het gewicht
            van de knoop in ``extra_data["weight"]``. Is de instroomknoop van de lijn niet deze
            knoop (de lijn stroomt dus niet van deze knoop af richting de startknoop), dan krijgt
-           de lijn ``forced_direction``; ontbreekt het debiet of is het positief, dan wordt de
-           lijn bovendien omgedraaid als ``do_reverse`` aan staat.
+           de lijn ``forced_direction``; ontbreekt het debiet of is het nul of positief, dan wordt
+           de lijn bovendien omgedraaid als ``do_reverse`` aan staat.
         7. Lijnen buiten de boom. Elke lijn die nog geen gewicht heeft, krijgt
            ``extra_data["tree_end"] = True``. Heeft de lijn een debiet, dan wordt het gewicht dat
            van zijn uitstroomknoop. Ontbreekt het debiet, dan krijgt de lijn het hoogste van de
@@ -1081,8 +1081,8 @@ class Network(object):
         -----
         - De startknopen hebben ``line_nr`` -1. Stap 6 slaat alleen ``None`` over en haalt voor
           een startknoop dus ``Graph.line(-1)`` op: de laatste lijn van de graaf. Die lijn krijgt
-          daardoor ``forced_direction`` (en wordt bij een positief of ontbrekend debiet
-          omgedraaid als ``do_reverse`` aan staat), ook als zijn richting klopte.
+          daardoor ``forced_direction`` (en wordt bij een ontbrekend debiet of een debiet van nul
+          of hoger omgedraaid als ``do_reverse`` aan staat), ook als zijn richting klopte.
         - De wachtrij van stap 8 blijft leeg: startknopen houden ``line_nr`` -1, omdat hun gewicht
           0 nooit wordt verbeterd. Alleen de herhaling van stap 6 en 7 heeft effect.
         - In fase 3 staat categorie 1 vast in de code voor de beginwachtrij en voor de inkomende
@@ -1324,7 +1324,7 @@ class Network(object):
 
                 line.extra_data["weight"] = weight
                 if line.inflow_node(mode).nr != node_nr:
-                    if line.debiet(mode) is None or line.debiet(mode) > 0:
+                    if line.debiet(mode) is None or line.debiet(mode) >= 0:
                         if do_reverse:
                             line.reverse()
                     line.forced_direction = True
@@ -1420,7 +1420,7 @@ class Network(object):
 
                 line.extra_data["weight"] = weight
                 if line.inflow_node(mode).nr != node_nr:
-                    if line.debiet(mode) is None or line.debiet(mode) > 0:
+                    if line.debiet(mode) is None or line.debiet(mode) >= 0:
                         if do_reverse:
                             line.reverse()
                     line.forced_direction = True

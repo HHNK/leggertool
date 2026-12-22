@@ -56,7 +56,7 @@ Na elke fase worden de bereikte knopen bevroren; latere fasen wijzigen ze niet m
    vermenigvuldiging van fase 4.
 6. **Lijnen van de boom.** De lijn van elke knoop krijgt het gewicht van die knoop. Stroomt de
    lijn volgens het debiet niet van die knoop af, dan krijgt hij `forced_direction`. Is het
-   debiet positief of leeg en mag er omgedraaid worden, dan wordt de lijn omgedraaid.
+   debiet nul, positief of leeg en mag er omgedraaid worden, dan wordt de lijn omgedraaid.
 7. **Lijnen buiten de boom.** Deze lijnen krijgen de markering `tree_end`: hier is het
    netwerk opengeknipt om een boom te krijgen. Met debiet krijgt de lijn het gewicht van zijn
    uitstroomknoop. Zonder debiet krijgt hij het hoogste gewicht van zijn twee knopen en wordt
