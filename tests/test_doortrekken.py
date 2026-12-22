@@ -308,3 +308,24 @@ def test_aanwijzen_bij_kunstwerkvak_toont_geen_doortrekken(kunstwerkvenster):
     # geen hydrovakken op de kaart en geen voorbeelddiepte in de boom
     assert venster.vl_tree_layer.subsetString() == ""
     assert venster._find_tree_node(86074).hydrovak.get("selected_depth_tmp") is None
+
+
+def test_volgend_eindpunt_ligt_op_het_laatste_hydrovak_zonder_keuze(venster):
+    path = venster.path_legger_db
+    venster.select_hydrovak(START)
+    venster.legger_model.setDataItemKey(venster._find_tree_node(START), "sp", Qt.Checked)
+    QApplication.processEvents()
+
+    venster.set_next_endpoint()
+    QApplication.processEvents()
+
+    # 86076 is het meest bovenstroomse hydrovak zonder keuze op het traject; 339524 erachter heeft er al een
+    assert venster.legger_model.ep.hydrovak.get("hydro_id") == 86076
+
+    # met "gekozen traject tot eind" blijft de keuze voorbij het eindpunt dan staan
+    venster.child_selection_strategy_combo.setCurrentText(TRAJECT_TOT_EIND)
+    voor = keuzes(path)
+    kies_profiel(venster, GEKOZEN)
+    gewijzigd = {hydro_id: variant for hydro_id, variant in keuzes(path).items() if variant != voor.get(hydro_id)}
+    assert 339524 not in gewijzigd
+    assert set(gewijzigd) == {START, 86074, 1700938, 86076}

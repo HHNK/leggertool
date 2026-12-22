@@ -448,9 +448,12 @@ class LeggerTreeModel(BaseTreeModel):
 
             Notes
             -----
-            ``end_point`` begint als ``node`` maar wordt in de lus overschreven door de uitkomst van elk
-            bekeken kind; ook als die kinderen niets opleveren komt daarna die laatste waarde terug en
-            niet ``node`` zelf.
+            Eerst worden het volgende item op hetzelfde niveau (als dat er is) en de kinderen
+            doorzocht; vindt een daarvan een nog in te vullen hydrovak, dan komt het eindpunt van
+            die zoektocht terug. Anders is ``node`` zelf het eindpunt als het nog in te vullen is.
+            Zo ligt het eindpunt op het meest bovenstroomse nog in te vullen hydrovak van het
+            traject en niet op een hydrovak daarvoorbij dat al een keuze heeft. Komt er niets
+            terug, dan is ``node`` de eindknoop.
             """
             end_point = node
             if node.parent().childCount() - 1 == node.row():
@@ -459,9 +462,9 @@ class LeggerTreeModel(BaseTreeModel):
                 childs = [node.parent().child(node.row() + 1)] + node.childs
 
             for child in childs:
-                none_values, end_point = loop(child)
+                none_values, child_end_point = loop(child)
                 if none_values:
-                    return True, end_point
+                    return True, child_end_point
 
             if node.hydrovak.get("selected_variant_id") is None and node.hydrovak.get("variant_min_depth") is not None:
                 if node.hydrovak.get("soort_vak") not in (3, 4):
