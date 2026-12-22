@@ -304,8 +304,7 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     Geeft de berekening van de doorsnede een ``TopologicalError``, dan zijn alle zes waarden -99.
     Kan de overbreedte niet worden bepaald, dan blijven ``linksover`` en ``rechtsover`` 0.
 
-    Of er een traject is, wordt getest met ``traject.find(...) > 0``; een traject dat op de eerste
-    stap begint wordt daarmee niet gezien.
+    Ook een traject dat op de eerste stap begint, krijgt het midden van dat traject als plek.
     """
     waterbreedte_gemeten = profgem.bounds[2] - profgem.bounds[0]
     waterbreedte_theo = proftheo.bounds[2] - proftheo.bounds[0]
@@ -357,13 +356,13 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     fit = maxopp / zoekopp  # de best fit
     fractie = (gemprof.area - maxopp) / gemprof.area  # de overblijvende fractie oppervlak van het gemetenprofiel
 
-    if traject.find("1") > 0:  # er zijn 1 tekens in traject
+    if "1" in traject:  # er zijn 1 tekens in traject, ook als het traject op de eerste stap begint
         traject = traject.replace("2", "0")  # evt oud traject met kleiner oppervlak weghalen
         zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 1 tekens in traject
         astap = traject.find(zoek) + len(zoek) / 2.0 + 1
         optimaal = astap * stap
         optimaal -= waterbreedte_theo  # corrigeer voor de verschuiving van het theoretisch profiel
-    elif traject.find("2") > 0:  # er zijn trajecten met een kleiner oppervlak
+    elif "2" in traject:  # er zijn trajecten met een kleiner oppervlak
         zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 2 tekens in traject
         astap = traject.find(zoek) + len(zoek) / 2.0 + 1
         optimaal = astap * stap
