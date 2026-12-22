@@ -61,7 +61,11 @@ Per hydrovak (`add_default_variants`):
 5. `afvoer_leidend` is 0 als het verhang bij inlaat groter is dan dat bij afvoer, anders 1.
 6. Schrijf de profielen naar de tabel `varianten`, met id `<hydrovakcode>_stand_<profiel_code>`
    en de profielcode in `standaard_profiel_code`. Bestaat het id al, dan worden maten en
-   verhangen bijgewerkt.
+   verhangen bijgewerkt. Hoort een van de ids al bij een ander hydrovak (een dubbele of lege
+   code), dan wordt het hydrovak overgeslagen: er komt een waarschuwing in het log, het hydrovak
+   krijgt geen standaardprofielen en geen keuze, en de profielen van het andere hydrovak blijven
+   ongewijzigd. De datacontrole meldt deze hydrovakken ("Hydrovakken met een dubbele of lege
+   code").
 
 ## Automatisch invullen
 
@@ -110,8 +114,6 @@ keuze terug en commit niet zelf.
 - In stap 5 worden de debieten met teken vergeleken, in stap 2 als absolute waarde.
 - Bij het verhang voor inlaat geldt geen ondergrens voor de diepte, anders dan bij het berekenen
   van de profielvarianten (daar 0,05 m).
-- De keuzes worden per hydrovakcode bijgehouden; hydrovakken met dezelfde code overschrijven
-  elkaar.
 - `save_to_database` slaat een keuze alleen over als de csv-kolom `variant` ontbreekt, niet als
   `variant_id` ontbreekt.
 - Bij een bestaande variant worden `hydraulische_talud`, `hydro_id` en `standaard_profiel_code`

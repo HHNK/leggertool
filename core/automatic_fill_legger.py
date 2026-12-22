@@ -7,11 +7,14 @@ binnen de gemeten breedte en diepte van de watergang valt.
 """
 
 import csv
+import logging
 import os.path
 from copy import deepcopy
 
 from legger.core.theoretical_profiles import calc_pitlo_griffioen, get_gradient_norm
 from legger.db.spatialite import load_spatialite
+
+log = logging.getLogger(__name__)
 
 
 class AutomaticFillLegger(object):
@@ -224,6 +227,10 @@ class AutomaticFillLegger(object):
         en met de ruwheden van de begroeiingsgraad van het profiel. Daarna worden de profielen
         opgeslagen in de tabel ``varianten`` met id ``<hydro_code>_stand_<profiel_code>``.
 
+        Hoort een van die ids al bij een ander hydrovak (een dubbele of lege code), dan wordt er
+        niets geschreven en komt er een waarschuwing in het log; de varianten van het andere
+        hydrovak blijven dan ongewijzigd.
+
         Parameters
         ----------
         hydro_id : int
@@ -240,6 +247,13 @@ class AutomaticFillLegger(object):
             Debiet bij inlaat [m3/s]. Bij None wordt geen verhang voor inlaat berekend.
         zpeil_diff : float, optional
             Zomerpeil min streefpeil [m]; wordt voor de inlaat bij de hydraulische diepte opgeteld.
+
+        Returns
+        -------
+        bool
+            True als de standaardprofielen zijn geschreven, False als het hydrovak is overgeslagen
+            omdat de ids al bij een ander hydrovak horen. Bij False is ``variant_id`` van elke
+            variant None.
 
         Notes
         -----
@@ -287,6 +301,26 @@ class AutomaticFillLegger(object):
             else:
                 option["verhang_inlaat"] = None
 
+        variant_ids = [f"{hydro_code}_stand_{option.get('profiel_code')}" for option in options]
+        if variant_ids:
+            self._db_cursor.execute(
+                "SELECT id, hydro_id FROM varianten WHERE id IN ({0})".format(", ".join("?" * len(variant_ids))),
+                variant_ids,
+            )
+            bezet = [(a[0], a[1]) for a in self._db_cursor.fetchall() if a[1] != hydro_id]
+            if bezet:
+                log.warning(
+                    "standaardprofielen voor hydrovak %s (code %r) niet toegevoegd: variant %s hoort al bij "
+                    "hydrovak %s; geef elk hydrovak een eigen code",
+                    hydro_id,
+                    hydro_code,
+                    bezet[0][0],
+                    bezet[0][1],
+                )
+                for option in options:
+                    option["variant_id"] = None
+                return False
+
         self._db_cursor.executemany(
             """
                 INSERT INTO varianten (
@@ -315,7 +349,7 @@ class AutomaticFillLegger(object):
                 """,
             [
                 (
-                    f"{hydro_code}_stand_{option.get('profiel_code')}",
+                    variant_id,
                     self.begroeiingsvariant_mapping.get(option.get("begroeiingsgraad")),
                     option.get("ldiepte"),
                     option.get("lwbreedte"),
@@ -331,7 +365,7 @@ class AutomaticFillLegger(object):
                     hydro_id,
                     option.get("profiel_code"),
                 )
-                for option in options
+                for variant_id, option in zip(variant_ids, options)
             ],
         )
 
@@ -349,6 +383,7 @@ class AutomaticFillLegger(object):
 
         for option in options:
             option["variant_id"] = available.get(option.get("profiel_code"))
+        return True
 
     def save_to_database(self, selected_variants):
         """Leg de gekozen varianten vast in de tabel ``geselecteerd``.
@@ -356,7 +391,7 @@ class AutomaticFillLegger(object):
         Parameters
         ----------
         selected_variants : dict
-            Per code van een hydrovak de keuze: een dict met ``hydrovak`` (dict met ``id``) en
+            Per id van een hydrovak de keuze: een dict met ``hydrovak`` (dict met ``id``) en
             ``option`` (dict met ``variant_id``), of None als er niets gekozen is.
 
         Notes
@@ -370,7 +405,7 @@ class AutomaticFillLegger(object):
         """
         items = [
             (selected["hydrovak"].get("id"), selected["option"].get("variant_id"))
-            for code, selected in selected_variants.items()
+            for hydro_id, selected in selected_variants.items()
             if selected is not None and selected["option"].get("variant") is not None
         ]
 
@@ -485,8 +520,9 @@ class AutomaticFillLegger(object):
         In stap 4 worden de debieten met teken vergeleken (niet de absolute waarde), anders dan in
         stap 2.
 
-        De keuzes worden bijgehouden per code van het hydrovak; hydrovakken met dezelfde code
-        overschrijven elkaar.
+        De keuzes worden bijgehouden per id van het hydrovak. Een hydrovak waarvan de
+        standaardprofielen niet zijn toegevoegd omdat de code al bij een ander hydrovak hoort (zie
+        ``add_default_variants``), krijgt geen keuze.
 
         Een hydrovak zonder debiet telt als een hydrovak met debiet 0. Een hydrovak zonder
         grondsoort geeft een fout (``None.lower()`` in ``get_gradient_norm``); daar wordt niet op
@@ -544,7 +580,10 @@ class AutomaticFillLegger(object):
             if profile_options_grondsoort is None:
                 continue
 
-            self.add_default_variants(hydro_id, code, profile_options_grondsoort, debiet, debiet_inlaat, zpeil_diff)
+            if not self.add_default_variants(
+                hydro_id, code, profile_options_grondsoort, debiet, debiet_inlaat, zpeil_diff
+            ):
+                continue
 
             profile_options = filter_options_on_debiet(profile_options_grondsoort, debiet_def)
 
@@ -593,15 +632,15 @@ class AutomaticFillLegger(object):
                             }
                         )
 
-            hydrovak_selected[code] = selected_variants
+            hydrovak_selected[hydro_id] = selected_variants
 
-        for hydro_code, selected_variants in hydrovak_selected.items():
+        for hydro_id, selected_variants in hydrovak_selected.items():
             valid_variants = [item for item in selected_variants if item.get("gradient_inlaat_ok")]
             if len(valid_variants):
                 selected = valid_variants[0]
             else:
                 selected = None
-            hydrovak_selected[hydro_code] = selected
+            hydrovak_selected[hydro_id] = selected
 
         self.save_to_database(hydrovak_selected)
 

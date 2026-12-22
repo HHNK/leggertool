@@ -19,6 +19,7 @@ WARNING_ASSUMED = "{0} aangenomen op basis van aanliggende hydrovakken"
 
 TITLE_NO_TARGET_LEVEL = "Hydrovakken zonder streefpeil, niet af te leiden uit aanliggende hydrovakken"
 TITLE_SUMMER_BELOW_TARGET = "Hydrovakken met een zomerpeil lager dan het streefpeil"
+TITLE_DUPLICATE_CODE = "Hydrovakken met een dubbele of lege code"
 
 ERROR = "fout"
 WARNING = "waarschuwing"
@@ -321,6 +322,18 @@ def validate_database(con, fill=True):
             "Hydrovakken zonder debiet",
             "SELECT h.code {0} AND h.debiet IS NULL ORDER BY h.code".format(not_pseudo),
             "Voor deze hydrovakken worden geen profielvarianten berekend.",
+        ),
+        (
+            WARNING,
+            TITLE_DUPLICATE_CODE,
+            "SELECT coalesce(nullif(h.code, ''), '(leeg, id ' || h.id || ')') "
+            "FROM hydroobject h JOIN kenmerken k ON k.hydro_id = h.id WHERE k.soort_vak IS NULL "
+            "AND (h.code IS NULL OR h.code = '' OR h.code IN (SELECT h2.code FROM hydroobject h2 "
+            "JOIN kenmerken k2 ON k2.hydro_id = h2.id WHERE k2.soort_vak IS NULL "
+            "GROUP BY h2.code HAVING count(*) > 1)) ORDER BY h.code, h.id",
+            "De code bepaalt het id van de standaardprofielen. Bij een dubbele of lege code krijgt "
+            "alleen het eerste hydrovak standaardprofielen; de andere worden overgeslagen. Geef elk "
+            "hydrovak een eigen code in de invoer.",
         ),
         (
             WARNING,
