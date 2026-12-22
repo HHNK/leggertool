@@ -65,7 +65,7 @@ def create_and_upgrade(engine, metadata, bekende_kolommen=()):
             db_columns = _column_names(db_table)
 
             # in de volgorde van het model, zodat de kolommen in elke database gelijk komen te staan
-            to_create = [column.name for column in model_table.c if column.name not in db_columns]
+            to_create = [column.name for column in model_table.c if column.name in model_columns - db_columns]
             to_remove = db_columns - model_columns
             to_check = db_columns.intersection(model_columns)
 
@@ -174,8 +174,9 @@ def _column_names(table):
     Returns
     -------
     set of str
-        De namen van de kolommen.
+        De namen van de kolommen, zonder systeemkolommen (``Column(..., system=True)``) zoals
+        ``rowid``, die niet in de tabeldefinitie staan.
     """
     # Autoloaded columns return unicode column names - make sure we treat all
-    # are equal
-    return set((i.name for i in table.c))
+    # are equal; een systeemkolom (zoals ``rowid``) staat niet in de tabeldefinitie
+    return set((i.name for i in table.c if not i.system))

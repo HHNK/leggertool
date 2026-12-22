@@ -234,6 +234,10 @@ class LeggerWidgetTree:
         -----
         Per hydrovak gebeurt het volgende, in deze volgorde.
 
+        0. Stoppen bij een kunstwerk- of pseudovak met ``variant_id``. Is het
+           geen eerste doorloop, is er een ``variant_id`` en is ``soort_vak``
+           3 of 4, dan geeft de functie meteen None: er wordt niets gekozen,
+           niets aangewezen (``hover``) en niets bovenstrooms doorgetrokken.
         1. Stoppen op een bestaande keuze. Is het geen eerste doorloop, is er
            geen ``variant_id`` en is de strategie ``..._till_value``, dan stopt
            de doorloop zodra het hydrovak al een gekozen variant heeft. Dit
@@ -280,6 +284,9 @@ class LeggerWidgetTree:
           ``node.younger()`` geeft de bovenstroomse items.
         """
         output_hydrovakken = [node]
+        if not initial and variant_id is not None and node.hydrovak.get("soort_vak") in [3, 4]:
+            # a choice made on a structure or pseudovak: no profile, so nothing to extend upstream
+            return
         if initial:
             variant_id = node.hydrovak.get("selected_variant_id")
             depth = node.hydrovak.get("selected_depth")

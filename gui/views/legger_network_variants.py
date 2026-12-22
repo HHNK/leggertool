@@ -360,7 +360,12 @@ class LeggerWidgetVariants:
 
         Notes
         -----
-        Kolom ``active``, aangevinkt:
+        Kolom ``active``, aangevinkt bij een kunstwerkvak of pseudovak
+        (``soort_vak`` 3 of 4): er wordt niets opgeslagen en niets
+        doorgetrokken. Er volgt een melding en de tabel wordt opnieuw gevuld,
+        zodat het vinkje weer bij de opgeslagen keuze staat (of nergens).
+
+        Kolom ``active``, aangevinkt bij een ander hydrovak:
 
         1. De andere rijen worden uitgevinkt (er is hoogstens een variant
            gekozen) en de knoppen voor bewerken en wissen gaan aan.
@@ -392,14 +397,24 @@ class LeggerWidgetVariants:
         opgeslagen, de hydrovakken die de variant zouden krijgen worden op de
         kaart getoond (filter op de laag van de boom) en het lengteprofiel
         wordt opnieuw getekend. Geeft ``loop_tree`` niets terug (de variant
-        bestaat niet meer), dan komt er geen filter op de kaartlaag.
+        bestaat niet meer, of het geselecteerde hydrovak is een kunstwerk- of
+        pseudovak), dan komt er geen filter op de kaartlaag.
 
         Kolom ``hover``, uit: de voorbeelddiepte en het filter op de kaartlaag
         worden gewist en het lengteprofiel wordt opnieuw getekend.
         """
         item = self.variant_model.rows[index.row()]
         if self.variant_model.columns[index.column()].name == "active":
-            if item.active.value:
+            if item.active.value and self.legger_model.selected.hydrovak.get("soort_vak") in (3, 4):
+                # kunstwerk- en pseudovakken krijgen geen profiel: vinkje terug naar de opgeslagen keuze
+                messagebar_message(
+                    "Profielkeuze",
+                    "Een kunstwerkvak of pseudovak krijgt geen profiel; er is niets opgeslagen of doorgetrokken.",
+                    1,
+                    15,
+                )
+                self.update_available_variants()
+            elif item.active.value:
                 self.show_edit_manual_input_button.setDisabled(False)
                 self.clear_variant_button.setDisabled(False)
 
@@ -516,7 +531,7 @@ class LeggerWidgetVariants:
                 )
 
                 if hydrovakken is None:
-                    # loop_tree stopped at the selected hydrovak (the variant does not exist anymore)
+                    # loop_tree stopped at the selected hydrovak (variant does not exist anymore, or structure/pseudovak)
                     self.vl_tree_layer.setSubsetString("")
                 else:
                     # set map visualisation of selected hydrovakken

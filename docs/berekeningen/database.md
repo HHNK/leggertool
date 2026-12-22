@@ -27,8 +27,12 @@ Sleutels en koppelingen:
   `duikersifonhevel.hydro_id` verwijzen naar `hydroobject.id`.
 - `geselecteerd.hydro_id` is de sleutel van `geselecteerd`: hooguit één keuze per hydrovak.
   `geselecteerd.variant_id` verwijst naar `varianten.id` (tekst).
-- `profielfiguren.profid` is de sleutel en verwijst naar `varianten.id`; de kolom
-  `id_hydro` verwijst naar het hydrovak.
+- `profielfiguren.profid` verwijst naar `varianten.id`; de kolom `id_hydro` verwijst naar het
+  hydrovak. Een variant heeft een rij per gemeten profiel van het hydrovak, dus meerdere rijen
+  met dezelfde `profid`. In de tabeldefinitie van het model is `profid` de primaire sleutel (een
+  tabel die "profiel in profiel" opnieuw aanmaakt heeft geen sleutel); het model zelf gebruikt de
+  `rowid` van SQLite, zodat elke rij een eigen object is. `Varianten.figuren` staat in de
+  volgorde van opslaan.
 - `profielpunten.pro_pro_id` verwijst naar `profielen.pro_id`.
 - `varianten.begroeiingsvariant_id` en `hydroobject.begroeiingsvariant_id` verwijzen naar
   `begroeiingsvariant.id`.

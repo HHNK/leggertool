@@ -9,7 +9,8 @@ verdeeld, met voorrang voor primaire watergangen (categorie 1). Het rekenwerk st
 
 1. `build_graph_tables` maakt de tabellen `graph_nodes` en `graph_lines` opnieuw aan.
 2. Met het vinkje "stroomrichting aanpasbaar": `force_direction` en daarna
-   `re_distribute_flow`.
+   `re_distribute_flow`. Blijven er knopen over, dan geeft `redirect_flows` een waarschuwing
+   terug met de hydrovakken rond die knopen; het rekenvenster toont die in de berichtenbalk.
 3. Zonder het vinkje: eerst `re_distribute_flow` met de richting van 3Di. Lukt dat niet, dan
    `force_direction(only_without_flow=True)` (alleen voor lijnen die nog geen herverdeeld
    debiet hebben) en nog een keer `re_distribute_flow`. Lukt het weer niet, dan geeft
@@ -55,12 +56,12 @@ Na elke fase worden de bereikte knopen bevroren; latere fasen wijzigen ze niet m
    vermenigvuldiging van fase 4.
 6. **Lijnen van de boom.** De lijn van elke knoop krijgt het gewicht van die knoop. Stroomt de
    lijn volgens het debiet niet van die knoop af, dan krijgt hij `forced_direction`. Is het
-   debiet positief of leeg en mag er omgedraaid worden, dan wordt de lijn omgedraaid.
+   debiet nul, positief of leeg en mag er omgedraaid worden, dan wordt de lijn omgedraaid.
 7. **Lijnen buiten de boom.** Deze lijnen krijgen de markering `tree_end`: hier is het
    netwerk opengeknipt om een boom te krijgen. Met debiet krijgt de lijn het gewicht van zijn
    uitstroomknoop. Zonder debiet krijgt hij het hoogste gewicht van zijn twee knopen en wordt
    de richting zo nodig opgelegd en omgedraaid.
-8. Stap 6 en 7 worden herhaald na een laatste fase voor startknopen zonder lijn.
+8. Stap 6 en 7 worden herhaald.
 
 De functie geeft de boom terug: per knoop het lijnnummer, het gewicht, of de knoop bevroren
 is en `min_category`.
@@ -121,8 +122,8 @@ herverdeeld debiet krijgt dan een leeg `debiet`. Daarna worden de laagstatistiek
   wordt soms omgedraaid. De uitkomst hangt daardoor af van de volgorde van de lijnen. Dit
   gedrag ligt vast in `tests/test_gradient_graph.py` (`TestHerverdelingHuidigGedrag`);
   aanpassen verandert de debieten van bestaande leggers.
-- De laatste fase van `force_direction` (startknopen zonder lijn) krijgt nooit iets in de
-  wachtrij; alleen de herhaling van stap 6 en 7 heeft effect.
+- De herhaling van stap 6 en 7 heeft alleen effect op die laatste lijn: die wordt per
+  startknoop opnieuw bekeken en kan nog eens worden omgedraaid.
 - In fase 3 staat categorie 1 vast in de code voor de beginknopen en de inkomende lijnen;
   `primary_forced_category` geldt daar alleen voor de uitgaande lijnen.
 - In stap 7 van `re_distribute_flow` staat de toets voor categorie 1 vóór die voor categorie
@@ -131,5 +132,5 @@ herverdeeld debiet krijgt dan een leeg `debiet`. Daarna worden de laagstatistiek
 - De parameter `attempt` van `re_distribute_flow` wordt niet gebruikt. Bij vastlopen wordt het
   id van de knoop met `print` naar de uitvoer geschreven.
 - `False` met een lege lijst betekent alleen dat er geen beginknopen waren; dat is ook zo als
-  alle debieten al bekend zijn. Met het vinkje aan wordt de uitkomst niet gecontroleerd.
+  alle debieten al bekend zijn. Met het vinkje aan geeft dat geval geen waarschuwing.
 - Een lijn zonder categorie geeft een fout bij de vergelijkingen op categorie.

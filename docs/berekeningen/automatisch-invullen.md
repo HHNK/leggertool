@@ -48,8 +48,10 @@ Beide stappen werken op hydrovakken met een rij in `kenmerken` waarvan `soort_va
 
 Per hydrovak (`add_default_variants`):
 
-1. Neem de standaardprofielen van de grondsoort van het hydrovak. Komt de grondsoort niet
-   letterlijk in de csv voor, dan die van `overig`.
+1. Neem de standaardprofielen van de grondsoort van het hydrovak. De grondsoort wordt zonder
+   onderscheid in hoofdletters en zonder witruimte aan begin en eind vergeleken (`veen` en
+   `VEEN` krijgen de profielen van `Veen`). Komt de grondsoort niet in de csv voor, dan die van
+   `overig`.
 2. Heeft het hydrovak een voorkeurstalud, houd dan alleen de profielen over waarvan `ltalud`
    daaraan gelijk is.
 3. Bereken voor elk profiel, van alle debietklassen, het verhang met
@@ -61,7 +63,11 @@ Per hydrovak (`add_default_variants`):
 5. `afvoer_leidend` is 0 als het verhang bij inlaat groter is dan dat bij afvoer, anders 1.
 6. Schrijf de profielen naar de tabel `varianten`, met id `<hydrovakcode>_stand_<profiel_code>`
    en de profielcode in `standaard_profiel_code`. Bestaat het id al, dan worden maten en
-   verhangen bijgewerkt.
+   verhangen bijgewerkt. Hoort een van de ids al bij een ander hydrovak (een dubbele of lege
+   code), dan wordt het hydrovak overgeslagen: er komt een waarschuwing in het log, het hydrovak
+   krijgt geen standaardprofielen en geen keuze, en de profielen van het andere hydrovak blijven
+   ongewijzigd. De datacontrole meldt deze hydrovakken ("Hydrovakken met een dubbele of lege
+   code").
 
 ## Automatisch invullen
 
@@ -88,7 +94,7 @@ Per hydrovak (`fill_default_profiles`):
 
 `save_to_database` schrijft per gekozen hydrovak een rij in de tabel `geselecteerd`: `hydro_id`,
 `variant_id` (het id van de standaardvariant) en `selected_on` (tijdstip van nu). Een bestaande
-keuze voor het hydrovak wordt overschreven.
+keuze voor het hydrovak wordt overschreven. Een keuze zonder `variant_id` wordt overgeslagen.
 
 De keuzes die de gebruiker in het hoofdvenster maakt lopen niet via deze module maar via
 `core/selected_profile.py`, functie `set_selected_variant`: die maakt de rij in `geselecteerd`
@@ -98,22 +104,16 @@ keuze terug en commit niet zelf.
 ## Bekende aandachtspunten
 
 - Een hydrovak zonder debiet telt als een hydrovak met debiet 0: de standaardprofielen worden
-  toegevoegd met een verhang van 0 en bij het invullen geldt de kleinste debietklasse. De
-  datacontrole meldt deze hydrovakken.
+  toegevoegd met een verhang van 0. Bij het invullen volgt de debietklasse dan uit het
+  inlaatdebiet (stap 2); zonder inlaatdebiet geldt de kleinste debietklasse. De datacontrole
+  meldt deze hydrovakken.
 - Bij het invullen geeft een hydrovak zonder grondsoort een fout in `get_gradient_norm`. Daar
   wordt niet op gecontroleerd.
-- De grondsoort wordt hoofdlettergevoelig met de csv vergeleken. In de csv staat `Veen`; een
-  grondsoort `veen` krijgt dus de profielen van `overig`. `get_gradient_norm` vergelijkt wel
-  ongeacht hoofdletters, dus de norm is dan wel die van veen.
 - Bij de keuze wordt alleen het verhang bij inlaat aan de norm getoetst, niet dat bij afvoer.
 - De kolom `prioriteit` wordt niet gebruikt; de volgorde volgt uit de regelvolgorde van de csv.
 - In stap 5 worden de debieten met teken vergeleken, in stap 2 als absolute waarde.
 - Bij het verhang voor inlaat geldt geen ondergrens voor de diepte, anders dan bij het berekenen
   van de profielvarianten (daar 0,05 m).
-- De keuzes worden per hydrovakcode bijgehouden; hydrovakken met dezelfde code overschrijven
-  elkaar.
-- `save_to_database` slaat een keuze alleen over als de csv-kolom `variant` ontbreekt, niet als
-  `variant_id` ontbreekt.
 - Bij een bestaande variant worden `hydraulische_talud`, `hydro_id` en `standaard_profiel_code`
   niet bijgewerkt.
 - De controle op een lege uitkomst van `get_profile_options_for_hydrovak` heeft geen effect. Blijft er door het voorkeurstalud geen

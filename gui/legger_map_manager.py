@@ -8,6 +8,7 @@ import time
 from qgis.core import QgsDataSourceUri, QgsField, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
+from legger.gui.kaart import rendering_paused
 from legger.gui.map_layers import LayerManager
 
 log = logging.getLogger(__name__)
@@ -17,7 +18,9 @@ class LeggerMapManager(object):
     """Beheert de kaartlagen van het leggerscherm.
 
     Bij het aanmaken worden de vaste kaartlagen van de legger aan de kaart toegevoegd en wordt de
-    laaggroep van het leggerscherm leeggemaakt. De tijdelijke lagen staan in het geheugen en
+    laaggroep van het leggerscherm leeggemaakt. Tekent de kaart op dat moment, dan wordt het
+    tekenen eerst gestopt en de kaart daarna ververst (``rendering_paused``), zodat er geen laag
+    verdwijnt terwijl die getekend wordt. De tijdelijke lagen staan in het geheugen en
     worden bij de eerste aanvraag gemaakt.
 
     Parameters
@@ -43,9 +46,12 @@ class LeggerMapManager(object):
         self.iface = iface
 
         self.map_manager = LayerManager(self.path_legger_db)
-        self.map_manager.add_layers_to_map()
-
-        self.network_layer_group, new = self.map_manager.get_or_create_networktool_root(clear=True)
+        # Het opnieuw opbouwen haalt bestaande lagen weg. Een stijl met een aggregaat (maximum() in
+        # "laatst aangepast") gebruikt tijdens het tekenen de laag zelf; die laag weghalen terwijl
+        # de kaart tekent, kan QGIS laten crashen. Daarom eerst het tekenen stoppen.
+        with rendering_paused(self.iface):
+            self.map_manager.add_layers_to_map()
+            self.network_layer_group, new = self.map_manager.get_or_create_networktool_root(clear=True)
         self.style_path = os.path.join(os.path.dirname(__file__), os.pardir, "layer_styles", "legger")
 
         self._virtual_tree_layer = None

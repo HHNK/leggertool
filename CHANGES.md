@@ -4,6 +4,46 @@ Per versie staat hier wat er voor de gebruiker is veranderd. Het versienummer st
 `metadata.txt` en is zichtbaar in de titel van het venster voor het kiezen van de
 leggerdatabase. Nieuwe wijzigingen komen bovenaan, onder de versie waarin ze uitkomen.
 
+## Nog niet uitgebracht
+
+Herstellen uit het onderzoek naar de impact van gevonden fouten (#47, PR #48). Op Bergermeer,
+Oudorp en Geestmerambacht verandert geen gekozen profiel; het debiet van enkele lijnen verschuift
+in de orde van 0,0001 m³/s en daarmee het verhang van een deel van hun varianten met hooguit
+0,25 cm/km.
+
+### Opgelost
+- Met "stroomrichting aanpasbaar" aan volgt nu ook een melding als het herverdelen van de
+  debieten niet helemaal lukt (#40).
+- Een hydrovak met een 3Di-debiet van precies 0 dat tegen de stroomrichting van het netwerk in
+  ligt, wordt bij het forceren van de stroomrichting nu ook omgedraaid (#40).
+- "Verhang berekenen" laat de totale opstuwing van een hydrovak dat niet wordt bereikt echt leeg;
+  eerder stond daar de tekst 'NULL', waardoor een filter als "totaal_verhang > x" die hydrovakken
+  meenam (#41).
+- "Verhang berekenen" breekt niet meer af bij een heel lange route (meer dan ongeveer 1000
+  hydrovakken achter elkaar) (#41).
+- Lukt het bij "varianten berekenen" niet binnen 1000 stappen een profiel te vinden, dan staat het
+  aantal in de berichtenbalk en staan de combinaties in het log. Een niet-gekozen variant van een
+  eerdere berekening met hetzelfde id wordt verwijderd (#42).
+- Twee hydrovakken met dezelfde of een lege code overschrijven elkaars standaardprofielen en keuze
+  niet meer; het tweede hydrovak wordt overgeslagen met een melding in het log, en de datacontrole
+  waarschuwt voor dubbele of lege codes (#43).
+- De grondsoort wordt zonder onderscheid in hoofdletters vergeleken; `veen` krijgt de
+  veenprofielen (#43).
+- Automatisch invullen schrijft geen keuze zonder variant meer in de legger (#43).
+- Een profiel aanvinken bij een kunstwerkvak of pseudovak sloeg niets op, terwijl het vinkje bleef
+  staan en de diepte bovenstrooms werd doorgetrokken. Nu volgt een melding, gaat het vinkje terug
+  en wordt er niets doorgetrokken (#44).
+- "Volgend eindpunt" kon voorbij het laatste hydrovak zonder keuze uitkomen, waarna "gekozen
+  traject tot eind" een bestaande keuze overschreef (#44).
+- "Profiel in profiel": een variant die al vanaf de eerste stap past, komt in het midden te liggen,
+  en de overbreedte wordt ook bepaald als de doorsnede op de meetdiepte uit drie stukken bestaat
+  (kwam in de onderzochte databases niet voor) (#45).
+- Bij meer gemeten profielen in een hydrovak worden alle rijen uit `profielfiguren` ingelezen; de
+  getoonde score is vast die tegen het eerst opgeslagen gemeten profiel (#45).
+- Bij het openen van het hoofdvenster wordt het tekenen van de kaart eerst gestopt voordat de
+  kaartlagen van de legger opnieuw worden opgebouwd. Een laag weghalen terwijl die getekend wordt,
+  gaf in de tests af en toe een crash van QGIS (#47).
+
 ## 2.3.0 (21 december 2026)
 
 Deze versie is vooral een opgeschoonde en geteste versie van 2.2.0. De rekenuitkomsten zijn
@@ -29,8 +69,9 @@ staan. Het onderzoek naar punten die mogelijk wel invloed hebben op het aanwijze
   vensters gaan mee als een andere leggerdatabase wordt gekozen.
 - "Punten snappen" geeft bij herhaling dezelfde uitkomst.
 - Een duiker die bij twee hydrovakken past, hoort altijd bij het dichtstbijzijnde.
-- Standaardprofielen worden ook toegevoegd en ingevuld voor een hydrovak zonder debiet; daar
-  geldt de kleinste debietklasse.
+- Standaardprofielen worden ook toegevoegd en ingevuld voor een hydrovak zonder debiet; het
+  debiet telt dan als 0 en de debietklasse volgt uit het inlaatdebiet (zonder inlaatdebiet de
+  kleinste klasse).
 - De knop "zet begroeiing" wijzigt geen laag die al in bewerking staat.
 - Wisselen van het categoriefilter laat het gekozen hydrovak los.
 - De knop "Bewerk profiel" staat alleen aan als het hydrovak een gekozen profiel heeft, ook

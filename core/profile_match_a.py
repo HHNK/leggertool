@@ -257,6 +257,44 @@ def mkgemprof(axyzlist, peil):
     return shapely.geometry.Polygon(xy[tel])
 
 
+def overbreedte_uit_delen(delen, xlinks, xrechts):
+    """Bepaal de overbreedte links en rechts uit de lijnstukken op de meetdiepte.
+
+    De lijnstukken zijn wat er van het gemeten profiel op de meetdiepte over is nadat het
+    theoretisch profiel eruit is gehaald. Bij twee lijnstukken is de overbreedte links de lengte
+    van het eerste en rechts die van het tweede, als het eerste aan de linkerwand begint en het
+    tweede aan de rechterwand eindigt. Bij drie lijnstukken (het middelste is dan een
+    afrondingsrest) geldt hetzelfde voor het eerste en het laatste stuk. In alle andere gevallen
+    zijn beide 0.
+
+    Parameters
+    ----------
+    delen : list of shapely.geometry.LineString
+        De lijnstukken op de meetdiepte, van links naar rechts.
+    xlinks : float
+        Afstand van de linkerwand van het gemeten profiel op de meetdiepte [m].
+    xrechts : float
+        Afstand van de rechterwand van het gemeten profiel op de meetdiepte [m].
+
+    Returns
+    -------
+    linksover : float
+        Overbreedte links [m]; 0 als die niet te bepalen is.
+    rechtsover : float
+        Overbreedte rechts [m]; 0 als die niet te bepalen is.
+
+    Raises
+    ------
+    IndexError
+        Als een lijnstuk geen twee punten heeft.
+    """
+    # twee stukken: links en rechts van het theoretisch profiel; een derde stuk kan alleen een
+    # afrondingsrest zijn en telt niet mee
+    if len(delen) in (2, 3) and delen[0].coords[0][0] == xlinks and delen[-1].coords[1][0] == xrechts:
+        return delen[0].length, delen[-1].length
+    return 0.0, 0.0
+
+
 def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, debug=0):
     """Zoek de plek waar het theoretisch profiel het best in het gemeten profiel past.
 
@@ -304,8 +342,7 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     Geeft de berekening van de doorsnede een ``TopologicalError``, dan zijn alle zes waarden -99.
     Kan de overbreedte niet worden bepaald, dan blijven ``linksover`` en ``rechtsover`` 0.
 
-    Of er een traject is, wordt getest met ``traject.find(...) > 0``; een traject dat op de eerste
-    stap begint wordt daarmee niet gezien.
+    Ook een traject dat op de eerste stap begint, krijgt het midden van dat traject als plek.
     """
     waterbreedte_gemeten = profgem.bounds[2] - profgem.bounds[0]
     waterbreedte_theo = proftheo.bounds[2] - proftheo.bounds[0]
@@ -357,13 +394,13 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
     fit = maxopp / zoekopp  # de best fit
     fractie = (gemprof.area - maxopp) / gemprof.area  # de overblijvende fractie oppervlak van het gemetenprofiel
 
-    if traject.find("1") > 0:  # er zijn 1 tekens in traject
+    if "1" in traject:  # er zijn 1 tekens in traject, ook als het traject op de eerste stap begint
         traject = traject.replace("2", "0")  # evt oud traject met kleiner oppervlak weghalen
         zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 1 tekens in traject
         astap = traject.find(zoek) + len(zoek) / 2.0 + 1
         optimaal = astap * stap
         optimaal -= waterbreedte_theo  # corrigeer voor de verschuiving van het theoretisch profiel
-    elif traject.find("2") > 0:  # er zijn trajecten met een kleiner oppervlak
+    elif "2" in traject:  # er zijn trajecten met een kleiner oppervlak
         zoek = max(traject.split("0"))  # in zoek komt de eerste langste reeks 2 tekens in traject
         astap = traject.find(zoek) + len(zoek) / 2.0 + 1
         optimaal = astap * stap
@@ -386,14 +423,7 @@ def prof_in_prof(profgem, proftheo, aantstap=100, delta=0.001, obdiepte=0.001, d
             # in shapely 1.x en 2.x; ``len()`` en een index op een multigeometrie alleen in 1.x
             delen = list(getattr(hlijn, "geoms", ()))
             try:
-                if len(delen) == 2:  # is hlijn een MultiLineString van twee LineStrings
-                    if (delen[0].coords[0][0] == xlinks) and (delen[1].coords[1][0] == xrechts):
-                        linksover = delen[0].length
-                        rechtsover = delen[1].length
-                elif len(delen) == 3:  # is hlijn een MultiLineString van drie LineStrings
-                    if (delen[0].coords[1][0] == xlinks) and (delen[2].coords[1][0] == xrechts):
-                        linksover = delen[1].length
-                        rechtsover = delen[2].length
+                linksover, rechtsover = overbreedte_uit_delen(delen, xlinks, xrechts)
             except Exception as e:
                 # een deel van hlijn is geen lijnstuk met twee punten
                 logger.warning("overbreedte niet bepaald, doorsnede op de meetdiepte is %s: %r", hlijn.wkt, e)

@@ -90,8 +90,6 @@ Punten snappen en duikers:
 
 Profiel in profiel:
 
-- `prof_in_prof` test met `traject.find(...) > 0` of er een traject is; een traject dat op de
-  eerste stap begint wordt daarmee niet gezien.
 - Geeft de berekening van de doorsnede een `TopologicalError`, dan worden alle zes uitkomsten
   -99 en wordt de variant zo opgeslagen.
 - De parameter `debug` wordt nergens gebruikt.

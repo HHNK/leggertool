@@ -43,7 +43,7 @@ als ze ontbreken.
 `calc_gradient_for_network` begint bij de startknopen van de graaf (`Graph.get_startnodes`,
 de benedenstroomse eindpunten). Voor elke lijn die op een startknoop uitkomt, start
 `calc_and_set_tot_verhang` met een totaal van 0 en het streefpeil van die lijn. Die functie
-doet per lijn het volgende en roept zichzelf daarna aan voor de bovenstroomse lijnen:
+doet per lijn het volgende en gaat daarna verder met de bovenstroomse lijnen:
 
 1. **Streefpeil.** Wijkt het streefpeil van de lijn af van dat van de vorige
    (benedenstroomse) lijn, dan begint het totaal opnieuw op 0.
@@ -57,7 +57,9 @@ doet per lijn het volgende en roept zichzelf daarna aan voor de bovenstroomse li
    Anders wordt het nieuwe totaal bij de lijn bewaard (`Line.tot_verhang`).
 5. **Stroomopwaarts.** De instroomknoop van de lijn wordt bepaald in de modus `db`. Voor elke
    lijn die op die knoop instroomt, herhaalt de berekening zich met het nieuwe totaal en het
-   streefpeil van de huidige lijn.
+   streefpeil van de huidige lijn. Eerst wordt de hele tak boven de eerste instromende lijn
+   doorlopen, dan die boven de volgende. Dat gebeurt met een eigen stapel en niet met
+   recursie, zodat ook een heel lange route lukt.
 
 Het totaal bij een lijn is dus inclusief het verhang van de lijn zelf: het geldt aan het
 bovenstroomse einde van het hydrovak.
@@ -77,19 +79,17 @@ in meters. De 0,01 per duiker is dan 1 cm. De eenheid van `varianten.verhang` st
 Een hydrovak zonder rij in `geselecteerd` krijgt geen waarde opgeslagen, ook als het wel
 bereikt is; het telt onderweg mee met een verhang van nul (plus duikers).
 
+Vóór het wegschrijven wordt `tot_verhang` in alle rijen leeggemaakt (NULL). Een hydrovak dat
+niet bereikt wordt, houdt die lege waarde.
+
 ## Bekende aandachtspunten
 
-- Vóór het wegschrijven staat er `UPDATE geselecteerd SET tot_verhang='NULL'`. Dat zet de
-  tekst `NULL` in de kolom en maakt hem niet leeg. Hydrovakken die niet bereikt worden,
-  houden die tekst.
 - De startknopen worden bepaald met de standaardmodus (`3di`, en handmatige startknopen gaan
   voor), terwijl het doorlopen in de modus `db` gebeurt. Na het herverdelen kunnen die twee
   richtingen verschillen.
 - `calc_gradient` roept `build_graph_tables` niet aan. De tabellen `graph_nodes` en
   `graph_lines` moeten er dus al zijn uit de stap "debieten herverdelen", en zijn zo oud als
   die stap.
-- De berekening is recursief: per lijn stroomopwaarts een aanroep dieper. Een lang netwerk
-  geeft een diepe recursie.
 - De vergelijking van streefpeilen is een gewone ongelijkheid: een leeg streefpeil naast een
   gevuld streefpeil telt ook als overgang en zet het totaal op 0.
 - De parameters `network` en `category` van `calc_and_set_tot_verhang` worden niet gebruikt.

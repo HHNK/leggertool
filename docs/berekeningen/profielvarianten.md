@@ -128,7 +128,8 @@ Het id is `<hydro_id>_<hydraulische diepte met twee decimalen>-<id begroeiingsva
 | `opmerkingen` | "voldoet niet aan de norm." of "inlaat voldoet niet aan de norm." |
 
 Bestaande varianten met hetzelfde id worden bijgewerkt, nieuwe toegevoegd; andere blijven
-staan. Getallen worden met twee decimalen weggeschreven.
+staan, behalve een variant waarvoor nu binnen 1000 stappen geen profiel is gevonden (zie
+hieronder). Getallen worden met twee decimalen weggeschreven.
 
 ## Aangepast profiel
 
@@ -144,7 +145,10 @@ afvoer en inlaat alleen als de betreffende hydraulische diepte minstens 0,05 m i
   de vaste waarde 99999999 en valt niet terug op Manning.
 - De omtrek `P` wordt berekend met de waterbreedte, niet met de lengte van bodem en taluds.
 - Is na 1000 stappen geen profiel gevonden, dan komt er voor die diepte en begroeiingsvariant
-  geen variant, zonder melding.
+  geen variant. Elke combinatie wordt gelogd met hydrovak, diepte en begroeiingsvariant, het
+  rekenvenster meldt het aantal in de meldingenbalk, en een rij met dat id van een eerdere
+  berekening wordt verwijderd. Een gekozen variant blijft wel staan, met zijn oude waarden; dat
+  wordt gelogd.
 - Is er geen enkele variant berekend, dan wordt er niets weggeschreven en blijft de tabel
   `varianten` zoals hij was.
 - De bovengrens van 15 m staat in een variabele met de naam `last_category`.

@@ -700,6 +700,38 @@ class HydroObject(object):
 # Varianten berekenen
 
 
+def verwijder_verouderde_varianten(conn, variant_ids):
+    """Verwijder rijen uit ``varianten`` waarvoor bij deze berekening geen profiel is gevonden.
+
+    Een rij met zo'n id komt van een eerdere berekening en heeft dus verouderde waarden. Een
+    variant die in ``geselecteerd`` als keuze staat, blijft staan; dat wordt gelogd.
+
+    Parameters
+    ----------
+    conn : sqlite3.Connection
+        Verbinding met de leggerdatabase; de wijziging wordt vastgelegd (commit).
+    variant_ids : list of str
+        Ids van de varianten zonder nieuwe uitkomst.
+
+    Returns
+    -------
+    None
+    """
+    log.warning(
+        "Geen profiel gevonden binnen 1000 stappen voor %i combinaties van hydrovak, diepte en begroeiing",
+        len(variant_ids),
+    )
+    gekozen = {
+        rij[0] for rij in conn.execute("SELECT variant_id FROM geselecteerd WHERE variant_id IS NOT NULL").fetchall()
+    }
+    blijven = sorted(set(variant_ids) & gekozen)
+    if blijven:
+        log.warning("Gekozen varianten zonder nieuwe uitkomst blijven met hun oude waarden staan: %s", blijven)
+    weg = [variant_id for variant_id in variant_ids if variant_id not in gekozen]
+    conn.executemany("DELETE FROM varianten WHERE id = ?", [(variant_id,) for variant_id in weg])
+    conn.commit()
+
+
 @met_rekenprecisie
 def create_variants(legger_db_filepath):
     """Bereken de profielvarianten van alle hydrovakken en schrijf ze naar de tabel ``varianten``.
@@ -712,6 +744,12 @@ def create_variants(legger_db_filepath):
     ----------
     legger_db_filepath : str
         Pad naar de leggerdatabase.
+
+    Returns
+    -------
+    list of str or None
+        Ids van de combinaties van hydrovak, diepte en begroeiingsvariant waarvoor binnen 1000
+        stappen geen profiel is gevonden; None als er voor elke combinatie een variant is.
 
     Notes
     -----
@@ -739,7 +777,9 @@ def create_variants(legger_db_filepath):
     - Voldoen afvoer en inlaat aan de norm, of is de maximale waterbreedte bereikt, dan wordt de
       variant vastgelegd. Anders wordt de bodem 0,1 m breder gemaakt (afgerond op één decimaal) en
       wordt opnieuw gerekend, tot maximaal 1000 keer. Is er na 1000 keer geen uitkomst, dan komt
-      er voor die combinatie geen variant.
+      er voor die combinatie geen variant; dat wordt gelogd met hydrovak, diepte en
+      begroeiingsvariant, en een bestaande rij met dat id wordt verwijderd
+      (``verwijder_verouderde_varianten``), behalve als die variant gekozen is.
     - ``afvoer_leidend`` is 0 als het verhang bij inlaat groter is dan dat bij afvoer, anders 1.
     - ``opmerkingen`` meldt of afvoer of inlaat niet aan de norm voldoet.
 
@@ -750,7 +790,8 @@ def create_variants(legger_db_filepath):
     Hydrovakken zonder debiet (None of 0) worden overgeslagen; dat wordt gelogd.
 
     Bestaande varianten met hetzelfde id worden bijgewerkt, nieuwe worden toegevoegd. Varianten die
-    niet meer worden berekend, blijven staan. De waarden worden met twee decimalen weggeschreven.
+    niet meer worden berekend, blijven staan, behalve die waarvoor binnen 1000 stappen geen profiel
+    is gevonden (zie hierboven). De waarden worden met twee decimalen weggeschreven.
 
     Als er geen enkele variant is berekend, wordt er niets weggeschreven en blijft de tabel
     ``varianten`` zoals hij was.
@@ -825,6 +866,7 @@ def create_variants(legger_db_filepath):
 
     # Part 3: calculate variants
     variants_table = []
+    zonder_variant = []  # ids van de combinaties waarvoor binnen 1000 stappen geen profiel is gevonden
 
     for hydro_object in hydro_objects:
         # get range of depths to calculate
@@ -975,6 +1017,18 @@ def create_variants(legger_db_filepath):
                             # increase bottom width
                             bottom_width += Decimal("0.1")
                             bottom_width = round(bottom_width, 1)
+                    else:
+                        # na 1000 stappen geen profiel: niet stil overslaan
+                        log.warning(
+                            "Geen profiel gevonden binnen 1000 stappen voor hydrovak %s, diepte %.2f, "
+                            "begroeiingsvariant %s",
+                            hydro_object.object_id,
+                            hydraulic_depth,
+                            bv["id"],
+                        )
+                        zonder_variant.append(
+                            "{0}_{1:.2f}-{2:.0f}".format(hydro_object.object_id, hydraulic_depth, bv["id"])
+                        )
 
         except ValueError as e:
             log.info("can not calculate variant for profile %s", hydro_object.object_id)
@@ -983,10 +1037,13 @@ def create_variants(legger_db_filepath):
 
     log.info("All potential profiles are created\n")
 
+    if zonder_variant:
+        verwijder_verouderde_varianten(conn, zonder_variant)
+
     if not variants_table:
         # zonder rijen is het INSERT-statement hieronder geen geldige SQL
         log.info("Geen enkele variant berekend; de tabel varianten blijft ongewijzigd")
-        return
+        return zonder_variant or None
 
     def parse_string(value):
         """Zet een waarde om naar een tekstwaarde voor in het SQL-statement.
@@ -1135,3 +1192,5 @@ def create_variants(legger_db_filepath):
     )
 
     conn.commit()
+
+    return zonder_variant or None

@@ -252,3 +252,80 @@ def test_begroeiingsfilter_bepaalt_de_varianten_in_de_tabel(hoofdvenster, filter
     assert len(namen) == aantal
     # de begroeiingsvariant staat achter het streepje in de naam van een berekende variant
     assert {"standaard" if "_stand_" in naam else naam.rsplit("-", 1)[1] for naam in namen} == soorten
+
+
+@pytest.fixture
+def kunstwerkvenster(ketendatabase, request):
+    """Het hoofdvenster waarin hydrovak ``START`` een kunstwerk- of pseudovak is (punt 60).
+
+    Zoals bij ``venster`` hebben de hydrovakken ``ZONDER_KEUZE`` geen keuze. ``soort_vak`` van
+    ``START`` wordt de waarde uit ``request.param``; de varianten en de opgeslagen keuze van
+    ``START`` blijven staan.
+    """
+    con = load_spatialite(ketendatabase)
+    con.execute(f"DELETE FROM geselecteerd WHERE hydro_id IN {ZONDER_KEUZE}")
+    con.execute("UPDATE kenmerken SET soort_vak = ? WHERE hydro_id = ?", (request.param, START))
+    con.commit()
+    con.close()
+    return request.getfixturevalue("hoofdvenster")
+
+
+@pytest.mark.parametrize("kunstwerkvenster", [3, 4], indirect=True)
+def test_aanvinken_bij_kunstwerkvak_slaat_niets_op_en_trekt_niet_door(kunstwerkvenster, monkeypatch):
+    from legger.gui.views import legger_network_variants
+
+    meldingen = []
+    monkeypatch.setattr(legger_network_variants, "messagebar_message", lambda *args, **kwargs: meldingen.append(args))
+    venster = kunstwerkvenster
+    path = venster.path_legger_db
+    venster.select_hydrovak(START)
+    venster.child_selection_strategy_combo.setCurrentText(BOVENSTROOMS_TOT_EIND)
+    voor = keuzes(path)
+    assert voor[START] != GEKOZEN
+
+    kies_profiel(venster, GEKOZEN)
+
+    # niets opgeslagen, ook bovenstrooms niets doorgetrokken, en geen stap om ongedaan te maken
+    assert keuzes(path) == voor
+    assert venster.undo_stack.undo_count == 0
+    # het vinkje staat weer bij de opgeslagen keuze, met een melding in de berichtenbalk
+    assert [rij.name.value for rij in venster.variant_model.rows if rij.active.value] == [voor[START]]
+    assert [melding[0] for melding in meldingen] == ["Profielkeuze"]
+
+
+@pytest.mark.parametrize("kunstwerkvenster", [3], indirect=True)
+def test_aanwijzen_bij_kunstwerkvak_toont_geen_doortrekken(kunstwerkvenster):
+    venster = kunstwerkvenster
+    venster.select_hydrovak(START)
+    venster.legger_model.setDataItemKey(venster._find_tree_node(EINDPUNT), "ep", Qt.Checked)
+    venster.child_selection_strategy_combo.setCurrentText(BOVENSTROOMS_TOT_EIND)
+    QApplication.processEvents()
+
+    row = next(row for row in venster.variant_model.rows if row.name.value == GEKOZEN)
+    row.hover.value = True
+    QApplication.processEvents()
+
+    # geen hydrovakken op de kaart en geen voorbeelddiepte in de boom
+    assert venster.vl_tree_layer.subsetString() == ""
+    assert venster._find_tree_node(86074).hydrovak.get("selected_depth_tmp") is None
+
+
+def test_volgend_eindpunt_ligt_op_het_laatste_hydrovak_zonder_keuze(venster):
+    path = venster.path_legger_db
+    venster.select_hydrovak(START)
+    venster.legger_model.setDataItemKey(venster._find_tree_node(START), "sp", Qt.Checked)
+    QApplication.processEvents()
+
+    venster.set_next_endpoint()
+    QApplication.processEvents()
+
+    # 86076 is het meest bovenstroomse hydrovak zonder keuze op het traject; 339524 erachter heeft er al een
+    assert venster.legger_model.ep.hydrovak.get("hydro_id") == 86076
+
+    # met "gekozen traject tot eind" blijft de keuze voorbij het eindpunt dan staan
+    venster.child_selection_strategy_combo.setCurrentText(TRAJECT_TOT_EIND)
+    voor = keuzes(path)
+    kies_profiel(venster, GEKOZEN)
+    gewijzigd = {hydro_id: variant for hydro_id, variant in keuzes(path).items() if variant != voor.get(hydro_id)}
+    assert 339524 not in gewijzigd
+    assert set(gewijzigd) == {START, 86074, 1700938, 86076}

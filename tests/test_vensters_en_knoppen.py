@@ -12,7 +12,7 @@ from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QToolBar
 
 from legger.db.legger_database import load_spatialite
-from legger.gui import window_utils
+from legger.gui import legger_map_manager, window_utils
 from legger.gui.kaart import commit_with_retry, rendering_paused
 from legger.gui.tools import legger_network_tool, set_begroeiingsvariant
 from legger.gui.tools.set_begroeiingsvariant import SetBegroeiingsvariant
@@ -758,6 +758,31 @@ def test_tekenen_stopt_voor_het_blok_en_de_kaart_ververst_erna():
     with rendering_paused(interface_met_kaart(stappen, tekent=False), always_refresh=True):
         pass
     assert stappen == ["kaart ververst"]
+
+
+def test_kaartlagen_worden_pas_weggehaald_als_het_tekenen_is_gestopt(monkeypatch):
+    # een stijl met een aggregaat (maximum() in "laatst aangepast") gebruikt tijdens het tekenen de
+    # laag zelf; die laag weghalen terwijl de kaart tekent, kan QGIS laten crashen
+    stappen = []
+
+    class _LayerManager:
+        """Nagebootst laagbeheer dat bijhoudt wanneer de groepen worden leeggemaakt."""
+
+        def __init__(self, path):
+            pass
+
+        def add_layers_to_map(self):
+            stappen.append("vaste kaartlagen opnieuw")
+
+        def get_or_create_networktool_root(self, clear=False):
+            stappen.append("groep leeggemaakt" if clear else "groep")
+            return None, False
+
+    monkeypatch.setattr(legger_map_manager, "LayerManager", _LayerManager)
+
+    legger_map_manager.LeggerMapManager(interface_met_kaart(stappen), "legger.sqlite")
+
+    assert stappen == ["tekenen gestopt", "vaste kaartlagen opnieuw", "groep leeggemaakt", "kaart ververst"]
 
 
 def test_commit_wordt_een_keer_herhaald_bij_vergrendeling():
